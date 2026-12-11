@@ -1,0 +1,51 @@
+/* Rauchtest im echten Browser: Testdaten einspielen, Sequenzen erzeugen, alle Ansichten öffnen, Exporte erzeugen.
+   Aufruf: npm run test:smoke  (baut vorher, startet vite preview auf Port 4173) */
+import {chromium} from 'playwright';
+import fs from 'node:fs';
+
+const BASE = process.env.BASE || 'http://127.0.0.1:4173/';
+const daten = fs.readFileSync(new URL('./fixtures/testdaten.json', import.meta.url));
+const fehler = [];
+const pruefe = (ok, was) => { if (!ok) fehler.push(was); console.log((ok ? '✓ ' : '✗ ') + was); };
+
+const b = await chromium.launch();
+const p = await b.newPage({viewport: {width: 1300, height: 900}});
+const jsFehler = []; p.on('pageerror', e => jsFehler.push(e.message));
+await p.addInitScript(() => {
+  /* nur Downloads simulieren, damit Exporte als Datei ankommen */
+  window.__saved = [];
+  window.claude = {use: n => n === 'downloads' ? {save: async ({filename, data}) => { window.__saved.push([filename, data.size]); }} : null};
+});
+await p.route(u => !u.href.startsWith(BASE), r => r.abort()); /* offline: alles muss gebündelt sein */
+
+await p.goto(BASE + '#einrichtung'); await p.waitForTimeout(800);
+await p.click('button[data-act=ein][data-v=allg]');
+await p.setInputFiles('#bkFile', {name: 'b.json', mimeType: 'application/json', buffer: daten}); await p.waitForTimeout(300);
+await p.click('[data-act=bkRestore]'); await p.waitForTimeout(700);
+pruefe(/2 Klassen, 2 Termine, 1 Regeln/.test(await p.textContent('#bkInfo')), 'Sicherung eingespielt');
+
+await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(400);
+for (const kid of ['k9a', 'k10b']) {
+  await p.click(`#kChips [data-v=${kid}]`); await p.waitForTimeout(300);
+  await p.locator('main [data-act=sqGen]').first().click(); await p.waitForTimeout(800);
+  pruefe(/Stunden in \d+ Einheiten|Stunden Unterricht/.test(await p.innerText('main')), `Sequenz erzeugt (${kid})`);
+}
+for (const v of ['woche', 'kalender', 'einrichtung']) {
+  await p.evaluate(v => location.hash = '#' + v, v); await p.waitForTimeout(400);
+  pruefe((await p.innerText('main')).length > 200, `Ansicht ${v}`);
+}
+
+await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(300);
+await p.click('#kChips [data-v=k9a]'); await p.waitForTimeout(300);
+for (const v of ['pdf', 'xlsx', 'doc', 'csv', 'json']) {
+  const m = p.locator('main details.menu:has(summary:text("Exportieren"))').first();
+  await m.locator('summary').click();
+  await m.locator(`button[data-act=ex][data-v=${v}]`).click(); await p.waitForTimeout(1500);
+}
+const saved = await p.evaluate(() => window.__saved);
+for (const ext of ['pdf', 'xlsx', 'doc', 'csv', 'json']) pruefe(saved.some(([n, s]) => n.endsWith('.' + ext) && s > 1000), `Export ${ext}`);
+pruefe(!jsFehler.length, 'keine JavaScript-Fehler' + (jsFehler.length ? ': ' + jsFehler.join(' | ') : ''));
+
+await b.close();
+if (fehler.length) { console.error(`\n${fehler.length} Prüfung(en) fehlgeschlagen.`); process.exit(1); }
+console.log('\nAlle Prüfungen bestanden.');

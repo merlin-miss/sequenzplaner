@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sequenzplaner</title>
+</head>
+<body>
+<header class="top" id="top"><div class="wrap">
+  <div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--blue)"/><stop offset="1" stop-color="var(--band)"/></linearGradient></defs><rect width="34" height="34" rx="10" fill="url(#lg)"/><rect x="8" y="10" width="5" height="5" rx="1.5" fill="#fff"/><rect x="15" y="10" width="5" height="5" rx="1.5" fill="#fff" opacity=".55"/><rect x="22" y="10" width="5" height="5" rx="1.5" fill="var(--lime)"/><rect x="8" y="18" width="5" height="5" rx="1.5" fill="#fff" opacity=".55"/><rect x="15" y="18" width="5" height="5" rx="1.5" fill="#fff"/><rect x="22" y="18" width="5" height="5" rx="1.5" fill="#fff" opacity=".55"/></svg><h1>Sequenzplaner</h1></div>
+  <div class="navrow"><nav class="nav"><a href="#woche">Woche</a><a href="#planung">Planung</a><a href="#kalender">Kalender</a><a href="#einrichtung">Einrichtung</a></nav>
+  <select id="selSj" class="sjsel" aria-label="Schuljahr"></select></div>
+  <button type="button" class="kbtn" data-act="cmdk" aria-label="Suchen und springen" title="Suchen: Klassen, Stunden, Themen, Material, Aktionen (⌘K)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="kt">Suchen</span><kbd id="kbdK">⌘K</kbd></button>
+  <div class="state" id="state" title="Verbinde mit Datenbank …">Verbinde …</div>
+  <div class="seg2 thm" id="thm" role="group" aria-label="Darstellung"></div>
+</div>
+<div class="wrap ctx" id="ctxRow"><span class="lbl" style="margin:0">Klasse</span><div class="chips" id="kChips"></div></div>
+</header>
+
+<main>
+<section class="view" id="v-planung"><div class="wrap sec">
+  <div class="head" id="sqHead"><div><span class="eyebrow" id="sqEyebrow"></span><h2 id="sqTitel">Planung</h2><p id="sqSub"></p></div><div class="stats" id="sqStats"></div></div>
+  <div id="sqBody"></div>
+</div></section>
+
+<section class="view" id="v-woche"><div class="wrap sec">
+  <div class="head"><div><span class="eyebrow" id="wEyebrow">Woche</span><h2 id="wTitel">Diese Woche</h2><p id="wSub"></p></div><div class="stats" id="wStats"></div></div>
+  <div id="wBody"></div>
+</div></section>
+
+<section class="view" id="v-kalender"><div class="wrap sec">
+  <div class="head"><div><span class="eyebrow" id="kEyebrow">Kalender</span><h2 id="kTitel">Schuljahr</h2><p id="kSub"></p></div><div class="stats" id="kStats"></div></div>
+  <div class="kal">
+    <div class="kmain">
+      <div class="panel ktool">
+        <div class="seg2" id="kHj" role="group" aria-label="Zeitraum"></div>
+        <div class="klegend"><span><i class="lg u"></i>Unterricht</span><span><i class="lg fe"></i>Ferien</span><span><i class="lg ft"></i>Feiertag</span><span><i class="lg tm"></i>Ausfall</span><span><i class="lg ln"></i>Leistungsnachweis</span></div>
+        <button type="button" class="btn sm" style="margin-left:auto" data-act="macOpen" title="Stunden als Termine für den Mac-Kalender (auch Outlook, Google) herunterladen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5 12 18l2.5-2.5"/></svg>Mac-Kalender-Export</button>
+        <details class="menu re"><summary class="btn pri sm">Termin eintragen</summary><div class="pop" id="presets"></div></details>
+      </div>
+      <div class="months" id="grid" aria-label="Monatsübersicht"></div>
+      <p class="hint" style="margin:10px 2px 0">Auf einen Schultag tippen, um dort einen Termin einzutragen. Die Zahl im Kästchen ist der Tag, darunter die Stunden der gewählten Klassen.</p>
+    </div>
+    <aside class="kside">
+      <div class="panel"><h3>Als Nächstes</h3><ul class="next" id="kNext"></ul></div>
+      <div class="panel"><h3>Korrekturlast</h3><p class="hint" style="margin:-4px 0 10px">Je Woche: Leistungsnachweise der letzten 14 Tage, die noch korrigiert werden.</p><div class="klast" id="kLast"></div></div>
+      <div class="panel"><h3>Stunden je Klasse</h3><div id="tSum"></div>
+        <details style="margin-top:12px"><summary class="hint" style="cursor:pointer;font-weight:600" id="ausTitel">Ausfälle</summary><div id="ausList" style="margin-top:8px"></div></details></div>
+    </aside>
+  </div>
+  <div class="panel" style="margin-top:20px">
+    <div class="row first" style="margin-bottom:10px"><h3 style="margin:0;margin-right:auto" id="tmTitel">Termine</h3></div>
+    <div class="filt"><input type="search" id="tmQ" placeholder="Termine durchsuchen …" aria-label="Termine durchsuchen"><select id="tmArt" aria-label="Art filtern"></select></div>
+    <div class="scroll"><table class="t stack" id="tTermine"></table></div>
+  </div>
+</div></section>
+
+<section class="view" id="v-einrichtung"><div class="wrap sec">
+  <div class="chips seg" id="einTabs" role="tablist" aria-label="Einrichtung"></div>
+
+  <div class="sub" data-sub="klassen">
+    <div class="row first"><h2 id="klTitel">Klassen und Kurse</h2><button class="btn" data-act="klCopy">Aus anderem Schuljahr übernehmen</button><button class="btn pri" data-act="klNeu">Klasse anlegen</button></div>
+    <p class="hint" style="margin-top:-6px;max-width:75ch">Pro Klasse legst du Fach, Jahrgangsstufe, Kursart und die Stunden im Stundenplan fest. Daraus berechnet der Planer, wie viele Stunden im Schuljahr wirklich zur Verfügung stehen.</p>
+    <div class="kl" id="klList"></div>
+  </div>
+
+  <div class="sub" data-sub="ln">
+    <div class="row first"><h2>Regeln für Leistungsnachweise</h2><button class="btn pri" data-act="rgNeu">Regel anlegen</button></div>
+    <p class="hint" style="margin-top:-6px;max-width:80ch">Das sind die Vorgaben, die jede neue Planung übernimmt. Pro Klasse passt du Anzahl, Art und Termine direkt in der Planung an. Für eine Klasse gilt die genaueste passende Regel (Fach + Jahrgangsstufe + Kursart vor Fach allein).</p>
+    <div class="panel scroll"><table class="t stack" id="tRegeln"></table></div>
+    <div class="cols">
+      <div class="panel"><h3>Allgemeine Vorgaben</h3><div class="gen" id="allg"></div></div>
+      <div class="panel"><h3>Was die GSO vorgibt</h3>
+        <ul style="margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px">
+          <li>Schulaufgaben pro Schuljahr (Jgst. 5–11): Deutsch mind. 3, Mathematik mind. 3–4, Fremdsprachen mind. 3, übrige Kernfächer mind. 2. Ausnahmsweise eine weniger.</li>
+          <li>Große Leistungsnachweise mindestens eine Woche vorher ankündigen, höchstens einer pro Tag und möglichst nicht mehr als zwei pro Kalenderwoche.</li>
+          <li>Schulaufgabe in Jgst. 5–11 höchstens 60 Minuten.</li>
+          <li>Kurzarbeit: eine Woche vorher angekündigt, höchstens die zehn vorangegangenen Stunden, etwa 30 Minuten.</li>
+          <li>Stegreifaufgabe: unangekündigt, höchstens die zwei vorangegangenen Stunden, etwa 20 Minuten.</li>
+        </ul>
+        <p class="src">Quellen: <a href="https://www.gesetze-bayern.de/Content/Document/BayGSO-22" target="_blank" rel="noopener">§ 22 GSO</a>, <a href="https://www.gesetze-bayern.de/Content/Document/BayGSO-23" target="_blank" rel="noopener">§ 23 GSO</a>, <a href="https://www.km.bayern.de/unterrichten/unterrichtsalltag/pruefungskultur/gymnasium" target="_blank" rel="noopener">KM: Prüfungskultur am Gymnasium</a>. Fachschafts- und Konferenzbeschlüsse deiner Schule gehen vor.</p></div>
+    </div>
+  </div>
+
+  <div class="sub" data-sub="sj">
+    <div class="row first"><h2 id="sjTitel">Schuljahr</h2><button class="btn" data-act="sjReset">Amtliche Termine wiederherstellen</button></div>
+    <div class="cols" style="margin-top:0">
+      <div class="panel"><h3>Eckdaten und Ferien</h3>
+        <div class="gen" style="margin-bottom:14px">
+          <div><label class="lbl" for="sjStart">Erster Schultag</label><input type="date" id="sjStart" data-sjf="start"></div>
+          <div><label class="lbl" for="sjEnde">Letzter Schultag</label><input type="date" id="sjEnde" data-sjf="ende"></div>
+          <div class="full"><label class="lbl" for="sjHj">Ende des 1. Halbjahres (Zwischenzeugnis)</label><input type="date" id="sjHj" data-sjf="hj"><p class="hint" id="sjHjHint" style="margin:4px 0 0"></p></div>
+        </div>
+        <span class="lbl">Ferien (erster und letzter freier Tag)</span>
+        <div id="ferList"></div>
+        <button class="btn sm" data-act="ferNeu">Ferienzeitraum hinzufügen</button>
+        <p class="src">Ferientermine laut <a href="https://www.km.bayern.de/termine/ferien-und-feiertage" target="_blank" rel="noopener">Kultusministerium Bayern</a> und <a href="https://www.verkuendung-bayern.de/files/baymbl/2022/747/baymbl-2022-747.pdf" target="_blank" rel="noopener">BayMBl. 2022 Nr. 747</a> (bis 2029/30), Zwischenzeugnis 2026/27 laut <a href="https://www.km.bayern.de/termine/pruefungen-und-zeugnisse" target="_blank" rel="noopener">KM Zeugnistermine</a>. Stand: Dezember 2026.</p>
+      </div>
+      <div class="panel"><h3>Feiertage und unterrichtsfreie Tage</h3>
+        <p class="hint" style="margin-top:-4px">Werden für jedes Jahr berechnet. Abwählen, falls ein Tag an deiner Schule nicht frei ist.</p>
+        <div class="ft-list" id="ftList"></div></div>
+    </div>
+  </div>
+
+  <div class="sub" data-sub="allg">
+    <div class="row first"><h2>Allgemein</h2></div>
+    <div class="cols" style="margin-top:0">
+      <div class="panel"><h3>Planung</h3><div id="planOpt"></div><h3 style="margin-top:18px">Funktionen</h3><p class="hint" style="margin:-4px 0 8px">Was du nicht brauchst, blendest du aus. Deine Daten bleiben erhalten.</p><div id="funkOpt" style="display:grid;gap:6px"></div></div>
+      <div class="panel"><h3>Lehrplan und Material aus der Aufgabenwerkstatt</h3><p class="hint" style="margin-top:-4px" id="thInfo"></p>
+        <label class="drop" id="drop"><input type="file" id="thFile" accept=".json,application/json" hidden><b>Export-Datei hierher ziehen</b><span class="hint">oder tippen, um sie auszuwählen. Themen und Aufgaben werden ergänzt bzw. aktualisiert.</span></label>
+        <p class="hint" style="margin:10px 0 6px">So geht’s: In der Aufgabenwerkstatt unter „Daten“ auf „Alles exportieren“ tippen, dann die Datei hier ablegen. Alternativ den Inhalt kopieren und unten einfügen, das Einspielen startet sofort.</p>
+        <textarea id="thJson" rows="2" placeholder="Hier einfügen (Strg+V)" aria-label="Export der Aufgabenwerkstatt einfügen"></textarea></div>
+    </div>
+    <div class="cols">
+      <div class="panel"><div class="row first" style="margin-bottom:8px"><h3 style="margin:0;margin-right:auto">Fächer</h3><button class="btn sm" data-act="lstNeu" data-v="faecher">Hinzufügen</button></div><div id="lstFaecher"></div></div>
+      <div class="panel"><div class="row first" style="margin-bottom:8px"><h3 style="margin:0;margin-right:auto">Kursarten</h3><button class="btn sm" data-act="lstNeu" data-v="kurse">Hinzufügen</button></div><div id="lstKurse"></div><p class="hint">Gleiche Kürzel wie in der Aufgabenwerkstatt, damit Themen direkt passen.</p></div>
+    </div>
+    <div class="panel" style="margin-top:20px"><h3>Stundenzeiten</h3><p class="hint" style="margin-top:-4px">Für den Kalender-Export (iCal). Beginn jeder Unterrichtsstunde und Dauer in Minuten.</p><div class="gen" id="zeitForm" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr))"></div></div>
+    <div class="panel" style="margin-top:20px"><h3>Datensicherung</h3><p class="hint" style="margin-top:-4px" id="bkInfo"></p>
+      <div class="row first" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="bkExport">Gesamtsicherung herunterladen</button><label class="btn"><input type="file" id="bkFile" accept=".json,application/json" hidden>Sicherung wiederherstellen …</label></div>
+      <p class="hint" style="margin:10px 0 0">Die Sicherung enthält alle Klassen, Termine, Regeln, Schuljahre, Einstellungen, Lehrplanthemen, Sequenzen und Material in einer Datei. Mit ihr ziehen deine Daten später in die installierbare App um. Wiederherstellen ergänzt und überschreibt Einträge mit gleicher Kennung, löscht aber nichts.</p></div>
+  </div>
+</div></section>
+</main>
+
+<dialog id="dlg"></dialog>
+<dialog id="cmdk" class="cmdk" aria-label="Suchen und springen"></dialog>
+<div class="ktip" id="ktip" role="tooltip" aria-hidden="true"></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

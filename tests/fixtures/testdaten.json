@@ -1,0 +1,13 @@
+{"format":"sequenzplaner-backup","version":1,"sammlungen":{
+"klassen":[{"id":"k9a","sj":"2026-27","name":"9a","fach":"WR","jgst":9,"kurs":"WWG","zeitraum":"jahr","slots":[{"tag":2,"std":3},{"tag":2,"std":4},{"tag":4,"std":1}],"notiz":""},
+ {"id":"k10b","sj":"2026-27","name":"10b","fach":"WR","jgst":10,"kurs":"regulär","zeitraum":"jahr","slots":[{"tag":1,"std":5},{"tag":3,"std":2}],"notiz":""}],
+"termine":[{"id":"t1","sj":"2026-27","titel":"Skilager","art":"fahrt","von":"2027-01-25","bis":"2027-01-29","ganztags":true,"klassen":["k9a"]},
+ {"id":"t2","sj":"2026-27","titel":"Wandertag","art":"aus","von":"2026-10-07","bis":"2026-10-07","ganztags":true,"klassen":[]}],
+"regeln":[{"id":"r1","fach":"WR","jgst":9,"kurs":"WWG","sa":2,"saDauer":45,"ka":0,"ex":2,"abstand":3,"notiz":""}],
+"themen":[
+ {"id":"wr-09-wwg-1","fach":"WR","jgst":9,"kurs":"WWG","lernbereich":"Lernbereich 1: Wirtschaften im Haushalt (ca. 20 Std.)","titel":"Haushalt und Budget","kompetenzen":["planen Budgets"],"inhalte":["Einnahmen","Ausgaben","Sparen"]},
+ {"id":"wr-09-wwg-2","fach":"WR","jgst":9,"kurs":"WWG","lernbereich":"Lernbereich 2: Rechtsgeschäfte (ca. 24 Std.)","titel":"Kaufvertrag","kompetenzen":["prüfen Verträge"],"inhalte":["Angebot","Annahme","Mängel"]},
+ {"id":"wr-09-wwg-3","fach":"WR","jgst":9,"kurs":"WWG","lernbereich":"Lernbereich 3: Unternehmen (ca. 30 Std.)","titel":"Unternehmen","kompetenzen":["analysieren"],"inhalte":["Rechtsformen","Ziele"]},
+ {"id":"wr-10-reg-1","fach":"WR","jgst":10,"kurs":"regulär","lernbereich":"Lernbereich 1: Markt (ca. 28 Std.)","titel":"Markt und Preis","kompetenzen":["erklären"],"inhalte":["Angebot","Nachfrage"]},
+ {"id":"wr-10-reg-2","fach":"WR","jgst":10,"kurs":"regulär","lernbereich":"Lernbereich 2: Staat (ca. 28 Std.)","titel":"Wirtschaftspolitik","kompetenzen":["beurteilen"],"inhalte":["Konjunktur","Fiskalpolitik"]}]
+}}
