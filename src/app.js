@@ -1909,7 +1909,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'abd') abdeckung(pk(), true);
   else if (act === 'kiStop') ctl?.abort();
   else if (act === 'thImport') themenImport($('thJson').value);
-  else if (act.startsWith('pl:')) platform.aktion(act, {toast});
+  else if (act.startsWith('pl:')) platform.aktion(act, {toast, neu: () => { $('platOpt').innerHTML = platform.einstellungenHtml(); }});
   else if (act === 'bkExport') bkExport();
   else if (act === 'bkRestore') bkRestore(b);
   else if (act === 'tag') editTermin(null, {von: v, art: 'tag'});
@@ -1970,4 +1970,5 @@ render();
     timer = setTimeout(() => { $('state').textContent = 'Datenbank antwortet noch nicht'; }, 10000);
   } else { store = memStore(render); $('state').textContent = 'Ohne Datenbank: Änderungen bleiben nur bis zum Schließen'; $('state').className = 'state err'; }
   store.start();
+  platform.start({toast});
 })();

@@ -29,6 +29,8 @@ await ctx.addInitScript(() => {
       if (cmd === 'ki_schluessel_lesen') return ls('schluessel');
       if (cmd === 'ki_schluessel_setzen') { ss('schluessel', args.schluessel); return null; }
       if (cmd === 'ki_schluessel_loeschen') { ss('schluessel', null); return null; }
+      if (cmd === 'plugin:app|version') return '0.1.0';
+      if (cmd === 'plugin:updater|check') return ls('update') ? {rid: 1, currentVersion: '0.1.0', version: '0.2.0', date: null, body: 'Neue Funktionen', rawJson: {}} : null;
       if (cmd === 'plugin:dialog|save') return '/Users/test/Desktop/' + (args.options?.defaultPath || 'export');
       throw new Error('unbekannter Befehl ' + cmd);
     },
@@ -74,6 +76,12 @@ await Promise.all([p.waitForEvent('load'), p.click('[data-act="pl:keySet"]')]); 
 await p.evaluate(() => location.hash = '#einrichtung'); await p.waitForTimeout(300);
 await p.click('button[data-act=ein][data-v=allg]'); await p.waitForTimeout(200);
 pruefe(/Schlüssel ist im Schlüsselbund hinterlegt/.test(await p.textContent('#platOpt')), 'Schlüssel speichern schaltet KI ein');
+pruefe(/Version 0\.1\.0/.test(await p.textContent('#platOpt')), 'zeigt die installierte Version');
+await p.click('[data-act="pl:updCheck"]'); await p.waitForTimeout(400);
+pruefe(/neueste Version/.test(await p.textContent('#platOpt')), 'Update-Suche: aktuell');
+await p.evaluate(() => sessionStorage.setItem('update', 'true'));
+await p.click('[data-act="pl:updCheck"]'); await p.waitForTimeout(400);
+pruefe(/Version 0\.2\.0 ist verfügbar/.test(await p.textContent('#platOpt')) && await p.locator('[data-act="pl:updInst"]').count() === 1, 'Update-Suche: neue Version wird angeboten');
 pruefe(!jsFehler.length, 'keine JavaScript-Fehler' + (jsFehler.length ? ': ' + jsFehler.join(' | ') : ''));
 
 await b.close();

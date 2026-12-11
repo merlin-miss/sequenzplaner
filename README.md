@@ -18,15 +18,15 @@ Der Sequenzplaner läuft derzeit als Claude-Artifact (eine einzelne HTML-Datei).
 | M1 | Vite-Build, Aufteilung in Dateien, Plattform-Adapter (store, ai, files) | erledigt |
 | M2 | Kernlogik nach `src/core`, Tests mit Vitest | erledigt |
 | M3 | Tauri-App mit lokaler Speicherung, Import der Sicherung, KI mit eigenem Schlüssel | erledigt |
-| M4 | CI und Releases mit Installern, Auto-Updater | offen |
+| M4 | CI und Releases mit Installern, Auto-Updater | erledigt |
 | M5 | PWA fürs Handy, Ablösung der Artifact-Fassung | offen |
 
 Details: [docs/plan.md](docs/plan.md)
 
 ## Mac-App installieren
 
-1. Auf GitHub unter **Actions › Desktop-App bauen › Run workflow** den Bau starten (dauert ca. 15 Minuten).
-2. Unter **Releases** erscheint ein Entwurf „Sequenzplaner v…“ mit der `.dmg`-Datei.
+1. Die neueste `.dmg` von [sequenzplaner-releases](https://github.com/merlin-miss/sequenzplaner-releases/releases/latest) laden.
+2. (Neue Versionen veröffentlichen: siehe [docs/releases.md](docs/releases.md).)
 3. `.dmg` öffnen, den Sequenzplaner in „Programme“ ziehen.
 4. Beim ersten Start: Rechtsklick auf die App › **Öffnen** › **Öffnen** (die App ist nicht von Apple notarisiert).
 5. In der App unter **Einrichtung › Allgemein › Datensicherung** die Gesamtsicherung aus dem Claude-Artifact einspielen.
@@ -34,6 +34,7 @@ Details: [docs/plan.md](docs/plan.md)
 
 Daten liegen in `~/Library/Application Support/app.sequenzplaner.desktop/daten/` (eine JSON-Datei je Bereich),
 bei jedem Start entsteht ein Sicherungsstand in `sicherungen/` (die letzten 10 bleiben).
+Neue Versionen bietet die App selbst an (Einrichtung › Allgemein › Nach Updates suchen).
 
 ## Entwickeln
 
@@ -67,4 +68,4 @@ Den Rauchtest braucht einmalig `npx playwright install chromium`.
 - `tests/unit/` – Unit-Tests · `tests/smoke.mjs` / `tests/smoke-tauri.mjs` – Rauchtests im Browser (Web und nachgebildete Desktop-Umgebung) · `tests/fixtures/` – erfundene Testdaten
 - `assets/app-icon.png` – App-Symbol (daraus erzeugt `npx tauri icon` alle Größen)
 - `legacy/` – Artifact-Stand vor M1 und Redesign-Prototyp, nur zum Nachschlagen
-- `docs/` – Plan, Datenformat
+- `docs/` – Plan, Datenformat, Veröffentlichen neuer Versionen
