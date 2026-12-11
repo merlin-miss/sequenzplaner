@@ -116,6 +116,7 @@
       <div class="panel"><div class="row first" style="margin-bottom:8px"><h3 style="margin:0;margin-right:auto">Kursarten</h3><button class="btn sm" data-act="lstNeu" data-v="kurse">Hinzufügen</button></div><div id="lstKurse"></div><p class="hint">Gleiche Kürzel wie in der Aufgabenwerkstatt, damit Themen direkt passen.</p></div>
     </div>
     <div class="panel" style="margin-top:20px"><h3>Stundenzeiten</h3><p class="hint" style="margin-top:-4px">Für den Kalender-Export (iCal). Beginn jeder Unterrichtsstunde und Dauer in Minuten.</p><div class="gen" id="zeitForm" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr))"></div></div>
+    <div class="panel" style="margin-top:20px" id="platOpt" hidden></div>
     <div class="panel" style="margin-top:20px"><h3>Datensicherung</h3><p class="hint" style="margin-top:-4px" id="bkInfo"></p>
       <div class="row first" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="bkExport">Gesamtsicherung herunterladen</button><label class="btn"><input type="file" id="bkFile" accept=".json,application/json" hidden>Sicherung wiederherstellen …</label></div>
       <p class="hint" style="margin:10px 0 0">Die Sicherung enthält alle Klassen, Termine, Regeln, Schuljahre, Einstellungen, Lehrplanthemen, Sequenzen und Material in einer Datei. Mit ihr ziehen deine Daten später in die installierbare App um. Wiederherstellen ergänzt und überschreibt Einträge mit gleicher Kennung, löscht aber nichts.</p></div>

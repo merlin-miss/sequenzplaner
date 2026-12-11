@@ -1,0 +1,24 @@
+[package]
+name = "sequenzplaner"
+version = "0.1.0"
+description = "Sequenzplaner für den Unterricht"
+authors = ["merlin-miss"]
+license = ""
+repository = "https://github.com/merlin-miss/sequenzplaner"
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "sequenzplaner_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+keyring = { version = "3", features = ["apple-native", "windows-native", "linux-native"] }

@@ -13,7 +13,8 @@ export default defineConfig(({mode}) => mode === 'artifact'
       resolve: {alias: [
         {find: /^\.\/lib\/libs\.js$/, replacement: pfad('./src/lib/libs-cdn.js')},
         {find: /^\.\/fonts\.js$/, replacement: pfad('./src/fonts-cdn.js')},
+        {find: /^\.\/tauri\.js$/, replacement: pfad('./src/platform/leer.js')},
       ]},
       build: {outDir: 'dist-artifact', minify: false, chunkSizeWarningLimit: 4000},
     }
-  : {base: './', build: {outDir: 'dist', chunkSizeWarningLimit: 1500}});
+  : {base: './', clearScreen: false, server: {port: 5173, strictPort: true}, build: {outDir: 'dist', chunkSizeWarningLimit: 1500}});

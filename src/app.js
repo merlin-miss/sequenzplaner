@@ -98,6 +98,7 @@ function renderEinrichtung() {
 }
 function renderAllgemein() {
   const a = allg();
+  const pl = platform.einstellungenHtml(); $('platOpt').hidden = !pl; if (pl && !$('platOpt').contains(document.activeElement)) $('platOpt').innerHTML = pl;
   $('bkInfo').textContent = 'Aktuell: ' + COLL.map(c => `${S[c].length} ${BK_NAMEN[c] || c}`).join(', ') + '.';
   $('planOpt').innerHTML = `<label class="sw"><input type="checkbox" data-ag="doppel" ${a.doppel !== false ? 'checked' : ''}> Doppelstunden als eine Einheit planen</label>
     <p class="hint" style="margin:0">Zwei direkt aufeinanderfolgende Stunden einer Klasse am selben Tag bekommen ein gemeinsames Stundenthema, werden zusammen verschoben und zählen als ein Termin. Bestehende Sequenzen danach neu erzeugen.</p>`;
@@ -1908,6 +1909,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'abd') abdeckung(pk(), true);
   else if (act === 'kiStop') ctl?.abort();
   else if (act === 'thImport') themenImport($('thJson').value);
+  else if (act.startsWith('pl:')) platform.aktion(act, {toast});
   else if (act === 'bkExport') bkExport();
   else if (act === 'bkRestore') bkRestore(b);
   else if (act === 'tag') editTermin(null, {von: v, art: 'tag'});
