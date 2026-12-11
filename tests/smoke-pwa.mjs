@@ -1,0 +1,68 @@
+/* Rauchtest der Web-App (PWA) wie auf dem Handy: Service Worker, Manifest, dauerhafte Speicherung in IndexedDB,
+   Start ohne Internet, Export als Download, Daten auf dem Gerät löschen.
+   Aufruf über npm run test:smoke (baut vorher dist-pwa und startet dafür eine eigene Vorschau). */
+import {chromium, devices} from 'playwright';
+import fs from 'node:fs';
+
+const BASE = process.env.BASE_PWA || 'http://127.0.0.1:4174/';
+const daten = fs.readFileSync(new URL('./fixtures/testdaten.json', import.meta.url));
+const fehler = [];
+const pruefe = (ok, was) => { if (!ok) fehler.push(was); console.log((ok ? '✓ ' : '✗ ') + was); };
+const zahl = async (p, re) => Number((await p.textContent('#bkInfo')).match(re)?.[1] ?? -1);
+
+const b = await chromium.launch();
+const ctx = await b.newContext({...devices['Pixel 7'], acceptDownloads: true, serviceWorkers: 'allow'});
+const p = await ctx.newPage();
+const jsFehler = []; p.on('pageerror', e => jsFehler.push(e.message));
+await ctx.route(u => !u.href.startsWith(BASE), r => r.abort()); /* nichts aus dem Netz außer der eigenen Seite */
+
+await p.goto(BASE + '#einrichtung');
+const swAktiv = await p.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!r.active; });
+pruefe(swAktiv, 'Service Worker aktiv');
+const manifest = await p.evaluate(async () => { const l = document.querySelector('link[rel=manifest]'); return l ? (await fetch(l.href)).json() : null; });
+pruefe(manifest?.display === 'standalone' && manifest.icons?.length >= 3, 'Manifest mit Symbolen');
+const symbole = await p.evaluate(async m => (await Promise.all(m.icons.map(i => fetch(i.src).then(r => r.ok && r.headers.get('content-type')?.includes('png'))))).every(Boolean), manifest);
+pruefe(symbole, 'Symbole abrufbar');
+await p.waitForFunction(() => document.getElementById('state').textContent === 'Synchronisiert', null, {timeout: 5000}).catch(() => {});
+pruefe(await p.textContent('#state') === 'Synchronisiert', 'Speicher bereit (IndexedDB)');
+
+await p.click('button[data-act=ein][data-v=allg]');
+pruefe(/Web-App auf diesem Gerät/.test(await p.innerText('#platOpt')), 'Bereich „Web-App“ in Einrichtung › Allgemein');
+await p.setInputFiles('#bkFile', {name: 'b.json', mimeType: 'application/json', buffer: daten}); await p.waitForTimeout(300);
+await p.click('[data-act=bkRestore]'); await p.waitForTimeout(700);
+pruefe(await zahl(p, /(\d+) Klassen/) === 2, 'Sicherung eingespielt');
+
+/* neu laden: Daten müssen noch da sein */
+await p.reload(); await p.waitForTimeout(800);
+await p.click('button[data-act=ein][data-v=allg]');
+pruefe(await zahl(p, /(\d+) Klassen/) === 2, 'Daten nach Neuladen noch da');
+
+/* Sequenz erzeugen und ohne Internet neu starten */
+await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(400);
+await p.click('#kChips [data-v=k9a]'); await p.waitForTimeout(300);
+await p.locator('main [data-act=sqGen]').first().click(); await p.waitForTimeout(800);
+await ctx.setOffline(true);
+await p.goto(BASE + '#planung'); await p.waitForTimeout(1000);
+await p.click('#kChips [data-v=k9a]').catch(() => {}); await p.waitForTimeout(300);
+pruefe(/Stunden in \d+ Einheiten|Stunden Unterricht/.test(await p.innerText('main')), 'Start ohne Internet mit gespeicherter Sequenz');
+await ctx.setOffline(false);
+
+/* Export kommt als Download an (Teilen-Menü gibt es im Testbrowser nicht) */
+const m = p.locator('main details.menu:has(summary:text("Exportieren"))').first();
+await m.locator('summary').click();
+const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 5000}).catch(() => null), m.locator('button[data-act=ex][data-v=csv]').click()]);
+pruefe(!!dl && dl.suggestedFilename().endsWith('.csv'), 'Export als Download');
+
+/* Daten auf dem Gerät löschen: zweimal tippen, danach leer */
+await p.evaluate(() => location.hash = '#einrichtung'); await p.waitForTimeout(300);
+await p.click('button[data-act=ein][data-v=allg]');
+await p.click('[data-act="pl:allesLoeschen"]');
+pruefe(/Wirklich/.test(await p.textContent('[data-act="pl:allesLoeschen"]')), 'Löschen fragt nach');
+await Promise.all([p.waitForEvent('load'), p.click('[data-act="pl:allesLoeschen"]')]); await p.waitForTimeout(800);
+await p.click('button[data-act=ein][data-v=allg]');
+pruefe(await zahl(p, /(\d+) Klassen/) === 0, 'Daten auf dem Gerät gelöscht');
+
+pruefe(!jsFehler.length, 'keine JavaScript-Fehler' + (jsFehler.length ? ': ' + jsFehler.join(' | ') : ''));
+await b.close();
+if (fehler.length) { console.error(`\n${fehler.length} Prüfung(en) fehlgeschlagen.`); process.exit(1); }
+console.log('\nAlle Prüfungen bestanden.');

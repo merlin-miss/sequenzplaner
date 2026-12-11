@@ -6,32 +6,9 @@ import {getVersion} from '@tauri-apps/api/app';
 import {check} from '@tauri-apps/plugin-updater';
 import {relaunch} from '@tauri-apps/plugin-process';
 import {erzeugeKi} from './ki-anthropic.js';
+import {kartenSpeicher} from './kartenspeicher.js';
 
 export const verfuegbar = () => typeof window.__TAURI_INTERNALS__ !== 'undefined';
-
-/* Firestore-artiger Speicher über einer Datei je Sammlung */
-function dateiStore(start) {
-  const daten = {}, hoerer = {}, kette = {};
-  for (const [c, arr] of Object.entries(start)) daten[c] = new Map((Array.isArray(arr) ? arr : []).filter(d => d && d.id).map(d => [String(d.id), d]));
-  const snap = c => ({docs: [...(daten[c] || new Map()).values()].map(d => { const {id, ...rest} = d; return {id, data: () => rest}; }), metadata: {fromCache: false}});
-  const melden = c => (hoerer[c] || []).forEach(([cb]) => cb(snap(c)));
-  /* Schreibvorgänge je Sammlung nacheinander, damit keine ältere Fassung eine neuere überschreibt */
-  const sichern = c => (kette[c] = (kette[c] || Promise.resolve()).catch(() => {}).then(() => invoke('daten_speichern', {sammlung: c, inhalt: [...daten[c].values()]})));
-  return {
-    collection(c) {
-      if (!daten[c]) daten[c] = new Map();
-      return {
-        onSnapshot(cb, err) { (hoerer[c] ||= []).push([cb, err]); queueMicrotask(() => cb(snap(c))); return () => { hoerer[c] = hoerer[c].filter(h => h[0] !== cb); }; },
-        doc(id) {
-          return {
-            async set(obj) { daten[c].set(String(id), {...obj, id: String(id)}); melden(c); await sichern(c); },
-            async delete() { daten[c].delete(String(id)); melden(c); await sichern(c); },
-          };
-        },
-      };
-    },
-  };
-}
 
 const dateien = {
   async save({filename, data}) {
@@ -52,7 +29,7 @@ export async function init() {
   ordner = await invoke('ordner_info').catch(() => '');
   version = await getVersion().catch(() => '');
   hatSchluessel = !!schluessel;
-  return {store: dateiStore(start), ai: schluessel ? erzeugeKi(schluessel) : null, files: dateien};
+  return {store: kartenSpeicher(start, (sammlung, inhalt) => invoke('daten_speichern', {sammlung, inhalt})), ai: schluessel ? erzeugeKi(schluessel) : null, files: dateien};
 }
 
 /* nach dem Start einmal still nach Updates suchen */

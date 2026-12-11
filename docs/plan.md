@@ -31,4 +31,4 @@ Vollständiger Plan (mit Vergleich der Optionen): Claude-Doc „Sequenzplaner al
 3. **M2** Kern nach `src/core`, Vitest (Feiertage, Schultage, Doppelstunden, Verschieben, LN) – erledigt
 4. **M3** Tauri 2, lokale Speicherung, Import der Gesamtsicherung, KI-Schlüssel – erledigt (KI: claude-opus-5-5, Aufwand medium bzw. low für schnelle Anfragen, automatische Ausweichmodelle bei Ablehnung)
 5. **M4** Auto-Updater, Versionen per Workflow, Installer im öffentlichen Repo `sequenzplaner-releases` (Entscheidung 11.12.2026: Code bleibt privat) – erledigt
-6. **M5** PWA (`pages.yml`), Ferien-Abgleich, Ablösung der Artifact-Fassung
+6. **M5** PWA (`pages.yml`) – erledigt: IndexedDB-Speicher, Service Worker, Pages-Workflow. Offen: Ferien-Abgleich, Ablösung der Artifact-Fassung

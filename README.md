@@ -19,7 +19,7 @@ Der Sequenzplaner läuft derzeit als Claude-Artifact (eine einzelne HTML-Datei).
 | M2 | Kernlogik nach `src/core`, Tests mit Vitest | erledigt |
 | M3 | Tauri-App mit lokaler Speicherung, Import der Sicherung, KI mit eigenem Schlüssel | erledigt |
 | M4 | CI und Releases mit Installern, Auto-Updater | erledigt |
-| M5 | PWA fürs Handy, Ablösung der Artifact-Fassung | offen |
+| M5 | PWA fürs Handy (IndexedDB, offline, GitHub Pages), Ablösung der Artifact-Fassung | Web-App fertig, Ablösung offen |
 
 Details: [docs/plan.md](docs/plan.md)
 
@@ -36,15 +36,29 @@ Daten liegen in `~/Library/Application Support/app.sequenzplaner.desktop/daten/`
 bei jedem Start entsteht ein Sicherungsstand in `sicherungen/` (die letzten 10 bleiben).
 Neue Versionen bietet die App selbst an (Einrichtung › Allgemein › Nach Updates suchen).
 
+## Auf dem Handy nutzen
+
+Die Web-App liegt nach dem ersten Lauf des Workflows „Web-App (GitHub Pages)“ unter
+**https://merlin-miss.github.io/sequenzplaner/** (einmalig nötig: Settings › Pages › Source „GitHub Actions“;
+GitHub Pages gibt es kostenlos nur für öffentliche Repos).
+
+1. Die Adresse in Safari öffnen, dann Teilen › **Zum Home-Bildschirm**. Danach startet der Sequenzplaner wie eine App und läuft auch ohne Internet.
+2. Am Rechner unter **Einrichtung › Allgemein › Datensicherung** „Herunterladen“, die Datei aufs Handy schicken (AirDrop, iCloud Drive).
+3. Auf dem Handy unter **Einrichtung › Allgemein** die Sicherung wiederherstellen. Für einen sauberen Neustart vorher „Daten auf diesem Gerät löschen“.
+
+Die Daten liegen nur in diesem Browser auf dem Handy (IndexedDB). Es gibt keinen automatischen Abgleich mit dem Rechner;
+der Rechner bleibt das Hauptgerät. Neue Versionen lädt die Web-App im Hintergrund und nutzt sie ab dem nächsten Start.
+
 ## Entwickeln
 
 ```bash
 npm install
-npm run dev              # Entwicklungsserver (ohne Claude: Daten nur im Arbeitsspeicher)
-npm run build            # dist/ – Web-Fassung, alles offline gebündelt (Grundlage für PWA und Tauri)
+npm run dev              # Entwicklungsserver (Daten in IndexedDB des Browsers)
+npm run build            # dist/ – Web-Fassung, alles offline gebündelt (Grundlage für Tauri)
+npm run build:pwa        # dist-pwa/ – installierbare Web-App mit Service Worker (für GitHub Pages)
 npm run build:artifact   # dist-artifact/index.html – eine Datei fürs Claude-Artifact
 npm test                 # Unit-Tests der Kernlogik (Vitest)
-npm run test:smoke       # Rauchtest im Browser (Testdaten, Sequenzen, Ansichten, Exporte)
+npm run test:smoke       # Rauchtests im Browser (Web, nachgebildete Desktop-App, Web-App auf dem Handy)
 npm run check            # Lint + Tests + Artifact-Build + Rauchtest (Web und Desktop)
 npm run app:dev          # Desktop-App im Entwicklungsmodus (braucht Rust)
 npm run app:build        # Installer für das eigene System bauen
@@ -62,10 +76,10 @@ Den Rauchtest braucht einmalig `npx playwright install chromium`.
   - `zustand.js` gemeinsamer Datenzustand `S` (vom Speicher befüllt) und Grundeinstellungen
 - `src/data/ferien-by.js` – amtliche Ferien Bayern bis 2029/30
 - `src/styles/app.css` – Stil
-- `src/platform/` – Adapter zur Umgebung: `store` (Daten), `ai` (KI), `files` (Speichern); Umsetzungen für Desktop (`tauri.js`, `ki-anthropic.js`), Claude-Artifact und Browser
+- `src/platform/` – Adapter zur Umgebung: `store` (Daten), `ai` (KI), `files` (Speichern); Umsetzungen für Desktop (`tauri.js`), Claude-Artifact (`claude.js`) und Web-App (`browser.js`, IndexedDB); gemeinsam: `kartenspeicher.js`, `ki-anthropic.js`
 - `src-tauri/` – Desktop-Hülle (Rust): Dateien lesen/schreiben, Sicherungen, Schlüsselbund
 - `src/lib/` – Export-Bibliotheken (npm) bzw. CDN-Variante für das Artifact
-- `tests/unit/` – Unit-Tests · `tests/smoke.mjs` / `tests/smoke-tauri.mjs` – Rauchtests im Browser (Web und nachgebildete Desktop-Umgebung) · `tests/fixtures/` – erfundene Testdaten
-- `assets/app-icon.png` – App-Symbol (daraus erzeugt `npx tauri icon` alle Größen)
+- `tests/unit/` – Unit-Tests · `tests/smoke*.mjs` – Rauchtests im Browser (Web, nachgebildete Desktop-Umgebung, Web-App mit Service Worker) · `tests/fixtures/` – erfundene Testdaten
+- `assets/app-icon.png` – App-Symbol (daraus erzeugt `npx tauri icon` alle Größen) · `public/icons/` – Symbole der Web-App
 - `legacy/` – Artifact-Stand vor M1 und Redesign-Prototyp, nur zum Nachschlagen
 - `docs/` – Plan, Datenformat, Veröffentlichen neuer Versionen
