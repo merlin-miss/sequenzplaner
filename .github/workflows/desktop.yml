@@ -1,17 +1,52 @@
 name: Desktop-App bauen
 
-# Baut die Installer (.dmg für macOS, .msi/.exe für Windows) und legt sie als Entwurf eines GitHub-Releases ab.
-# Start: unter „Actions › Desktop-App bauen › Run workflow“ oder mit einem Tag v1.2.3.
+# Baut die Installer (.dmg für macOS, .msi/.exe für Windows) und veröffentlicht sie im öffentlichen Repo
+# merlin-miss/sequenzplaner-releases. Von dort holt sich die App ihre Updates (latest.json).
+#
+# Neue Version: „Actions › Desktop-App bauen › Run workflow“, Versionsnummer eintragen (z. B. 0.2.0).
+#   Der Workflow setzt die Nummer, legt den Tag v0.2.0 an, baut und veröffentlicht. Die App bietet das Update dann an.
+# Ohne Versionsnummer: Testbau mit der aktuellen Nummer als Entwurf (die App sieht ihn nicht).
+#
+# Benötigte Secrets: RELEASE_TOKEN (Schreibzugriff auf sequenzplaner-releases),
+#                    TAURI_SIGNING_PRIVATE_KEY (Signaturschlüssel für Updates)
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Neue Versionsnummer, z. B. 0.2.0 (leer = Testbau als Entwurf)'
+        required: false
+        default: ''
   push:
     tags: ['v*']
 
-permissions:
-  contents: write
-
 jobs:
+  version:
+    if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Versionsnummer setzen und Tag anlegen
+        env:
+          V: ${{ inputs.version }}
+        run: |
+          [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Versionsnummer bitte als 1.2.3"; exit 1; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          npm version "$V" --no-git-tag-version
+          git commit -am "Version $V"
+          git tag "v$V"
+          git push origin HEAD:main "v$V"
+
   build:
+    needs: version
+    if: ${{ !cancelled() && (needs.version.result == 'success' || needs.version.result == 'skipped') }}
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -23,6 +58,8 @@ jobs:
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.version != '' && format('v{0}', inputs.version) || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -36,14 +73,20 @@ jobs:
       - run: npm ci
       - uses: tauri-apps/tauri-action@v1
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
         with:
+          owner: merlin-miss
+          repo: sequenzplaner-releases
+          releaseCommitish: main
           tagName: v__VERSION__
           releaseName: Sequenzplaner v__VERSION__
           releaseBody: |
             macOS: die .dmg-Datei laden, öffnen und den Sequenzplaner in „Programme“ ziehen.
             Beim ersten Start Rechtsklick auf die App › „Öffnen“ (die App ist nicht von Apple notarisiert).
-            Windows: die .msi- oder -setup.exe-Datei laden und ausführen.
-          releaseDraft: true
+            Windows: die -setup.exe- oder .msi-Datei laden und ausführen.
+            Bereits installierte Apps aktualisieren sich selbst (Einrichtung › Allgemein › Nach Updates suchen).
+          releaseDraft: ${{ github.event_name == 'workflow_dispatch' && inputs.version == '' }}
           prerelease: false
           args: ${{ matrix.args }}
