@@ -7,7 +7,7 @@
    - files: Dateien mit save({filename, data: Blob}); null = Text-zum-Kopieren-Dialog
    Optional: einstellungenHtml() und aktion(act, {toast, neu}) für einen eigenen Bereich in Einrichtung › Allgemein,
    start({toast}) nach dem Laden (z. B. Update-Prüfung).
-   Umsetzungen: tauri (Desktop-App), claude (Artifact), browser (Entwicklung/PWA, vorerst ohne Speicherung). */
+   Umsetzungen: tauri (Desktop-App), claude (Artifact), browser (Web-App/PWA mit IndexedDB). */
 import * as tauri from './tauri.js';
 import * as claude from './claude.js';
 import * as browser from './browser.js';
