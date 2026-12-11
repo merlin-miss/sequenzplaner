@@ -15,7 +15,7 @@ Der Sequenzplaner läuft derzeit als Claude-Artifact (eine einzelne HTML-Datei).
 | Meilenstein | Inhalt | Status |
 | --- | --- | --- |
 | M0 | Repo, Ausgangsstand, Gesamtsicherung im Artifact | erledigt |
-| M1 | Vite-Build, Aufteilung in Dateien, Plattform-Adapter (store, ai, files) | offen |
+| M1 | Vite-Build, Aufteilung in Dateien, Plattform-Adapter (store, ai, files) | erledigt |
 | M2 | Kernlogik nach `src/core`, Tests mit Vitest | offen |
 | M3 | Tauri-App mit lokaler Speicherung, Import der Sicherung, KI mit eigenem Schlüssel | offen |
 | M4 | CI und Releases mit Installern, Auto-Updater | offen |
@@ -23,8 +23,26 @@ Der Sequenzplaner läuft derzeit als Claude-Artifact (eine einzelne HTML-Datei).
 
 Details: [docs/plan.md](docs/plan.md)
 
+## Entwickeln
+
+```bash
+npm install
+npm run dev              # Entwicklungsserver (ohne Claude: Daten nur im Arbeitsspeicher)
+npm run build            # dist/ – Web-Fassung, alles offline gebündelt (Grundlage für PWA und Tauri)
+npm run build:artifact   # dist-artifact/index.html – eine Datei fürs Claude-Artifact
+npm run test:smoke       # Rauchtest im Browser (Testdaten, Sequenzen, Ansichten, Exporte)
+npm run check            # Lint + beide Builds + Rauchtest
+```
+
+Den Rauchtest braucht einmalig `npx playwright install chromium`.
+
 ## Ordner
 
-- `legacy/index.html` – aktuelle Artifact-Fassung (Ausgangspunkt für M1)
-- `legacy/redesign-prototyp.html` – statischer Redesign-Prototyp (Vorlage fürs Layout)
+- `index.html` – Grundgerüst der Oberfläche
+- `src/app.js` – App-Code (noch eine Datei; Aufteilung in Module folgt in M2)
+- `src/styles/app.css` – Stil
+- `src/platform/` – Adapter zur Umgebung: `store` (Daten), `ai` (KI), `files` (Speichern); heute Claude und Browser, später Tauri
+- `src/lib/` – Export-Bibliotheken (npm) bzw. CDN-Variante für das Artifact
+- `tests/` – Rauchtest und Testdaten (erfunden, keine echten Daten)
+- `legacy/` – Artifact-Stand vor M1 und Redesign-Prototyp, nur zum Nachschlagen
 - `docs/` – Plan, Datenformat

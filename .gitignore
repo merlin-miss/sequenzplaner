@@ -6,3 +6,4 @@ src-tauri/target/
 .env*
 # Persönliche Sicherungen nie einchecken
 *Sicherung*.json
+dist-artifact/
