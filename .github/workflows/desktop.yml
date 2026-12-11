@@ -1,0 +1,49 @@
+name: Desktop-App bauen
+
+# Baut die Installer (.dmg für macOS, .msi/.exe für Windows) und legt sie als Entwurf eines GitHub-Releases ab.
+# Start: unter „Actions › Desktop-App bauen › Run workflow“ oder mit einem Tag v1.2.3.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: --target universal-apple-darwin
+          - platform: windows-latest
+            args: ''
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+      - run: npm ci
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: Sequenzplaner v__VERSION__
+          releaseBody: |
+            macOS: die .dmg-Datei laden, öffnen und den Sequenzplaner in „Programme“ ziehen.
+            Beim ersten Start Rechtsklick auf die App › „Öffnen“ (die App ist nicht von Apple notarisiert).
+            Windows: die .msi- oder -setup.exe-Datei laden und ausführen.
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}

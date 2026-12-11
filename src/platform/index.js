@@ -3,15 +3,20 @@
    - store: Datenbank mit Firestore-artiger API
        collection(name).onSnapshot(cb, err) · collection(name).doc(id).set(obj) · collection(name).doc(id).delete()
        cb bekommt {docs: [{id, data()}], metadata: {fromCache}}; null = keine Speicherung (App nutzt memStore)
-   - ai: KI mit json(prompt, {signal, modelTier}) → Objekt/Array und optional limits() → {images}; null = KI aus
+   - ai: KI mit json(prompt, {images, signal, modelTier}) → Objekt/Array und optional limits() → {images}; null = KI aus
    - files: Dateien mit save({filename, data: Blob}); null = Text-zum-Kopieren-Dialog
-   Umsetzungen: claude (Artifact), browser (Entwicklung/PWA, vorerst ohne Speicherung), später tauri. */
+   Optional: einstellungenHtml() und aktion(act, {toast}) für einen eigenen Bereich in Einrichtung › Allgemein.
+   Umsetzungen: tauri (Desktop-App), claude (Artifact), browser (Entwicklung/PWA, vorerst ohne Speicherung). */
+import * as tauri from './tauri.js';
 import * as claude from './claude.js';
 import * as browser from './browser.js';
 
-export const name = claude.verfuegbar() ? 'claude' : 'browser';
+const umsetzung = tauri.verfuegbar() ? tauri : claude.verfuegbar() ? claude : browser;
+export const name = umsetzung === tauri ? 'tauri' : umsetzung === claude ? 'claude' : 'browser';
 
 export const platform = {
   name,
-  init: () => (name === 'claude' ? claude.init() : browser.init()),
+  init: () => umsetzung.init(),
+  einstellungenHtml: () => umsetzung.einstellungenHtml?.() || '',
+  aktion: (act, hilfe) => umsetzung.aktion?.(act, hilfe),
 };
