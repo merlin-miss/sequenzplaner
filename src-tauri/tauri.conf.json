@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Sequenzplaner",
-  "version": "0.1.0",
+  "version": "../package.json",
   "identifier": "app.sequenzplaner.desktop",
   "build": {
     "frontendDist": "../dist",
@@ -48,6 +48,15 @@
     "macOS": {
       "signingIdentity": "-",
       "minimumSystemVersion": "11.0"
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDYyMkZCMjNCMzgyMzdFNzMKUldSemZpTTRPN0l2WXBEbC9tWU1OUStBWldScjlyWkxteFZzamt0V3JVT1Y0bUowb3h2aXBjVXAK",
+      "endpoints": [
+        "https://github.com/merlin-miss/sequenzplaner/releases/latest/download/latest.json"
+      ]
     }
   }
 }

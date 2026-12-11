@@ -126,6 +126,8 @@ fn ki_schluessel_loeschen() -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             if let Err(e) = sicherung_anlegen(app.handle()) { eprintln!("Sicherung beim Start fehlgeschlagen: {e}"); }
             Ok(())
