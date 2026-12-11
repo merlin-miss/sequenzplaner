@@ -1,0 +1,31 @@
+{
+  "name": "sequenzplaner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sequenzplaner für den Unterricht (Bayern, Gymnasium)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:artifact": "vite build --mode artifact",
+    "preview": "vite preview",
+    "lint": "eslint src",
+    "check": "npm run lint && npm run build:artifact && npm run test:smoke",
+    "test:smoke": "npm run build && node tests/run-smoke.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "playwright": "^1.63.0",
+    "vite": "^8.4.2",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/sora": "^5.3.1",
+    "jspdf": "^2.5.1",
+    "jspdf-autotable": "^3.8.2",
+    "xlsx": "^0.18.5"
+  }
+}

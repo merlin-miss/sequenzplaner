@@ -27,7 +27,7 @@ Vollständiger Plan (mit Vergleich der Optionen): Claude-Doc „Sequenzplaner al
 ## Meilensteine
 
 1. **M0** Repo, Ausgangsstand, Gesamtsicherung im Artifact – erledigt
-2. **M1** Vite-Build ohne Verhaltensänderung, Plattform-Adapter mit Claude-Umsetzung
+2. **M1** Vite-Build ohne Verhaltensänderung, Plattform-Adapter mit Claude-Umsetzung – erledigt
 3. **M2** Kern nach `src/core`, Vitest (Feiertage, Schultage, Doppelstunden, Verschieben, LN)
 4. **M3** Tauri 2, lokale Speicherung, Import der Gesamtsicherung, KI-Schlüssel
 5. **M4** `ci.yml`, `release.yml` mit `tauri-action`, Auto-Updater
