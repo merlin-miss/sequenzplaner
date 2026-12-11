@@ -1,7 +1,12 @@
-/* Sequenzplaner – App-Code (aus der Artifact-Fassung übernommen, Aufteilung in Module folgt in M2) */
+/* Sequenzplaner – Oberfläche und Abläufe. Rechenlogik liegt in src/core (getestet), Daten in src/data. */
 /* global XLSX */
 import {platform} from './platform/index.js';
 import * as libs from './lib/libs.js';
+import {TAGE, MONATE, P, D, add, wd, kurzD, langD, heute, MONLANG, kw, tageZw, key, sumL, stdLabel, kurzT, newId} from './core/datum.js';
+import {COLL, ARTEN, S, listen, allg, thema, plan, LNT} from './core/zustand.js';
+import {sjLabel, sjListe, sjAktuell, sjInfo, tage} from './core/schuljahr.js';
+import {stunden, termineSj, betrifft, klassenSj, hatDoppel} from './core/stunden.js';
+import {zuordnen, themenFuer, stdVorschlag, hjsVon, lnStandard, regelFuer, erzeugen, pin, pruef, verschieben, diffVerschieben} from './core/sequenz.js';
 
 /* ================================================================
    SEQUENZPLANER – Schritt 1: Kalender und Rahmen
@@ -13,41 +18,16 @@ import * as libs from './lib/libs.js';
      material  {id (wie Aufgabe der Werkstatt), titel, art, afb, be, minuten, operator, themaIds[], text, erwartung, quelle}  · plaene.items[].material = [ids]
      einstellungen {id:"listen", faecher, kurse} · {id:"allg", schonfrist, maxTag, maxWoche, ankuendigung, zeugnisPuffer}
    ================================================================ */
-const COLL = ['klassen', 'termine', 'regeln', 'schuljahre', 'einstellungen', 'themen', 'plaene', 'material'];
 const VIEWS = ['woche', 'planung', 'kalender', 'einrichtung'];
 /* alte Adressen auf die neuen Bereiche umleiten */
 const ALIAS = {sequenz: ['planung'], termine: ['kalender'], klassen: ['einrichtung', 'klassen'], regeln: ['einrichtung', 'ln'], schuljahr: ['einrichtung', 'sj']};
 const EIN = [['klassen', 'Klassen'], ['ln', 'Leistungsnachweise'], ['sj', 'Schuljahr und Ferien'], ['allg', 'Allgemein']];
-const TAGE = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr'];
-const MONATE = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 const STD = 10;
 
-/* Amtliche Ferientermine Bayern (KM, BayMBl. 2022 Nr. 747). se = letzter Tag der Sommerferien davor, ns = erster Tag der Sommerferien danach */
-const AMTLICH = {
-  '2025-26': {se: '2025-09-15', ns: '2026-08-03', f: [['Allerheiligenferien', '2025-11-03', '2025-11-07'], ['Weihnachtsferien', '2025-12-22', '2026-01-05'], ['Frühjahrsferien', '2026-02-16', '2026-02-20'], ['Osterferien', '2026-03-30', '2026-04-10'], ['Pfingstferien', '2026-05-26', '2026-06-05']]},
-  '2026-27': {se: '2026-09-14', ns: '2027-08-02', hj: '2027-02-19', f: [['Allerheiligenferien', '2026-11-02', '2026-11-06'], ['Weihnachtsferien', '2026-12-24', '2027-01-08'], ['Frühjahrsferien', '2027-02-08', '2027-02-12'], ['Osterferien', '2027-03-22', '2027-04-02'], ['Pfingstferien', '2027-05-18', '2027-05-28']]},
-  '2027-28': {se: '2027-09-13', ns: '2028-07-31', f: [['Allerheiligenferien', '2027-11-02', '2027-11-05'], ['Weihnachtsferien', '2027-12-24', '2028-01-07'], ['Frühjahrsferien', '2028-02-28', '2028-03-03'], ['Osterferien', '2028-04-10', '2028-04-21'], ['Pfingstferien', '2028-06-06', '2028-06-16']]},
-  '2028-29': {se: '2028-09-11', ns: '2029-07-30', f: [['Allerheiligenferien', '2028-10-30', '2028-11-03'], ['Weihnachtsferien', '2028-12-23', '2029-01-05'], ['Frühjahrsferien', '2029-02-12', '2029-02-16'], ['Osterferien', '2029-03-26', '2029-04-06'], ['Pfingstferien', '2029-05-22', '2029-06-01']]},
-  '2029-30': {se: '2029-09-10', ns: '2030-07-29', f: [['Allerheiligenferien', '2029-10-29', '2029-11-02'], ['Weihnachtsferien', '2029-12-24', '2030-01-04'], ['Frühjahrsferien', '2030-03-04', '2030-03-08'], ['Osterferien', '2030-04-15', '2030-04-26'], ['Pfingstferien', '2030-06-11', '2030-06-21']]}
-};
-const ARTEN = {
-  fahrt: {n: 'Klassenfahrt / Exkursion', c: 'red', aus: true},
-  tag: {n: 'Wandertag / Projekttag', c: 'red', aus: true},
-  frei: {n: 'Unterrichtsfrei (ganze Schule)', c: 'red', aus: true},
-  ich: {n: 'Eigene Abwesenheit (Fortbildung …)', c: 'red', aus: true},
-  pruef: {n: 'Prüfung / Sonderveranstaltung', c: 'red', aus: true},
-  sperre: {n: 'Keine Leistungsnachweise', c: 'amber', aus: false},
-  hinweis: {n: 'Hinweis ohne Ausfall', c: 'amber', aus: false}
-};
 const PRESETS = [['fahrt', 'Klassenfahrt', 5], ['tag', 'Wandertag', 1], ['frei', 'Unterrichtsfreier Tag', 1], ['ich', 'Fortbildung', 1], ['sperre', 'Keine Leistungsnachweise', 5], ['hinweis', 'Elternsprechtag', 1]];
-const DEF_LISTEN = {faecher: [{k: 'WR', n: 'Wirtschaft und Recht'}, {k: 'INF', n: 'Informatik'}],
-  kurse: [{k: 'regulär', n: 'regulärer Unterricht'}, {k: 'NTG', n: 'NTG'}, {k: 'spätbeginnend', n: 'spätbeginnend'}, {k: 'gA', n: 'grundlegendes Anforderungsniveau (gA)'}, {k: 'eA', n: 'erhöhtes Anforderungsniveau (eA)'}]};
 const FUNKTIONEN = [['heute', 'Heute-Karte', 'Nächste Stunde groß oben in der Woche'], ['vorb', '„Vorbereitet?“-Haken', 'Markieren, welche Stunden fertig vorbereitet sind'], ['material', 'Material aus der Werkstatt', 'Aufgaben an Stunden hängen'], ['verlauf', 'Stundenverlauf mit KI', 'Phasen und Tafelbild'], ['spiral', 'Wiederholung zum Einstieg', 'Fragen zu früheren Stunden auf der Heute-Karte'], ['fb', 'Rückmeldung nach der Stunde', '„Wie lief’s?“ nach dem Abhaken'], ['ln', 'Werkzeuge für Leistungsnachweise', 'Zusammenstellen, Ankündigung, Checkliste, Ergebnis'], ['korr', 'Korrekturlast', 'Kasten im Kalender und Warnung bei der Terminwahl'], ['vertretung', 'Vertretungsblätter', 'bei eigener Abwesenheit']];
 const an = f => allg()['f_' + f] !== false;
-const DEF_ALLG = {schonfrist: 3, maxTag: 1, maxWoche: 2, ankuendigung: 7, zeugnisPuffer: 0, doppel: true};
 
-/* ---------- Zustand und Hilfen ---------- */
-const S = {klassen: [], termine: [], regeln: [], schuljahre: [], einstellungen: [], themen: [], plaene: [], material: []};
 let store = null;
 const loaded = new Set();
 const ui = Object.assign({sj: '', klasse: '', tmQ: '', tmArt: '', ein: 'klassen'}, (() => { try { return JSON.parse(localStorage.getItem('sp-ui')) || {}; } catch { return {}; } })());
@@ -58,115 +38,14 @@ const saveUi = () => { try { localStorage.setItem('sp-ui', JSON.stringify(ui)); 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const opts = (arr, sel) => arr.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(sel) ? ' selected' : ''}>${esc(t)}</option>`).join('');
-const newId = p => p + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 let toastT;
 function toast(m, undo) { const t = $('toast'); t.innerHTML = `<span>${esc(m)}</span>${undo ? '<button class="tbtn" data-act="undo">Rückgängig</button>' : ''}`; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, undo ? 6500 : 3800); }
-/* Datum: immer lokale Mittagszeit, Strings JJJJ-MM-TT */
-const P = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d, 12); };
-const D = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const add = (s, n) => { const d = P(s); d.setDate(d.getDate() + n); return D(d); };
-const wd = s => { const g = P(s).getDay(); return g === 0 ? 7 : g; };
-const kurzD = s => { const d = P(s); return TAGE[wd(s)] ? TAGE[wd(s)] + ', ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' : d.getDate() + '.' + (d.getMonth() + 1) + '.'; };
-const langD = s => { const d = P(s); return d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear(); };
-const heute = () => D(new Date());
 
-function ostern(y) {
-  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
-  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
-  return D(new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1, 12));
-}
-function feiertage(y) {
-  const o = ostern(y); let bb = y + '-11-22'; while (wd(bb) !== 3) bb = add(bb, -1);
-  return [[y + '-01-01', 'Neujahr'], [y + '-01-06', 'Heilige Drei Könige'], [add(o, -2), 'Karfreitag'], [add(o, 1), 'Ostermontag'], [y + '-05-01', 'Tag der Arbeit'],
-    [add(o, 39), 'Christi Himmelfahrt'], [add(o, 50), 'Pfingstmontag'], [add(o, 60), 'Fronleichnam'], [y + '-08-15', 'Mariä Himmelfahrt'], [y + '-10-03', 'Tag der Deutschen Einheit'],
-    [y + '-11-01', 'Allerheiligen'], [bb, 'Buß- und Bettag (schulfrei)'], [y + '-12-25', '1. Weihnachtstag'], [y + '-12-26', '2. Weihnachtstag']];
-}
-const sjLabel = id => id.slice(0, 4) + '/' + id.slice(5);
-function sjListe() { return [...new Set([...Object.keys(AMTLICH), ...S.schuljahre.map(s => s.id)])].sort(); }
-function sjAktuell() { const h = heute(); return sjListe().find(id => { const s = sjInfo(id); return h >= add(s.start, -60) && h <= s.ende; }) || '2026-27'; }
 
-/* Schuljahr: amtliche Werte + gespeicherte Abweichungen */
-/* ---------- Zwischenspeicher: gleiche Eingaben → gleiches Ergebnis, ohne neu zu rechnen ---------- */
-const CACHE = {sj: new Map(), sjRef: null, tage: new WeakMap(), st: new WeakMap(), z: new WeakMap()};
-const gleich = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-function sjInfo(id) {
-  if (CACHE.sjRef !== S.schuljahre) { CACHE.sj.clear(); CACHE.sjRef = S.schuljahre; }
-  let r = CACHE.sj.get(id); if (!r) { r = sjInfo_(id); CACHE.sj.set(id, r); } return r;
-}
-function tage(sj) { let r = CACHE.tage.get(sj); if (!r) { r = tage_(sj); CACHE.tage.set(sj, r); } return r; }
-function stunden(k, sj, T) {
-  const dep = [sj, S.termine, S.einstellungen], m = CACHE.st.get(k) || new Map(); CACHE.st.set(k, m);
-  const c = m.get(T); if (c && gleich(c.dep, dep)) return c.res.slice();
-  const res = stunden_(k, sj, T); m.set(T, {dep, res}); return res.slice();
-}
-function zuordnen(k, p) {
-  const sj = sjInfo(k.sj), dep = [k, sj, S.termine, S.einstellungen], c = CACHE.z.get(p);
-  if (c && gleich(c.dep, dep)) return c.res;
-  const res = zuordnen_(k, p); CACHE.z.set(p, {dep, res}); return res;
-}
-function sjInfo_(id) {
-  const a = AMTLICH[id] || {se: id.slice(0, 4) + '-09-10', ns: (Number(id.slice(0, 4)) + 1) + '-07-31', f: []};
-  const o = S.schuljahre.find(x => x.id === id) || {};
-  let ende = add(a.ns, -1); while (wd(ende) > 5) ende = add(ende, -1);
-  const ferien = (o.ferien || a.f.map(([n, von, bis]) => ({n, von, bis}))).slice().sort((x, y) => x.von.localeCompare(y.von));
-  const fj = ferien.find(f => /frühjahr|fasching|winter/i.test(f.n));
-  const hjSchaetz = fj ? add(fj.bis, 7) : (Number(id.slice(0, 4)) + 1) + '-02-15';
-  const start = o.start || add(a.se, 1);
-  const end = o.ende || ende;
-  const y0 = Number(start.slice(0, 4)), aus = o.aus || [];
-  const ft = [...feiertage(y0), ...feiertage(y0 + 1)].filter(([d]) => d >= start && d <= end && wd(d) <= 5).sort((x, y) => x[0].localeCompare(y[0])).map(([d, n]) => ({d, n, aktiv: !aus.includes(d)}));
-  return {id, start, ende: end, hj: o.hj || a.hj || hjSchaetz, hjArt: o.hj ? 'eigene Angabe' : a.hj ? 'amtlich' : 'geschätzt (Freitag der Woche nach den Frühjahrsferien), bitte prüfen', ferien, ft, aus, geaendert: !!S.schuljahre.find(x => x.id === id)};
-}
-/* Tagesliste von September bis Juli mit Typ */
-function tage_(sj) {
-  const out = {}; const s = sj, fe = new Map(), ft = new Map();
-  for (const f of s.ferien) for (let d = f.von; d <= f.bis; d = add(d, 1)) fe.set(d, f.n);
-  for (const f of s.ft) if (f.aktiv) ft.set(f.d, f.n);
-  const von = s.start.slice(0, 8) + '01', bisM = P(s.ende); const bis = D(new Date(bisM.getFullYear(), bisM.getMonth() + 1, 0, 12));
-  for (let d = von; d <= bis; d = add(d, 1)) {
-    let t = 'sch', n = '';
-    if (d < s.start || d > s.ende) { t = 'vor'; n = 'Sommerferien'; }
-    else if (wd(d) > 5) t = 'we';
-    else if (fe.has(d)) { t = 'fe'; n = fe.get(d); }
-    else if (ft.has(d)) { t = 'ft'; n = ft.get(d); }
-    if (wd(d) > 5 && t === 'vor') t = 'we';
-    out[d] = {t, n};
-  }
-  return out;
-}
-const termineSj = sj => S.termine.filter(t => t.sj === sj);
-const betrifft = (t, k) => !(t.klassen || []).length || t.klassen.includes(k.id);
-/* Einheiten einer Klasse: Einzel- oder Doppelstunde mit Datum, erster (std) und letzter Stunde (bis), Länge, Halbjahr und ggf. Ausfallgrund */
-function stunden_(k, sj, T) {
-  const dop = allg().doppel !== false;
-  const out = [];
-  for (const [d, x] of Object.entries(T)) {
-    if (x.t !== 'sch' && x.t !== 'ft') continue;
-    const hj = d <= sj.hj ? 1 : 2;
-    if ((k.zeitraum === 'hj1' && hj !== 1) || (k.zeitraum === 'hj2' && hj !== 2)) continue;
-    const slots = hj === 2 && k.wechsel && (k.slots2 || []).length ? k.slots2 : (k.slots || []);
-    for (const sl of slots.filter(s => s.tag === wd(d)).sort((a, b) => a.std - b.std)) {
-      let grund = x.t === 'ft' ? x.n : '';
-      if (!grund) { const tm = termineSj(sj.id).find(t => ARTEN[t.art]?.aus && t.von <= d && (t.bis || t.von) >= d && betrifft(t, k) && (t.ganztags !== false || (sl.std >= Number(t.stVon) && sl.std <= Number(t.stBis)))); if (tm) { grund = tm.titel; var tmId = tm.id; } }
-      const v = out[out.length - 1];
-      if (dop && v && v.d === d && v.bis === sl.std - 1 && v.len < 2 && v.grund === grund) { v.bis = sl.std; v.len = 2; }
-      else out.push({d, std: sl.std, bis: sl.std, len: 1, hj, grund, tmId: grund && x.t !== 'ft' ? tmId : undefined});
-    }
-  }
-  return out;
-}
-const klassenSj = sj => S.klassen.filter(k => k.sj === sj).sort((a, b) => String(a.name).localeCompare(b.name, 'de', {numeric: true}) || String(a.fach).localeCompare(b.fach));
 const kLabel = k => k.name + ' ' + k.fach;
-const sumL = arr => arr.reduce((a, s) => a + (s.len || 1), 0);
-const stdLabel = s => (s.len || 1) > 1 ? `${s.std}.–${s.bis}. Std.` : `${s.std}. Std.`;
-/* hat die Klasse direkt aufeinanderfolgende Stunden an einem Tag? */
-const hatDoppel = k => [k.slots || [], k.wechsel ? k.slots2 || [] : []].some(sl => sl.some(a => sl.some(b => b.tag === a.tag && b.std === a.std + 1)));
 function pk() { const ks = klassenSj(ui.sj); return ks.find(k => k.id === ui.klasse) || ks[0] || null; }
 
-/* ---------- Auswahllisten ---------- */
-function listen() { const d = S.einstellungen.find(x => x.id === 'listen') || {}; return {faecher: d.faecher?.length ? d.faecher : DEF_LISTEN.faecher, kurse: d.kurse?.length ? d.kurse : DEF_LISTEN.kurse}; }
-const allg = () => ({...DEF_ALLG, ...(S.einstellungen.find(x => x.id === 'allg') || {}), id: undefined});
 const fachName = k => (listen().faecher.find(f => f.k === k) || {n: k}).n;
 const kursName = k => (listen().kurse.find(f => f.k === k) || {n: k}).n;
 
@@ -233,9 +112,6 @@ function renderAllgemein() {
   }
 }
 
-/* ----- Kalender ----- */
-const MONLANG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const kw = s => { const d = P(s); d.setDate(d.getDate() + 4 - (wd(s))); const y0 = new Date(d.getFullYear(), 0, 1, 12); return Math.ceil(((d - y0) / 864e5 + 1) / 7); };
 let kTag = {};
 function renderKalender() {
   const sj = sjInfo(ui.sj), T = tage(sj), ks = klassenSj(ui.sj), hjF = ui.kalHj || '';
@@ -512,27 +388,9 @@ const FARBEN = ['#3d5afe', '#0891b2', '#7c3aed', '#0d9488', '#db2777', '#4f46e5'
 const WT = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const DEF_ZEITEN = {beginn: ['08:00', '08:45', '09:45', '10:30', '11:30', '12:15', '13:15', '14:00', '14:45', '15:30'], dauer: 45};
 const zeiten = () => { const z = S.einstellungen.find(x => x.id === 'zeiten') || {}; return {beginn: DEF_ZEITEN.beginn.map((b, i) => (z.beginn || [])[i] || b), dauer: Number(z.dauer) || DEF_ZEITEN.dauer}; };
-const thema = id => S.themen.find(t => t.id === id);
-const plan = kid => S.plaene.find(p => p.id === kid);
-const tageZw = (a, b) => Math.round((P(b) - P(a)) / 864e5);
-const key = s => s.d + '|' + String(s.std).padStart(2, '0');
-const lbNr = t => Number((String(t.lernbereich).match(/Lernbereich\s*(\d+)/i) || [])[1]) || 99;
-const lbStd = t => Number((String(t.lernbereich).match(/ca\.?\s*(\d+)\s*Std/i) || [])[1]) || 0;
 let ki = null, downloads = null, ctl = null;
 const cfgEdit = {};
 
-const THC = new WeakMap();
-function themenFuer(k) { const c = THC.get(k); if (c && c.ref === S.themen) return c.res; const res = themenFuer_(k); THC.set(k, {ref: S.themen, res}); return res; }
-function themenFuer_(k) {
-  const alle = S.themen.filter(t => t.fach === k.fach && Number(t.jgst) === Number(k.jgst));
-  const genau = alle.filter(t => t.kurs === k.kurs);
-  return (genau.length ? genau : alle.filter(t => t.kurs !== 'Testdaten')).sort((a, b) => lbNr(a) - lbNr(b) || String(a.id).localeCompare(b.id));
-}
-function stdVorschlag(t, liste) {
-  const h = lbStd(t); if (!h) return 6;
-  const w = x => Math.max(1, (x.inhalte || []).length), lb = liste.filter(x => x.lernbereich === t.lernbereich);
-  return Math.max(1, Math.round(h * w(t) / lb.reduce((s, x) => s + w(x), 0)));
-}
 function cfgFuer(k) {
   const p = plan(k.id), th = themenFuer(k), alt = (cfgEdit[k.id]?.themen || p?.cfg?.themen || []).filter(x => thema(x.id));
   let c = cfgEdit[k.id];
@@ -544,144 +402,7 @@ function cfgFuer(k) {
   if (c.lnAuto) c.ln = lnStandard(k);
   return c;
 }
-const hjsVon = k => k.zeitraum === 'hj1' ? [1] : k.zeitraum === 'hj2' ? [2] : [1, 2];
-/* Leistungsnachweise laut Regel als Startvorschlag: [{id, typ: sa|ka|ex, hj, wunsch}] */
-function lnStandard(k) {
-  const r = regelFuer(k), hjs = hjsVon(k), out = [], sa = Number(r.sa) || 0;
-  const saJe = hjs.length === 2 ? [Math.ceil(sa / 2), Math.floor(sa / 2)] : [sa];
-  hjs.forEach((hj, i) => {
-    for (let j = 0; j < saJe[i]; j++) out.push({id: newId('l'), typ: 'sa', hj, wunsch: ''});
-    for (let j = 0; j < (Number(r.ka) || 0); j++) out.push({id: newId('l'), typ: 'ka', hj, wunsch: ''});
-    for (let j = 0; j < (Number(r.ex) || 0); j++) out.push({id: newId('l'), typ: 'ex', hj, wunsch: ''});
-  });
-  return out;
-}
-const LNT = {sa: 'Schulaufgabe', ka: 'Kurzarbeit', ex: 'Stegreifaufgabe'};
-function regelFuer(k) {
-  const pass = S.regeln.filter(r => r.fach === k.fach && (!r.jgst || Number(r.jgst) === Number(k.jgst)) && (!r.kurs || r.kurs === k.kurs));
-  return pass.sort((a, b) => (!!b.jgst + !!b.kurs) - (!!a.jgst + !!a.kurs))[0] || {sa: 0, ka: 0, ex: 0, abstand: 2, saDauer: 45};
-}
-/* Tage, an denen kein Leistungsnachweis liegen soll: Schonfrist nach Ferien, Puffer vor Zeugnissen, Sperrtermine */
-function sperrTage(sj, T, k) {
-  const a = allg(), sper = new Set(), ds = Object.keys(T).sort(); let n = 0;
-  for (const d of ds) { const t = T[d].t; if (t === 'fe' || t === 'vor') n = 0; else if (t === 'sch') { n++; if (n <= a.schonfrist) sper.add(d); } }
-  for (const g of [sj.hj, sj.ende]) { let c = 0; for (const d of ds.filter(x => x <= g).reverse()) { if (c >= a.zeugnisPuffer) break; if (T[d].t === 'sch') { sper.add(d); c++; } } }
-  for (const t of termineSj(sj.id)) if (t.art === 'sperre' && betrifft(t, k)) for (let d = t.von; d <= (t.bis || t.von); d = add(d, 1)) sper.add(d);
-  return sper;
-}
-/* Inhalte eines Themas auf seine Stunden verteilen */
-function stoffItems(t, n) {
-  const inh = (t.inhalte || []).filter(x => !/^fachbegriffe/i.test(x)), fb = (t.inhalte || []).filter(x => /^fachbegriffe/i.test(x));
-  const out = [], m = inh.length;
-  for (let j = 0; j < n; j++) {
-    const head = x => String(x).split(':')[0].trim();
-    let part, titel;
-    if (!m) { part = []; titel = j ? 'Fortsetzung: ' + t.titel : t.titel; }
-    else if (m >= n) { part = inh.slice(Math.floor(j * m / n), Math.floor((j + 1) * m / n)); titel = part.map(head).join(', '); }
-    else { const ci = Math.floor(j * m / n), first = j === 0 || Math.floor((j - 1) * m / n) !== ci; part = first ? [inh[ci]] : []; titel = first ? head(inh[ci]) : 'Vertiefung und Übung: ' + head(inh[ci]); }
-    if (j === 0 && n > 1) titel = 'Einstieg: ' + titel;
-    out.push({id: newId('i'), typ: 'stoff', themaId: t.id, titel: kurzT(titel, 90), inhalte: j === n - 1 ? [...part, ...fb] : part, notiz: ''});
-  }
-  return out;
-}
-const kurzT = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
-function erzeugen(k, cfg) {
-  const sj = sjInfo(k.sj), T = tage(sj), r = regelFuer(k), sper = sperrTage(sj, T, k), warn = [];
-  const L = stunden(k, sj, T).filter(s => !s.grund), N = L.length, fixed = new Map(), ln = [];
-  const n1 = L.filter(x => x.hj === 1).length;
-  const place = (typ, target, s, e) => {
-    for (const absF of [1, 0.5, 0]) for (const strict of [true, false]) for (let off = 0; off < e - s; off++) for (const i of [target - off, target + off]) {
-      if (i < s || i >= e || fixed.has(i) || sper.has(L[i].d)) continue;
-      if (typ === 'sa' && (i < s + 2 || fixed.has(i - 1) || (strict && (L[i - 1].d === L[i].d || tageZw(L[i - 1].d, L[i].d) > 7)))) continue;
-      if (ln.some(x => L[x].d === L[i].d || Math.abs(tageZw(L[x].d, L[i].d)) < (r.abstand || 0) * 7 * absF)) continue;
-      if (absF < 1) warn.push(`Der Mindestabstand von ${r.abstand} Wochen ließ sich nicht überall einhalten.`);
-      return i;
-    }
-    return -1;
-  };
-  /* Leistungsnachweise aus der Planung der Klasse: Wunschtermin oder gleichmäßig verteilt */
-  const rng = {1: [0, n1], 2: [n1, N]}, lnPlan = (cfg.ln || lnStandard(k)).filter(x => rng[x.hj] && rng[x.hj][1] > rng[x.hj][0]);
-  const ziel = (x, j, n, f, [s, e]) => { if (x.wunsch) { const i = L.findIndex((u, ii) => ii >= s && ii < e && u.d >= x.wunsch); return i < 0 ? e - 1 : i; } return s + Math.round((e - s) * (j + f) / n) - (f > 0.5 ? 1 : 0); };
-  const zielListe = (typ, hj, f) => { const arr = lnPlan.filter(x => x.typ === typ && x.hj === hj), ohne = arr.filter(x => !x.wunsch); return arr.map(x => [x, ziel(x, ohne.indexOf(x), ohne.length, f, rng[hj])]).sort((a, b) => a[1] - b[1]); };
-  for (const typ of ['sa', 'ka']) for (const hj of [1, 2]) for (const [x, t] of zielListe(typ, hj, typ === 'sa' ? 0.8 : 0.45)) {
-    const i = place(typ, t, ...rng[hj]);
-    if (i < 0) { warn.push(`Eine ${LNT[typ]} im ${hj}. Halbjahr fand keinen erlaubten Termin.`); continue; }
-    if (x.wunsch && Math.abs(tageZw(L[i].d, x.wunsch)) > 7) warn.push(`Der Wunschtermin ${langD(x.wunsch)} (${LNT[typ]}) ließ sich nicht halten, sie liegt jetzt am ${langD(L[i].d)}.`);
-    ln.push(i); fixed.set(i, {typ, titel: ''});
-    if (typ === 'sa') fixed.set(i - 1, {typ: 'uebung', titel: ''});
-  }
-  let saNr = 0, kaNr = 0;
-  for (const i of [...fixed.keys()].sort((a, b) => a - b)) { const f = fixed.get(i);
-    if (f.typ === 'sa') { f.titel = `${++saNr}. Schulaufgabe (${r.saDauer || 45} min)` + (L[i].len > 1 && (r.saDauer || 45) <= 60 ? ' und Weiterarbeit' : ''); fixed.get(i - 1).titel = `Wiederholung und Übung zur ${saNr}. Schulaufgabe`; }
-    else if (f.typ === 'ka') f.titel = `${++kaNr}. Kurzarbeit (ca. 30 min) und Weiterarbeit`; }
-  /* Themen: Lehrplanstunden in Einheiten (Einzel- oder Doppelstunden) umrechnen */
-  const F = N - fixed.size, FH = sumL(L.filter((_, i) => !fixed.has(i))), avg = F ? FH / F : 1;
-  const sel = cfg.themen.filter(x => x.on && thema(x.id)).map(x => ({t: thema(x.id), h: Math.max(1, Number(x.std) || 1)})).map(x => ({...x, std: Math.max(1, Math.round(x.h / avg))}));
-  const HS = sel.reduce((a, x) => a + x.h, 0);
-  let H = sel.reduce((a, x) => a + x.std, 0), ueb = cfg.uebung && H + sel.length <= F;
-  if (cfg.uebung && !ueb) warn.push('Für eine Übungseinheit nach jedem Thema reicht die Zeit nicht.');
-  if (H > F) {
-    warn.push(`Der Lehrplan sieht ${HS} Stunden vor, verfügbar sind nach Leistungsnachweisen nur ${FH}. Die Themen wurden anteilig gekürzt.`);
-    sel.forEach(x => { x.std = Math.max(1, Math.floor(x.std * F / H)); });
-    while (sel.reduce((a, x) => a + x.std, 0) > F && sel.some(x => x.std > 1)) sel.reduce((m, x) => x.std > m.std ? x : m).std--;
-    H = sel.reduce((a, x) => a + x.std, 0);
-  }
-  let puffer = Math.max(0, F - H - (ueb ? sel.length : 0));
-  const q = [], ende = [];
-  for (const x of sel) { q.push(...stoffItems(x.t, x.std)); if (ueb) q.push({id: newId('i'), typ: 'uebung', themaId: x.t.id, titel: 'Übung und Sicherung: ' + x.t.titel, inhalte: [], notiz: ''}); ende.push(q.length); }
-  const pItem = t => ({id: newId('i'), typ: 'puffer', titel: t, inhalte: [], notiz: ''});
-  /* Puffer jeweils als letzte Stunde vor Ferien und Halbjahr */
-  const freiIdx = L.map((_, i) => i).filter(i => !fixed.has(i));
-  const grenzen = [...sj.ferien.map(f => [f.von, 'Puffer vor den ' + f.n]), [add(sj.hj, 1), 'Puffer vor dem Halbjahr']].filter(([d]) => d > sj.start && d <= sj.ende).sort((a, b) => a[0].localeCompare(b[0]));
-  const ins = [];
-  for (const [d, t] of grenzen) { const c = freiIdx.filter(i => L[i].d < d).length; if (c > 0 && !ins.some(x => x[0] === c)) ins.push([c, t]); }
-  for (const [c, t] of ins.slice(0, puffer).sort((a, b) => a[0] - b[0])) { if (c - 1 > q.length) continue; q.splice(c - 1, 0, pItem(t)); puffer--; }
-  const endIds = ende.slice(0, -1).map(i => q[i - 1].id); let ri = 0;
-  while (puffer > 0 && endIds.length && ri < 200) { const pos = q.findIndex(x => x.id === endIds[ri % endIds.length]); q.splice(pos + 1, 0, pItem('Puffer / Vertiefung')); puffer--; ri++; }
-  while (puffer-- > 0) q.push(pItem('Puffer / Wiederholung am Schuljahresende'));
-  /* fixe Termine einsortieren */
-  const items = []; let qi = 0;
-  L.forEach((s, i) => { const f = fixed.get(i); if (f) items.push({id: newId('i'), inhalte: [], notiz: '', ...f, fix: key(s)}); else if (qi < q.length) items.push(q[qi++]); });
-  items.push(...q.slice(qi));
-  /* Stegreifaufgaben als Markierung in Unterrichtsstunden */
-  const p = {id: k.id, klasseId: k.id, sj: k.sj, erzeugt: heute(), einheiten: allg().doppel !== false, cfg: {themen: cfg.themen, uebung: cfg.uebung, ln: lnPlan.map(x => ({...x}))}, items, warn: [...new Set(warn)]};
-  const {rows} = zuordnen(k, p), lnD = rows.filter(x => x.it && (x.it.typ === 'sa' || x.it.typ === 'ka')).map(x => x.d);
-  for (const hj of [1, 2]) { const [s, e] = rng[hj]; for (const [x, target] of zielListe('ex', hj, 0.3)) {
-    let ok = false;
-    for (let off = 0; off < e - s && !ok; off++) { const hitI = [target + off, target - off].find(i => i >= s + 1 && i < e && rows[i]?.it?.typ === 'stoff' && !rows[i].it.ex && rows[i - 1]?.it?.typ === 'stoff' && (rows[i - 1].len > 1 || rows[i - 2]?.it?.typ === 'stoff') && !sper.has(rows[i].d) && !lnD.some(d => Math.abs(tageZw(d, rows[i].d)) < 7)); if (hitI !== undefined) { rows[hitI].it.ex = true; lnD.push(rows[hitI].d); ok = true; } }
-    if (!ok) warn.push(`Eine Stegreifaufgabe im ${hj}. Halbjahr fand keine passende Stunde.`);
-  } }
-  p.warn = [...new Set(warn)];
-  return p;
-}
-/* Plan auf die aktuellen Stunden legen: feste Termine an ihr Datum, alles andere fließt in der Reihenfolge */
-/* abgehakte Stunden (gehalten) und Leistungsnachweise (fix) sind an ihren Termin gebunden, alles andere fließt */
-const pin = x => x.gehalten || x.fix;
-function zuordnen_(k, p) {
-  const sj = sjInfo(k.sj), T = tage(sj), alle = stunden(k, sj, T), L = alle.filter(s => !s.grund);
-  const lset = new Set(L.map(key)), fixe = new Map(), konflikt = new Set();
-  for (const it of p.items.filter(x => !x.verbraucht && pin(x))) {
-    let kk = pin(it);
-    if (!lset.has(kk)) { const [d, h] = kk.split('|'), u = L.find(s => s.d === d && s.std <= Number(h) && Number(h) <= s.bis); if (u) kk = key(u); }
-    if (!lset.has(kk) || fixe.has(kk)) { const alt = L.find(s => key(s) >= kk && !fixe.has(key(s))); konflikt.add(it.id); if (!alt) continue; kk = key(alt); }
-    fixe.set(kk, it);
-  }
-  const frei = p.items.filter(x => !x.verbraucht && !pin(x)); let q = 0; const rows = [];
-  for (const s of L) rows.push({...s, it: fixe.get(key(s)) || frei[q++] || null});
-  return {rows, rest: frei.slice(q), konflikt, aus: alle.filter(s => s.grund), sj};
-}
-/* Prüfungsstoff eines Leistungsnachweises */
-function pruef(rows, i) {
-  const it = rows[i].it; if (!it) return null;
-  let von;
-  if (it.typ === 'sa') { von = 0; for (let j = i - 1; j >= 0; j--) if (rows[j].it?.typ === 'sa') { von = j + 1; break; } }
-  else if (it.typ === 'ka' || it.ex) { const lim = it.typ === 'ka' ? 10 : 2; von = i; let h = 0; while (von > 0 && h < lim) { von--; h += rows[von].len || 1; } }
-  else return null;
-  const g = new Map();
-  for (let j = von; j < i; j++) { const x = rows[j].it; if (!x || x.typ !== 'stoff') continue; const th = thema(x.themaId); const e = g.get(x.themaId) || {id: x.themaId, titel: th ? th.titel : x.titel, inhalte: []}; for (const c of (x.inhalte || []).filter(c => !/^fachbegriffe/i.test(c))) if (!e.inhalte.includes(c)) e.inhalte.push(c); if (!(x.inhalte || []).length && !e.inhalte.includes(x.titel)) e.inhalte.push(x.titel); g.set(x.themaId, e); }
-  const arr = [...g.values()]; arr.von = von; return arr;
-}
 const FBC = new WeakMap();
 const farbe = (k, id) => { const th = cfgFuer(k).themen; let m = FBC.get(th); if (!m) { m = new Map(th.map((x, i) => [x.id, i])); FBC.set(th, m); } const c = m.get(id) ?? -1; return FARBEN[(c < 0 ? 0 : c) % FARBEN.length]; };
 
@@ -1129,42 +850,6 @@ async function rueckgaengig() {
   const h = hist.pop(); if (!h) { toast('Nichts zum Rückgängigmachen.'); return; }
   const p = plan(h.kid); if (!p) return;
   if (view() === 'planung') ui.klasse = h.kid; $('toast').hidden = true; await put('plaene', {...p, items: h.items}); toast('Rückgängig gemacht.');
-}
-/* dragId auf die Stunde zielKey legen. Feste Termine (Leistungsnachweise) bekommen das neue Datum, alles andere ändert seine Reihenfolge. */
-function verschieben(k, p, dragId, zielKey) {
-  const {rows, rest} = zuordnen(k, p), it = p.items.find(x => x.id === dragId);
-  const von = rows.findIndex(r => r.it?.id === dragId), zi = rows.findIndex(r => key(r) === zielKey);
-  if (!it || zi < 0 || von === zi) return null;
-  const zRow = rows[zi];
-  if (it.fix) {
-    const items = p.items.map(x => ({...x}));
-    const me = items.find(x => x.id === dragId), other = zRow.it?.fix ? items.find(x => x.id === zRow.it.id) : null;
-    const alt = von >= 0 ? key(rows[von]) : me.fix;
-    /* die Wiederholungsstunde einer Schulaufgabe wandert mit */
-    const ownUe = me.typ === 'sa' && von > 0 ? items.find(x => x.fix === key(rows[von - 1]) && x.typ === 'uebung') : null;
-    me.fix = zielKey;
-    if (ownUe && zi > 0) {
-      const z2 = key(rows[zi - 1]), occ = items.find(x => x !== ownUe && x !== me && x.fix === z2);
-      if (other === ownUe) { ownUe.fix = z2; if (occ) occ.fix = alt; }
-      else { if (other) other.fix = alt; if (!occ) ownUe.fix = z2; }
-    } else if (other) other.fix = alt;
-    return items;
-  }
-  const flow = [...rows.map(r => r.it).filter(x => x && !x.fix), ...rest].filter(x => x.id !== dragId);
-  let pos;
-  if (zRow.it && !zRow.it.fix) { pos = flow.findIndex(x => x.id === zRow.it.id); if (von >= 0 && von < zi) pos++; }
-  else { const nach = rows.slice(zi + (von >= 0 && von < zi ? 1 : 0)).find(r => r.it && !r.it.fix && r.it.id !== dragId); pos = nach ? flow.findIndex(x => x.id === nach.it.id) : flow.length; }
-  flow.splice(pos < 0 ? flow.length : pos, 0, it);
-  return [...p.items.filter(x => x.fix), ...flow];
-}
-/* Wer liegt nach einer Verschiebung wo? key → Item, je Zeile */
-function belegung(k, p) { const m = new Map(); for (const r of zuordnen(k, p).rows) if (r.it) m.set(key(r), r.it); return m; }
-function diffVerschieben(k, p, items, dragId) {
-  const vor = belegung(k, p), nach = belegung(k, {...p, items}), posV = new Map(), posN = new Map(); let i = 0;
-  for (const [kk, it] of vor) posV.set(it.id, [i++, kk]); i = 0; for (const [kk, it] of nach) posN.set(it.id, [i++, kk]);
-  const dir = new Map(); let spaet = 0, frueh = 0;
-  for (const [id, [n, kk]] of posN) { if (id === dragId) continue; const v = posV.get(id); if (!v || v[1] === kk) continue; const d = n > v[0] || kk > v[1] ? 'spaet' : 'frueh'; dir.set(id, d); d === 'spaet' ? spaet++ : frueh++; }
-  return {vor, nach, dir, spaet, frueh, ziel: posN.get(dragId)?.[1], von: posV.get(dragId)?.[1]};
 }
 function pvAus() { document.querySelectorAll('.seq tr.pv, .seq tr.pvZiel').forEach(tr => { tr.classList.remove('pv', 'pvZiel'); const s = tr.querySelector('.it'); if (s?.dataset.orig != null) { s.textContent = s.dataset.orig; delete s.dataset.orig; } tr.querySelectorAll('.pvb').forEach(b => b.remove()); const art = tr.querySelector('td[data-l=Art]'); if (art?.dataset.orig != null) { art.innerHTML = art.dataset.orig; delete art.dataset.orig; } }); }
 function pvZeig() {
