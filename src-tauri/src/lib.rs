@@ -1,0 +1,139 @@
+//! Sequenzplaner – Desktop-Hülle.
+//! Daten liegen als eine JSON-Datei je Sammlung im App-Datenordner (daten/),
+//! bei jedem Start wird ein Sicherungsstand angelegt (sicherungen/, die letzten 10 bleiben).
+//! Der Anthropic-API-Schlüssel liegt im Schlüsselbund des Betriebssystems.
+
+use serde_json::Value;
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use tauri::{AppHandle, Manager};
+
+const SAMMLUNGEN: [&str; 8] = ["klassen", "termine", "regeln", "schuljahre", "einstellungen", "themen", "plaene", "material"];
+const SICHERUNGEN_BEHALTEN: usize = 10;
+const SCHLUESSEL_DIENST: &str = "Sequenzplaner";
+const SCHLUESSEL_KONTO: &str = "anthropic-api-key";
+
+fn fehler<E: std::fmt::Display>(e: E) -> String {
+    e.to_string()
+}
+
+fn app_ordner(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path().app_data_dir().map_err(fehler)
+}
+
+fn daten_ordner(app: &AppHandle) -> Result<PathBuf, String> {
+    let d = app_ordner(app)?.join("daten");
+    fs::create_dir_all(&d).map_err(fehler)?;
+    Ok(d)
+}
+
+fn pruefe_sammlung(name: &str) -> Result<(), String> {
+    if SAMMLUNGEN.contains(&name) { Ok(()) } else { Err(format!("Unbekannte Sammlung: {name}")) }
+}
+
+/// Datei sicher schreiben: erst in eine Hilfsdatei, dann umbenennen.
+fn atomar_schreiben(ziel: &Path, inhalt: &[u8]) -> Result<(), String> {
+    let tmp = ziel.with_extension("tmp");
+    fs::write(&tmp, inhalt).map_err(fehler)?;
+    fs::rename(&tmp, ziel).map_err(fehler)
+}
+
+/// Beim Start: aktuellen Datenstand nach sicherungen/<Zeitstempel>/ kopieren, ältere Stände aufräumen.
+fn sicherung_anlegen(app: &AppHandle) -> Result<(), String> {
+    let daten = daten_ordner(app)?;
+    let dateien: Vec<_> = fs::read_dir(&daten).map_err(fehler)?.flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "json")).collect();
+    if dateien.is_empty() { return Ok(()); }
+    let basis = app_ordner(app)?.join("sicherungen");
+    let ziel = basis.join(chrono::Local::now().format("%Y-%m-%d_%H%M%S").to_string());
+    fs::create_dir_all(&ziel).map_err(fehler)?;
+    for e in dateien { fs::copy(e.path(), ziel.join(e.file_name())).map_err(fehler)?; }
+    let mut staende: Vec<PathBuf> = fs::read_dir(&basis).map_err(fehler)?.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+    staende.sort();
+    while staende.len() > SICHERUNGEN_BEHALTEN {
+        let alt = staende.remove(0);
+        let _ = fs::remove_dir_all(alt);
+    }
+    Ok(())
+}
+
+/// Alle Sammlungen lesen: {sammlung: [dokumente]}
+#[tauri::command]
+fn daten_laden(app: AppHandle) -> Result<BTreeMap<String, Value>, String> {
+    let d = daten_ordner(&app)?;
+    let mut out = BTreeMap::new();
+    for s in SAMMLUNGEN {
+        let p = d.join(format!("{s}.json"));
+        let v = if p.exists() {
+            let text = fs::read_to_string(&p).map_err(fehler)?;
+            serde_json::from_str(&text).map_err(|e| format!("{s}.json ist beschädigt: {e}"))?
+        } else { Value::Array(vec![]) };
+        out.insert(s.to_string(), v);
+    }
+    Ok(out)
+}
+
+/// Eine Sammlung vollständig speichern.
+#[tauri::command]
+fn daten_speichern(app: AppHandle, sammlung: String, inhalt: Value) -> Result<(), String> {
+    pruefe_sammlung(&sammlung)?;
+    if !inhalt.is_array() { return Err("Inhalt muss eine Liste sein".into()); }
+    let p = daten_ordner(&app)?.join(format!("{sammlung}.json"));
+    atomar_schreiben(&p, serde_json::to_string(&inhalt).map_err(fehler)?.as_bytes())
+}
+
+/// Export an den im Speichern-Dialog gewählten Ort schreiben.
+#[tauri::command]
+fn datei_schreiben(pfad: String, inhalt: Vec<u8>) -> Result<(), String> {
+    fs::write(pfad, inhalt).map_err(fehler)
+}
+
+#[tauri::command]
+fn ordner_info(app: AppHandle) -> Result<String, String> {
+    Ok(app_ordner(&app)?.to_string_lossy().into_owned())
+}
+
+fn schluessel_eintrag() -> Result<keyring::Entry, String> {
+    keyring::Entry::new(SCHLUESSEL_DIENST, SCHLUESSEL_KONTO).map_err(fehler)
+}
+
+#[tauri::command]
+fn ki_schluessel_lesen() -> Result<Option<String>, String> {
+    match schluessel_eintrag()?.get_password() {
+        Ok(s) => Ok(Some(s)),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(e) => Err(fehler(e)),
+    }
+}
+
+#[tauri::command]
+fn ki_schluessel_setzen(schluessel: String) -> Result<(), String> {
+    let s = schluessel.trim();
+    if s.is_empty() { return Err("Leerer Schlüssel".into()); }
+    schluessel_eintrag()?.set_password(s).map_err(fehler)
+}
+
+#[tauri::command]
+fn ki_schluessel_loeschen() -> Result<(), String> {
+    match schluessel_eintrag()?.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(e) => Err(fehler(e)),
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            if let Err(e) = sicherung_anlegen(app.handle()) { eprintln!("Sicherung beim Start fehlgeschlagen: {e}"); }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            daten_laden, daten_speichern, datei_schreiben, ordner_info,
+            ki_schluessel_lesen, ki_schluessel_setzen, ki_schluessel_loeschen
+        ])
+        .run(tauri::generate_context!())
+        .expect("Sequenzplaner konnte nicht gestartet werden");
+}

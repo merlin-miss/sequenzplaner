@@ -7,3 +7,4 @@ src-tauri/target/
 # Persönliche Sicherungen nie einchecken
 *Sicherung*.json
 dist-artifact/
+src-tauri/gen/schemas/
