@@ -55,7 +55,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDYyMkZCMjNCMzgyMzdFNzMKUldSemZpTTRPN0l2WXBEbC9tWU1OUStBWldScjlyWkxteFZzamt0V3JVT1Y0bUowb3h2aXBjVXAK",
       "endpoints": [
-        "https://github.com/merlin-miss/sequenzplaner-releases/releases/latest/download/latest.json"
+        "https://github.com/merlin-miss/sequenzplaner/releases/latest/download/latest.json"
       ]
     }
   }

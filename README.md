@@ -25,7 +25,7 @@ Details: [docs/plan.md](docs/plan.md)
 
 ## Mac-App installieren
 
-1. Die neueste `.dmg` von [sequenzplaner-releases](https://github.com/merlin-miss/sequenzplaner-releases/releases/latest) laden.
+1. Die neueste `.dmg` von [Releases](https://github.com/merlin-miss/sequenzplaner/releases/latest) laden.
 2. (Neue Versionen veröffentlichen: siehe [docs/releases.md](docs/releases.md).)
 3. `.dmg` öffnen, den Sequenzplaner in „Programme“ ziehen.
 4. Beim ersten Start: Rechtsklick auf die App › **Öffnen** › **Öffnen** (die App ist nicht von Apple notarisiert).

@@ -1,14 +1,13 @@
 name: Desktop-App bauen
 
-# Baut die Installer (.dmg für macOS, .msi/.exe für Windows) und veröffentlicht sie im öffentlichen Repo
-# merlin-miss/sequenzplaner-releases. Von dort holt sich die App ihre Updates (latest.json).
+# Baut die Installer (.dmg für macOS, .msi/.exe für Windows) und veröffentlicht sie unter Releases dieses Repos.
+# Von dort holt sich die App ihre Updates (latest.json).
 #
 # Neue Version: „Actions › Desktop-App bauen › Run workflow“, Versionsnummer eintragen (z. B. 0.2.0).
 #   Der Workflow setzt die Nummer, legt den Tag v0.2.0 an, baut und veröffentlicht. Die App bietet das Update dann an.
 # Ohne Versionsnummer: Testbau mit der aktuellen Nummer als Entwurf (die App sieht ihn nicht).
 #
-# Benötigte Secrets: RELEASE_TOKEN (Schreibzugriff auf sequenzplaner-releases),
-#                    TAURI_SIGNING_PRIVATE_KEY (Signaturschlüssel für Updates)
+# Benötigtes Secret: TAURI_SIGNING_PRIVATE_KEY (Signaturschlüssel für Updates)
 on:
   workflow_dispatch:
     inputs:
@@ -46,7 +45,7 @@ jobs:
     needs: version
     if: ${{ !cancelled() && (needs.version.result == 'success' || needs.version.result == 'skipped') }}
     permissions:
-      contents: read
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -73,12 +72,10 @@ jobs:
       - run: npm ci
       - uses: tauri-apps/tauri-action@v1
         env:
-          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
         with:
-          owner: merlin-miss
-          repo: sequenzplaner-releases
           releaseCommitish: main
           tagName: v__VERSION__
           releaseName: Sequenzplaner v__VERSION__
