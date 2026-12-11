@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sequenzplaner Redesign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  ruhiges Arbeitswerkzeug, Schwester der Aufgabenwerkstatt: freundlich, klar, keine Deko
+   IDEA   der Jahresplan als Zeitleiste (wie ein Gantt-Band an der Wand), darunter die Stundenliste wie eine Aufgabenliste in einem Startup-Tool
+   PICTURE das Jahresband: Themen als Farbsegmente auf echter Zeitachse, Ferien schraffiert, Leistungsnachweise als Korallen-Pins, Heute-Linie
+   COLOUR weiß/Nachtblau, dunkle Seitenleiste, Electric Blue führt, Koralle = Prüfungen/Ausfall, Lime = Übung/erledigt
+   TYPE   Sora (Titel, Zahlen) + Inter (Oberfläche)
+   LAYOUT Seitenleiste mit Klassen + Navigation | Inhalt | Detail-Inspector rechts; Handy: Kopfleiste, Inspector als Bottom-Sheet */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0b0e17);--sub:light-dark(#f6f7fb,#111522);--card:light-dark(#ffffff,#141927);
+  --ink:light-dark(#0e1424,#eef1f8);--mut:light-dark(#5b6478,#9aa3b8);--line:light-dark(#e6e8f0,#232a3d);--line2:light-dark(#eef0f5,#1a2031);
+  --blue:light-dark(#3d5afe,#8c9eff);--blueS:light-dark(#eef1ff,#1a2246);--coral:light-dark(#f0483e,#ff7a70);--coralS:light-dark(#fff0ee,#3a1a1a);
+  --lime:#d4f53c;--limeInk:#1d2a05;--amber:light-dark(#c77700,#fbbf24);--amberS:light-dark(#fff6e5,#33270f);
+  --side:#0e1322;--sideInk:#e7eaf5;--sideMut:#8d96ad;--sideLine:#1f2740;
+  --head:Sora,Inter,system-ui,sans-serif;--sh:0 1px 2px rgb(14 20 36/.06),0 8px 24px -14px rgb(14 20 36/.22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-sp=light]{color-scheme:light!important}:root[data-sp=dark]{color-scheme:dark!important}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--head);letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.app{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100%}
+.side{background:var(--side);color:var(--sideInk);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:18px;padding:18px 14px;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 6px}
+.brand b{font-family:var(--head);font-size:17px}
+.proto{font-size:12px;line-height:1.35;color:#1d2a05;background:var(--lime);border-radius:10px;padding:8px 10px;font-weight:600}
+.proto span{display:block;font-weight:500}
+.slab{font-size:12px;font-weight:600;color:var(--sideMut);padding:0 8px;margin-bottom:6px}
+.sj{width:100%;background:#151b2e;border:1px solid var(--sideLine);color:var(--sideInk);border-radius:10px;padding:8px 10px;min-height:40px}
+.nav{display:grid;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;color:var(--sideMut);text-decoration:none;padding:9px 10px;border-radius:10px;font-weight:600;min-height:40px}
+.nav a svg{width:18px;height:18px;flex:none}
+.nav a:hover{color:var(--sideInk);background:#161d31}
+.nav a[aria-current=page]{color:#fff;background:#1c2542}
+.nav a kbd{margin-left:auto}
+.kls{display:grid;gap:2px}
+.kls button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;color:var(--sideInk);padding:8px 10px;border-radius:10px;min-height:44px}
+.kls button:hover{background:#161d31}
+.kls button[aria-pressed=true]{background:#1c2542;box-shadow:inset 0 0 0 1px #2c3a66}
+.kls i{width:10px;height:10px;border-radius:3px;flex:none}
+.kls small{display:block;color:var(--sideMut);font-size:12px}
+.kls .add{color:var(--sideMut);font-weight:600}
+.sfoot{margin-top:auto;display:grid;gap:10px}
+.cmdk{display:flex;align-items:center;gap:8px;background:#151b2e;border:1px solid var(--sideLine);color:var(--sideMut);border-radius:10px;padding:8px 10px;min-height:40px;width:100%;text-align:left}
+kbd{font:600 11px Inter,sans-serif;border:1px solid currentColor;border-radius:5px;padding:1px 5px;opacity:.75}
+.thm{display:flex;background:#151b2e;border:1px solid var(--sideLine);border-radius:10px;padding:3px}
+.thm button{flex:1;background:none;border:0;color:var(--sideMut);border-radius:7px;padding:6px;font-size:13px;font-weight:600;min-height:34px}
+.thm button[aria-pressed=true]{background:#24305a;color:#fff}
+
+main{padding:28px clamp(16px,3vw,40px) 64px;min-width:0}
+.ph{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 24px;margin-bottom:22px}
+.ph .t{margin-right:auto}
+.ph h1{font-size:clamp(26px,3vw,34px);font-weight:700}
+.ph p{margin:6px 0 0;color:var(--mut)}
+.kpis{display:flex;flex-wrap:wrap;gap:8px}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:8px 14px;min-width:96px;background:var(--card)}
+.kpi b{display:block;font:700 22px/1.15 var(--head);font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--mut);white-space:nowrap}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:11px;padding:8px 14px;min-height:40px;font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap;transition:border-color .15s,box-shadow .15s,transform .1s}
+.btn:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+:root[data-sp=dark] .btn.pri,:root:not([data-sp=light]) .btn.pri{color:light-dark(#fff,#0b0e17)}
+.btn.ghost{border-color:transparent;background:none}
+.btn.ok{background:var(--lime);border-color:var(--lime);color:var(--limeInk)}
+.btn.sm{min-height:34px;padding:5px 11px;font-size:13px;border-radius:9px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn svg{width:16px;height:16px}
+.sp{flex:1}
+.menu{position:relative}
+.menu>summary{list-style:none}.menu>summary::-webkit-details-marker{display:none}
+.pop{position:absolute;z-index:20;top:calc(100% + 6px);left:0;min-width:270px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);padding:6px;display:grid}
+.menu.re .pop{left:auto;right:0}
+.pop button{display:block;text-align:left;background:none;border:0;border-radius:9px;padding:8px 10px;font-weight:600;font-size:14px}
+.pop button:hover{background:var(--sub)}
+.pop small{display:block;font-weight:400;color:var(--mut);font-size:12.5px}
+.pop hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap;background:var(--sub);color:var(--mut)}
+.chip.blue{background:var(--blueS);color:var(--blue)}.chip.coral{background:var(--coralS);color:var(--coral)}.chip.amber{background:var(--amberS);color:var(--amber)}.chip.lime{background:var(--lime);color:var(--limeInk)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.card h3{font-size:16px;margin-bottom:10px}
+.hint{color:var(--mut);font-size:13px}
+
+/* Jahresband */
+.yr{padding:18px 18px 12px}
+.yrh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:12px}
+.yrh h3{margin:0;font-size:16px}
+.trk{position:relative;height:150px;margin:0 2px}
+.mo{position:absolute;top:0;bottom:22px;border-left:1px dashed var(--line);font-size:12px;color:var(--mut);padding-left:5px}
+.mo span{position:absolute;bottom:-22px;left:4px;white-space:nowrap}
+.yfe{position:absolute;top:22px;height:66px;background:repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 7px);border-radius:6px}
+.seg{position:absolute;top:22px;height:66px;border-radius:8px;color:#fff;font-size:12px;font-weight:600;padding:7px 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border:0;text-align:left;line-height:1.25;cursor:pointer;transition:filter .15s,opacity .15s}
+.seg small{display:block;font-weight:500;opacity:.85}
+.seg:hover{filter:brightness(1.08)}
+.seg.dim{opacity:.25}
+.seg.ue{background:var(--lime);color:var(--limeInk)}
+.seg.pu{background:var(--sub);color:var(--mut);box-shadow:inset 0 0 0 1px var(--line)}
+.pin{position:absolute;top:16px;width:2px;height:96px;background:var(--coral)}
+.pin.ka{background:var(--amber)}
+.pin b{position:absolute;top:80px;left:5px;font-size:12px;color:var(--coral);white-space:nowrap;background:var(--card);padding:0 3px;border-radius:4px}
+.pin.ka b{color:var(--amber)}
+.pin.r b{left:auto;right:5px}
+.now{position:absolute;top:4px;bottom:22px;width:2px;background:var(--ink)}
+.now b{position:absolute;top:-2px;left:5px;font-size:11px;font-weight:700;white-space:nowrap}
+.hjl{position:absolute;top:14px;height:82px;border-left:2px solid var(--ink);opacity:.35}
+.cov{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px;margin-top:14px}
+.cov button{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:4px 8px;background:none;border:0;padding:5px 6px;border-radius:8px;text-align:left;font-size:13px}
+.cov button:hover,.cov button[aria-pressed=true]{background:var(--sub)}
+.cov i{width:10px;height:10px;border-radius:3px}
+.cov .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.cov .h{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
+.cov .m{grid-column:2/4;height:4px;border-radius:2px;background:var(--line2);overflow:hidden}
+.cov .m u{display:block;height:100%;border-radius:2px}
+.cov .h.warn{color:var(--coral)}
+
+/* Planung: Liste + Inspector */
+.plan{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start;margin-top:18px}
+.list{padding:6px 6px 10px}
+.lh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 10px 8px}
+.lh h3{margin:0 auto 0 0;font-size:16px}
+.sep{display:flex;align-items:center;gap:10px;padding:16px 12px 6px;font:700 13px var(--head);color:var(--mut)}
+.sep.fer{color:var(--mut);font:600 12.5px Inter,sans-serif;padding:8px 12px}
+.sep.fer::before,.sep.fer::after{content:"";flex:1;height:8px;background:repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 7px);border-radius:4px}
+.sep.hj{color:var(--ink);font:700 12.5px Inter,sans-serif}
+.sep.hj::after{content:"";flex:1;border-top:2px solid var(--ink);opacity:.2}
+.r{display:grid;grid-template-columns:28px 92px minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:7px 10px 7px 4px;border-radius:12px;border:1px solid transparent;cursor:pointer;position:relative}
+.r:hover{background:var(--sub)}
+.r[aria-selected=true]{background:var(--blueS);border-color:color-mix(in srgb,var(--blue) 35%,transparent)}
+.r.drag{opacity:.4}
+.r.over::before{content:"";position:absolute;left:8px;right:8px;top:-2px;height:3px;border-radius:2px;background:var(--blue)}
+.grip{width:28px;height:34px;border:0;background:none;color:var(--mut);border-radius:7px;cursor:grab;font-size:16px;line-height:1}
+.grip:hover{background:var(--line2);color:var(--ink)}
+.grip:disabled{opacity:.25;cursor:default}
+.dt{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px;white-space:nowrap}
+.dt small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+.tt{display:flex;align-items:center;gap:9px;min-width:0}
+.tt i{width:8px;height:28px;border-radius:4px;flex:none}
+.tt span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.tt small{display:block;color:var(--mut);font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tt div{min-width:0}
+.fl{display:flex;gap:5px;align-items:center}
+.ck{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:var(--lime);color:var(--limeInk)}
+.ck svg{width:14px;height:14px}
+.r.ln .tt span{color:var(--coral)}
+.r.lk .tt span{color:var(--amber)}
+.r.aus{opacity:.65;cursor:default}
+.r.aus .tt span{text-decoration:line-through;font-weight:500}
+.r.weg .tt span{text-decoration:line-through}
+.r.frei .tt span{color:var(--mut);font-weight:500}
+
+.insp{position:sticky;top:20px;padding:0;overflow:hidden}
+.ih{padding:16px 18px 14px;border-bottom:1px solid var(--line)}
+.ih h3{margin:8px 0 4px;font-size:19px}
+.ib{padding:14px 18px 18px;display:grid;gap:14px;max-height:calc(100vh - 210px);overflow-y:auto}
+.lbl{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin-bottom:5px}
+input[type=text],input[type=date],input[type=number],input[type=search],select,textarea{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;min-height:40px;font-size:16px}
+textarea{resize:vertical;font-size:15px;line-height:1.45}
+.segc{display:flex;flex-wrap:wrap;gap:4px;background:var(--sub);border-radius:11px;padding:3px}
+.segc button{flex:1 1 auto;border:0;background:none;border-radius:8px;padding:6px 9px;font-size:13px;font-weight:600;color:var(--mut);min-height:34px;white-space:nowrap}
+.segc button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.12)}
+.prf{background:var(--coralS);border-radius:12px;padding:10px 12px;font-size:13.5px}
+.prf b{display:block;margin-bottom:4px;color:var(--coral)}
+.prf ul{margin:0;padding-left:18px}
+.ia{display:flex;flex-wrap:wrap;gap:6px;padding-top:4px;border-top:1px solid var(--line);padding-top:14px}
+.empty{padding:28px 20px;text-align:center;color:var(--mut)}
+.empty svg{width:42px;height:42px;opacity:.5}
+.xclose{display:none}
+.warn{background:var(--amberS);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+.sw{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;cursor:pointer;min-height:36px}
+.sw input{width:20px;height:20px;accent-color:var(--blue)}
+
+/* Woche */
+.wk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.day{background:var(--sub);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:240px}
+.day.today{background:var(--blueS);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--blue) 45%,transparent)}
+.dh{display:flex;align-items:baseline;gap:8px;padding:4px 4px 2px}
+.dh b{font:700 18px var(--head)}
+.dh span{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.dn{display:flex;flex-wrap:wrap;gap:4px}
+.les{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;display:grid;gap:6px}
+.les.done{background:color-mix(in srgb,var(--card) 70%,var(--sub))}
+.les.done .lt{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ink) 35%,transparent)}
+.lm{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.kp{white-space:nowrap;font-weight:700;color:#fff;border-radius:6px;padding:1px 7px;font-size:12px}
+.lt{font-weight:700;line-height:1.3}
+.lsub{font-size:12.5px;color:var(--mut)}
+.les ul{margin:0;padding-left:17px;font-size:13px}
+.les.lnS{box-shadow:inset 0 0 0 1.5px var(--coral)}
+.les.aus{opacity:.65}
+.la{display:flex;gap:6px;flex-wrap:wrap}
+.free{display:grid;place-items:center;flex:1;color:var(--mut);font-size:13px;font-weight:600;border-radius:12px;background:repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 8px);min-height:120px}
+
+/* Kalender */
+.kal{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.mc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.mc h4{margin:0 0 8px;font:700 14px var(--head)}
+.mg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.mg .wd{font-size:11px;color:var(--mut);text-align:center;font-weight:600}
+.dc{aspect-ratio:1;border:0;border-radius:8px;background:var(--sub);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;font-variant-numeric:tabular-nums;position:relative}
+.dc:hover{box-shadow:inset 0 0 0 1.5px var(--blue)}
+.dc.x{visibility:hidden}
+.dc.fe{background:repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 6px);color:var(--mut)}
+.dc.ft{background:var(--coralS);color:var(--coral)}
+.dc.tm{box-shadow:inset 0 0 0 1.5px var(--amber)}
+.dc.u{background:var(--blueS);color:var(--blue)}
+.dc.ln{background:var(--coral);color:#fff}
+.dc.td{outline:2px solid var(--ink);outline-offset:1px}
+.dc .dots{display:flex;gap:2px}.dc .dots i{width:4px;height:4px;border-radius:50%}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-bottom:12px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+.nx{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.nx li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:start}
+.nx .d{font:700 13px var(--head);text-align:center;background:var(--sub);border-radius:10px;padding:6px 0;line-height:1.15}
+.nx .d small{display:block;font:500 11px Inter,sans-serif;color:var(--mut)}
+.nx b{font-size:14px;display:block}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:8px;border-bottom:1px solid var(--line)}
+.tbl td{padding:9px 8px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.scroll{overflow-x:auto}
+
+/* Einrichtung */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;font-weight:600;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;min-height:44px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--blue)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.kc{display:grid;gap:10px}
+.kc .top{display:flex;align-items:center;gap:10px}
+.kc .top i{width:14px;height:14px;border-radius:4px}
+.kc h3{margin:0;font-size:18px}
+.slots{display:flex;flex-wrap:wrap;gap:6px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.form .full{grid-column:1/-1}
+.rowl{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line2)}
+.rowl:last-child{border:0}
+.rowl span{flex:1}
+
+/* Dialog, Toast, Palette */
+dialog{border:0;border-radius:22px;padding:0;width:min(620px,calc(100vw - 24px));background:var(--card);color:var(--ink);box-shadow:0 30px 80px -20px rgb(0 0 0/.45)}
+dialog::backdrop{background:rgb(8 11 20/.5);backdrop-filter:blur(3px)}
+.dh2{display:flex;align-items:center;gap:10px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.dh2 h2{font-size:20px;margin-right:auto}
+.db{padding:18px 20px;display:grid;gap:14px;max-height:65vh;overflow-y:auto}
+.df{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line)}
+.steps{display:flex;gap:4px;padding:14px 20px 0;overflow-x:auto}
+.steps button{flex:1 1 auto;padding-right:12px!important;border:0;background:none;text-align:left;padding:8px 4px 10px;border-top:3px solid var(--line);font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap}
+.steps button[aria-current=step]{border-color:var(--blue);color:var(--ink)}
+.steps button.done{border-color:color-mix(in srgb,var(--blue) 40%,var(--line))}
+.th{display:grid;grid-template-columns:auto minmax(0,1fr) 84px auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line2)}
+.th input[type=number]{min-height:36px;padding:4px 8px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.facts div{background:var(--sub);border-radius:12px;padding:10px 12px}
+.facts b{display:block;font:700 22px var(--head)}
+.facts span{font-size:12.5px;color:var(--mut)}
+.pal{width:min(560px,calc(100vw - 24px));margin-top:12vh}
+.pal input{border:0;border-bottom:1px solid var(--line);border-radius:0;font-size:17px;padding:16px 20px;min-height:56px}
+.pal input:focus{outline:none}
+.pal ul{list-style:none;margin:0;padding:6px;max-height:50vh;overflow-y:auto}
+.pal li button{width:100%;display:flex;justify-content:space-between;gap:10px;background:none;border:0;text-align:left;padding:10px 14px;border-radius:10px;font-weight:600}
+.pal li button small{color:var(--mut);font-weight:500}
+.pal li button:hover,.pal li button.on{background:var(--sub)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-weight:600;font-size:14px;z-index:60;box-shadow:var(--sh);max-width:calc(100vw - 32px)}
+.mob{display:none}
+
+@media(max-width:1180px){.plan{grid-template-columns:minmax(0,1fr)}.insp{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:30;border-radius:22px 22px 0 0;max-height:72vh;box-shadow:0 -20px 50px -20px rgb(0 0 0/.4)}.insp.off{display:none}.ib{max-height:calc(72vh - 110px)}.xclose{display:inline-flex}.kal{grid-template-columns:minmax(0,1fr)}.wk{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.side{position:sticky;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;z-index:25}.side .slab,.side .kls,.side .sfoot,.side .proto span,.side .sjw{display:none}.side .proto{padding:4px 8px;font-size:11px}.nav{display:flex;width:100%;overflow-x:auto;order:3}.nav a{flex:none;padding:7px 12px;min-height:38px}.nav a kbd{display:none}.mob{display:flex;gap:8px;margin-left:auto}.mob select{min-height:38px;padding:4px 8px;background:#151b2e;color:#fff;border-color:var(--sideLine);font-size:15px;width:auto}.trk{height:132px}.seg small{display:none}}
+@media(max-width:600px){main{padding:18px 16px 90px}.r{grid-template-columns:26px 74px minmax(0,1fr);}.r .fl{grid-column:3}.kpi{min-width:0;flex:1 1 40%}.pin b{display:none}.seg{font-size:0;padding:0}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#3d5afe"/><rect x="7" y="10" width="13" height="5" rx="2.5" fill="#fff"/><rect x="14" y="18" width="13" height="5" rx="2.5" fill="#d4f53c"/><rect x="7" y="18" width="5" height="5" rx="2.5" fill="#fff" opacity=".5"/></svg><b>Sequenzplaner</b></div>
+  <div class="proto">Prototyp mit Beispieldaten<span>Nichts wird gespeichert. Deine echte Planung bleibt unberührt.</span></div>
+  <div class="mob"><select id="kSelM" aria-label="Klasse"></select></div>
+  <div class="sjw"><div class="slab">Schuljahr</div><select class="sj" id="sj" aria-label="Schuljahr"><option>2026/27</option></select></div>
+  <nav class="nav" id="nav">
+    <a href="#woche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Woche</a>
+    <a href="#planung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="2"/><rect x="12" y="14" width="9" height="6" rx="2"/><path d="M10 7h4a3 3 0 0 1 3 3v4"/></svg>Planung</a>
+    <a href="#kalender"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kalender</a>
+    <a href="#einrichtung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Einrichtung</a>
+  </nav>
+  <div><div class="slab">Klassen</div><div class="kls" id="kls"></div></div>
+  <div class="sfoot">
+    <button class="cmdk" data-act="pal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Suchen und springen<span class="sp"></span><kbd>⌘K</kbd></button>
+    <div class="thm" id="thm" role="group" aria-label="Darstellung"></div>
+  </div>
+</aside>
+<main id="main"></main>
+</div>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+{
+/* ================= Beispieldaten (nur im Speicher, keine Datenbank) ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const P = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const D = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const add = (s, n) => { const d = P(s); d.setDate(d.getDate() + n); return D(d); };
+const wd = s => (P(s).getDay() + 6) % 7 + 1;
+const HEUTE = D(new Date());
+const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const WT = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const WTL = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+const kurz = s => { const d = P(s); return `${d.getDate()}.${d.getMonth() + 1}.`; };
+const lang = s => { const d = P(s); return `${WTL[wd(s)]}, ${d.getDate()}. ${MON[d.getMonth()]}`; };
+const ZEIT = ['08:00', '08:45', '09:45', '10:30', '11:30', '12:15', '13:15', '14:00', '14:45', '15:30'];
+const CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+const SJ = {start: '2026-09-14', ende: '2027-07-30', hj: '2027-02-19', ferien: [['Allerheiligenferien', '2026-11-02', '2026-11-06'], ['Weihnachtsferien', '2026-12-24', '2027-01-08'], ['Frühjahrsferien', '2027-02-08', '2027-02-12'], ['Osterferien', '2027-03-22', '2027-04-02'], ['Pfingstferien', '2027-05-18', '2027-05-28']]};
+function ostern(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = (h + l - 7 * m + 114) % 31 + 1; return D(new Date(y, mo - 1, da, 12)); }
+function feiertage(y) { const o = ostern(y), bb = (() => { let d = y + '-11-22'; while (wd(d) !== 3) d = add(d, -1); return d; })();
+  return {[y + '-01-01']: 'Neujahr', [y + '-01-06']: 'Heilige Drei Könige', [add(o, -2)]: 'Karfreitag', [add(o, 1)]: 'Ostermontag', [y + '-05-01']: 'Tag der Arbeit', [add(o, 39)]: 'Christi Himmelfahrt', [add(o, 50)]: 'Pfingstmontag', [add(o, 60)]: 'Fronleichnam', [y + '-08-15']: 'Mariä Himmelfahrt', [y + '-10-03']: 'Tag der Deutschen Einheit', [y + '-11-01']: 'Allerheiligen', [bb]: 'Buß- und Bettag', [y + '-12-25']: '1. Weihnachtstag', [y + '-12-26']: '2. Weihnachtstag'}; }
+const FT = {...feiertage(2026), ...feiertage(2027)};
+function tag(d) { const w = wd(d); if (w > 5) return {t: 'we'}; if (d < SJ.start || d > SJ.ende) return {t: 'aus'}; const f = SJ.ferien.find(x => d >= x[1] && d <= x[2]); if (f) return {t: 'fe', n: f[0]}; if (FT[d]) return {t: 'ft', n: FT[d]}; return {t: 'sch'}; }
+
+const ARTEN = {fahrt: {n: 'Klassenfahrt / Exkursion', aus: true}, tag: {n: 'Wandertag / Projekttag', aus: true}, frei: {n: 'Unterrichtsfrei (ganze Schule)', aus: true}, ich: {n: 'Eigene Abwesenheit', aus: true}, sperre: {n: 'Keine Leistungsnachweise', aus: false}, hinweis: {n: 'Hinweis ohne Ausfall', aus: false}};
+const PRESETS = [['fahrt', 'Klassenfahrt', 5], ['tag', 'Wandertag', 1], ['frei', 'Unterrichtsfreier Tag', 1], ['ich', 'Fortbildung', 1], ['sperre', 'Keine Leistungsnachweise', 5], ['hinweis', 'Elternsprechtag', 1]];
+let TERMINE = [
+  {id: 't1', titel: 'Wandertag', art: 'tag', von: '2026-09-25', bis: '2026-09-25', kl: []},
+  {id: 't2', titel: 'Elternsprechtag', art: 'hinweis', von: '2026-12-10', bis: '2026-12-10', kl: []},
+  {id: 't3', titel: 'Fortbildung Digitale Bildung', art: 'ich', von: '2027-01-20', bis: '2027-01-20', kl: []},
+  {id: 't4', titel: 'Skilager 8c', art: 'fahrt', von: '2027-01-25', bis: '2027-01-29', kl: ['8c']},
+  {id: 't5', titel: 'Notenschluss Zwischenzeugnis', art: 'sperre', von: '2027-02-15', bis: '2027-02-19', kl: []},
+  {id: 't6', titel: 'Studienfahrt Berlin', art: 'fahrt', von: '2027-04-19', bis: '2027-04-23', kl: ['q12']},
+  {id: 't7', titel: 'Berufsorientierungstag', art: 'tag', von: '2027-03-04', bis: '2027-03-04', kl: ['10a']}
+];
+
+const TH = {
+  'wr-10-1': {k: 'Unternehmen', t: 'Unternehmen als Teil von Gesamtwirtschaft und Gesellschaft', std: 16, inh: ['Anforderungen an die Unternehmerpersönlichkeit', 'Soft- und Hardskills, Schlüsselqualifikationen', 'Struktur der deutschen Unternehmenslandschaft', 'Tabellenkalkulation: Diagramme mit mehreren Datenreihen', 'Aktuelle Entwicklungen in der Arbeitswelt', 'Staatliche Rahmenbedingungen für Unternehmen', 'Shareholder und Stakeholder', 'Corporate Social Responsibility']},
+  'wr-10-2': {k: 'Recht', t: 'Recht als Handlungsrahmen', std: 12, inh: ['Öffentliches Recht und Privatrecht', 'Rechtsnormen aus StGB, StVG und BtMG', 'Bußgeld, Geldstrafe, Freiheitsstrafe', 'Tatbestandsmäßigkeit bei Fällen der Jugendkriminalität', 'Jugendstrafrecht und Erziehungsgedanke']},
+  'wr-10-3': {k: 'Märkte', t: 'Ökonomisches Handeln auf Märkten', std: 16, inh: ['Marktmodell: Angebot und Nachfrage', 'Gleichgewichtspreis', 'Prämissen des Marktmodells und Realität', 'Koordinationsfunktion von Märkten', 'Virtuelle Marktplätze: Chancen und Risiken', 'Preisdifferenzierung und Datennutzung']},
+  'wr-10-4': {k: 'Verhaltensökonomik', t: 'Entscheidungen aus verhaltensökonomischer Sicht', std: 12, inh: ['Homo Oeconomicus', 'Verhaltensökonomische Experimente', 'Heuristiken: Repräsentativität, Verfügbarkeit', 'Besitztums-, Rahmen- und Ankereffekt', 'Nudging in Marketing und Politik']},
+  'wr-08-1-1': {k: 'Konsum', t: 'Entscheidungen beim Konsum', std: 16, inh: ['Knappheit und Bedürfnisse', 'Opportunitätskosten, Kosten-Nutzen-Analyse', 'Nachhaltigkeit beim Konsum', 'Testberichte, Vergleichsportale, Siegel', 'Entscheidungsmatrix', 'Techniken der Werbung']},
+  'wr-08-1-2': {k: 'Geld', t: 'Entscheidungen beim Umgang mit Geld', std: 12, inh: ['Geldfunktionen und Geldwertstabilität', 'Wichtige Zahlungsarten', 'Digitale Zahlungsverfahren', 'Haushaltsplan', 'Ursachen und Folgen von Überschuldung']},
+  'wr-08-2-1': {k: 'Arbeitsteilung', t: 'Betriebliche Abläufe und Arbeitsteilung', std: 18, inh: ['Spezialisierung, Kooperation, Koordination', 'Vorteile und Probleme der Arbeitsteilung', 'Wirtschaftlichkeitsprinzip', 'Aufbauorganisation', 'Ablauforganisation und Kernprozesse', 'Fertigungstypen und -verfahren']},
+  'wr-08-2-2': {k: 'Marketing', t: 'Marketingentscheidungen', std: 20, inh: ['Marketing auf Käufermärkten', 'Marktanalyse und Marketing-Mix', 'Produktlebenszyklus, Portfolioanalyse', 'Preispolitik und Preiskalkulation', 'Distributionspolitik', 'Kommunikationspolitik', 'Präsentation einer Marketingidee']},
+  'wr-08-3': {k: 'Recht', t: 'Rechtlich verantwortliches Handeln', std: 18, inh: ['Funktionen des Rechts', 'Zivilrecht und Strafrecht', 'Unerlaubte Handlung und Straftat', 'Deliktsfähigkeit und Strafmündigkeit', 'Tatbestand und Rechtsfolge', 'Medien- und Urheberrecht']},
+  'wr-12-ea-1-1': {k: 'Unternehmensziele', t: 'Unternehmensaufbau und -ziele', std: 8, inh: ['Unternehmerische Zielsetzungen', 'Zielbeziehungen, kurz- und langfristig', 'Stakeholder', 'Aufbau- und Ablauforganisation']},
+  'wr-12-ea-1-2': {k: 'Markt und Produktion', t: 'Markt und Produktion', std: 16, inh: ['Beschaffungsarten', 'Standards bei Beschaffung und Produktion', 'Smart Factory, Lean Production', 'Break-even-Analyse', 'Marktsituation und Marktpotenzial', 'ABC-Analyse, Portfolio']},
+  'wr-12-ea-1-3': {k: 'Bilanzanalyse', t: 'Jahresabschluss und Bilanzanalyse', std: 12, inh: ['Bilanz, GuV, Lagebericht', 'Bilanzkennzahlen', 'Rentabilitätskennzahlen', 'Aussagekraft der Kennzahlen']},
+  'wr-12-ea-1-4': {k: 'Investition', t: 'Investition und Finanzierung', std: 10, inh: ['Gewinnvergleich, Amortisation', 'Kapitalwertmethode', 'Eigen- und Fremdfinanzierung, Leverage', 'Finanzwirtschaftliche Ziele']},
+  'wr-12-ea-1-5': {k: 'Management', t: 'Unternehmensführung und Management', std: 8, inh: ['SWOT-Analyse', 'Wettbewerbsstrategien nach Porter', 'Managementfunktionen']},
+  'wr-12-ea-2-1': {k: 'Magisches Viereck', t: 'Gesamtwirtschaftliche Lage und Ziele', std: 6, inh: ['Magisches Viereck', 'Konjunkturzyklus', 'Konjunkturindikatoren']},
+  'wr-12-ea-2-2': {k: 'Wachstum', t: 'Wachstum und Beschäftigung', std: 20, inh: ['Bruttoinlandsprodukt', 'Arten der Arbeitslosigkeit', 'Nachfrage- und Angebotstheorie', 'Wirtschaftspolitische Maßnahmen', 'Staatsverschuldung', 'Umweltschutz und Klimapolitik']},
+  'wr-12-ea-2-3': {k: 'Soziale Sicherung', t: 'Einkommen und soziale Sicherung', std: 14, inh: ['Tarifpartner und Tarifabschlüsse', 'Zweige der Sozialversicherung', 'Umlage- und Kapitaldeckungsverfahren', 'Demographischer Wandel', 'Soziale Gerechtigkeit']},
+  'wr-12-ea-3-1': {k: 'BGB-Grundlagen', t: 'Rechtstechnische Grundlagen', std: 6, inh: ['Systematik des BGB', 'Trennungsprinzip', 'Normenanalyse und Gutachtenstil']},
+  'wr-12-ea-3-2': {k: 'Gesetzl. Schuldverh.', t: 'Zivilrecht: gesetzliche Schuldverhältnisse', std: 12, inh: ['Herausgabeanspruch des Eigentümers', 'Gutgläubiger Erwerb', 'Schadensersatz nach § 823 I BGB', 'Gefährdungshaftung']}
+};
+const FARBEN = ['#3d5afe', '#0d9488', '#7c3aed', '#0284c7', '#db2777', '#4338ca', '#0f766e', '#9333ea', '#2563eb', '#be185d'];
+
+let KL = [
+  {id: '10a', name: '10a', fach: 'WR', jgst: 10, kurs: 'WWG', farbe: '#3d5afe', slots: [{wd: 2, std: [3, 4]}], cfg: {themen: ['wr-10-1', 'wr-10-2', 'wr-10-3', 'wr-10-4'].map(id => ({id, on: true, std: TH[id].std})), ln: [{typ: 'sa', hj: 1}, {typ: 'sa', hj: 2}, {typ: 'ex', hj: 1}, {typ: 'ex', hj: 2}]}},
+  {id: '8c', name: '8c', fach: 'WR', jgst: 8, kurs: 'WWG', farbe: '#0d9488', slots: [{wd: 1, std: [2]}, {wd: 4, std: [5, 6]}], cfg: {themen: ['wr-08-1-1', 'wr-08-1-2', 'wr-08-2-1', 'wr-08-2-2', 'wr-08-3'].map(id => ({id, on: true, std: TH[id].std})), ln: [{typ: 'sa', hj: 1}, {typ: 'sa', hj: 2}, {typ: 'ka', hj: 2}, {typ: 'ex', hj: 1}]}},
+  {id: 'q12', name: 'Q12 · w1', fach: 'WR', jgst: 12, kurs: 'eA', farbe: '#db2777', slots: [{wd: 1, std: [5, 6]}, {wd: 3, std: [1, 2]}, {wd: 5, std: [4]}], cfg: {themen: Object.keys(TH).filter(x => x.startsWith('wr-12')).map(id => ({id, on: true, std: TH[id].std})), ln: [{typ: 'sa', hj: 1}, {typ: 'sa', hj: 2}]}}
+];
+const LNN = {sa: 'Schulaufgabe', ka: 'Kurzarbeit', ex: 'Stegreifaufgabe'};
+const TYP = {stoff: 'Unterricht', uebung: 'Übung', puffer: 'Puffer', sa: 'Schulaufgabe', ka: 'Kurzarbeit'};
+const PL = {};
+const ui = {view: 'woche', kid: '10a', sel: null, wo: 0, fTh: '', tab: 'klassen', theme: '', step: 0, kalAlle: false};
+let hist = [], uid = 0;
+const nid = () => 'i' + (++uid);
+const K = () => KL.find(k => k.id === ui.kid) || KL[0];
+
+/* ================= Logik: Einheiten, Erzeugen, Verteilen ================= */
+const stdL = u => u.std.length > 1 ? `${u.std[0]}./${u.std[u.std.length - 1]}. Std.` : `${u.std[0]}. Std.`;
+const betrifft = (t, k) => !t.kl.length || t.kl.includes(k.id);
+function einheiten(k) {
+  const out = [];
+  for (let d = SJ.start; d <= SJ.ende; d = add(d, 1)) {
+    if (tag(d).t !== 'sch') continue;
+    for (const s of k.slots.filter(s => s.wd === wd(d))) {
+      const a = TERMINE.find(t => ARTEN[t.art].aus && betrifft(t, k) && d >= t.von && d <= t.bis);
+      out.push({d, std: s.std, len: s.std.length, key: d + '|' + s.std[0], aus: a ? a.titel : ''});
+    }
+  }
+  return out;
+}
+function sperre(k, d) { return TERMINE.some(t => t.art === 'sperre' && betrifft(t, k) && d >= t.von && d <= t.bis); }
+function erzeugen(k) {
+  const U = einheiten(k).filter(u => !u.aus), lnKey = {};
+  for (const h of [1, 2]) {
+    const Uh = U.filter(u => h === 1 ? u.d <= SJ.hj : u.d > SJ.hj), L = k.cfg.ln.filter(l => l.hj === h && l.typ !== 'ex');
+    L.forEach((l, i) => { let j = Math.min(Uh.length - 2, Math.round(Uh.length * (0.35 + 0.55 * (i + 1) / L.length)) - 1); while (j > 1 && (sperre(k, Uh[j].d) || lnKey[Uh[j].key])) j--; lnKey[Uh[j].key] = l.typ; });
+  }
+  const th = k.cfg.themen.filter(t => t.on && TH[t.id]).map(t => ({id: t.id, rest: Number(t.std) || 0, n: 0, est: Math.max(1, Math.round((Number(t.std) || 0) / (k.slots.reduce((a, s) => a + s.std.length, 0) / k.slots.length)))}));
+  const items = []; let ti = 0;
+  U.forEach((u, j) => {
+    if (lnKey[u.key]) { items.push({id: nid(), typ: lnKey[u.key], titel: LNN[lnKey[u.key]] + ' ' + (u.d <= SJ.hj ? 1 : 2), fix: u.key, ziele: [], notiz: ''}); return; }
+    if (U[j + 1] && lnKey[U[j + 1].key] === 'sa') { items.push({id: nid(), typ: 'uebung', titel: 'Übung und Wiederholung zur Schulaufgabe', ziele: [], notiz: ''}); return; }
+    while (ti < th.length && th[ti].rest <= 0) ti++;
+    if (ti >= th.length) { items.push({id: nid(), typ: 'puffer', titel: 'Puffer: Vertiefung oder Nachholen', ziele: [], notiz: ''}); return; }
+    const t = th[ti], inh = TH[t.id].inh, ix = Math.min(inh.length - 1, Math.floor(t.n * inh.length / t.est)), prev = items[items.length - 1];
+    let titel = inh[ix]; if (prev && prev.themaId === t.id && prev.titel.replace(' (Fortsetzung)', '') === titel) titel += ' (Fortsetzung)';
+    items.push({id: nid(), typ: 'stoff', themaId: t.id, titel, ziele: [], notiz: ''}); t.rest -= u.len; t.n++;
+  });
+  const exN = k.cfg.ln.filter(l => l.typ === 'ex');
+  exN.forEach(l => { const c = items.filter((it, i) => it.typ === 'stoff' && (l.hj === 1 ? U[i].d <= SJ.hj : U[i].d > SJ.hj)); const it = c[Math.floor(c.length * 0.45)]; if (it) it.ex = true; });
+  return items;
+}
+function verteilen(k) {
+  const p = PL[k.id], U = einheiten(k), fix = {}, q = [];
+  p.items.forEach(it => it.fix ? (fix[it.fix] = it) : q.push(it));
+  const rows = [];
+  for (const u of U) {
+    if (u.aus) { rows.push({u}); continue; }
+    if (fix[u.key]) { rows.push({u, it: fix[u.key]}); continue; }
+    const it = q.shift(); rows.push({u, it: it || null});
+    if (it && it.ist === 'weg') { const nx = q.shift(); if (nx) rows.push({u: {...u, key: u.key + '+'}, it: nx, nach: true}); }
+  }
+  return {rows, rest: q};
+}
+function init() {
+  for (const k of KL) {
+    PL[k.id] = {items: erzeugen(k), erzeugt: '2026-09-10'};
+    const {rows} = verteilen(k);
+    rows.forEach(r => { if (r.it && r.u.d < HEUTE) r.it.gehalten = true; });
+  }
+  /* ein paar realistische Abweichungen */
+  const r8 = verteilen(KL[1]).rows.filter(r => r.it && r.u.d < HEUTE);
+  const last = r8[r8.length - 1]; if (last) { last.it.gehalten = false; }
+  const r10 = verteilen(KL[0]).rows.filter(r => r.it && r.it.typ === 'stoff' && r.u.d >= HEUTE);
+  const ZS = {'wr-10-1': ['beschreiben die Struktur der deutschen Unternehmenslandschaft anhand von Daten', 'stellen Kennzahlen in einem Diagramm dar'], 'wr-10-2': ['unterscheiden Bußgeld, Geldstrafe und Freiheitsstrafe', 'ordnen Fallbeispielen die passende Rechtsfolge zu', 'beurteilen eine Strafe im Hinblick auf den Erziehungsgedanken'], 'wr-10-3': ['erklären das Zustandekommen des Gleichgewichtspreises', 'zeichnen Angebots- und Nachfragekurven zu einem Fallbeispiel'], 'wr-10-4': ['beschreiben das Modell des Homo Oeconomicus', 'werten ein Experiment zu Heuristiken aus']};
+  if (r10[0] && ZS[r10[0].it.themaId]) { r10[0].it.ziele = ZS[r10[0].it.themaId]; r10[0].it.notiz = 'Fallkartei aus der Aufgabenwerkstatt mitbringen'; }
+}
+function pruefstoff(rows, i) {
+  let j = i - 1; const out = {};
+  while (j >= 0 && !(rows[j].it && (rows[j].it.typ === 'sa' || rows[j].it.typ === 'ka'))) { const it = rows[j].it; if (it && it.typ === 'stoff') out[it.themaId] = (out[it.themaId] || 0) + rows[j].u.len; j--; }
+  return Object.entries(out).reverse();
+}
+function farbe(k, id) { const i = k.cfg.themen.findIndex(t => t.id === id); return FARBEN[(i < 0 ? 0 : i) % FARBEN.length]; }
+function snap(msg) { hist.push({kid: ui.kid, items: JSON.parse(JSON.stringify(PL[ui.kid].items)), msg}); if (hist.length > 60) hist.shift(); }
+function undo() { const i = hist.map(h => h.kid).lastIndexOf(ui.kid); if (i < 0) return; const h = hist.splice(i, 1)[0]; PL[h.kid].items = h.items; toast('Rückgängig: ' + (h.msg || 'letzte Änderung')); render(); }
+function findIt(id) { return PL[ui.kid].items.find(x => x.id === id); }
+function move(id, toId, after) {
+  const it = PL[ui.kid].items, a = it.findIndex(x => x.id === id); if (a < 0 || it[a].fix) return;
+  snap('Verschieben'); const [m] = it.splice(a, 1); let b = it.findIndex(x => x.id === toId); if (b < 0) b = it.length; it.splice(after ? b + 1 : b, 0, m); render();
+}
+function step(id, dir) {
+  const it = PL[ui.kid].items, a = it.findIndex(x => x.id === id); let b = a + dir;
+  while (it[b] && it[b].fix) b += dir; if (!it[b] || it[a].fix) return;
+  snap('Verschieben'); const [m] = it.splice(a, 1); it.splice(b, 0, m); render();
+  setTimeout(() => document.querySelector(`[data-grip="${id}"]`)?.focus(), 0);
+}
+
+/* ================= Darstellung ================= */
+let toastT;
+function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); }
+const kpi = a => `<div class="kpis">${a.map(([v, l]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>`;
+
+function renderSide() {
+  $('kls').innerHTML = KL.map(k => `<button data-act="kl" data-v="${esc(k.id)}" aria-pressed="${k.id === ui.kid}"><i style="background:${k.farbe}"></i><span>${esc(k.name)}<small>${esc(k.fach)} · Jgst. ${k.jgst} · ${esc(k.kurs)}</small></span></button>`).join('') + `<button class="add" data-act="klNeu">+ Klasse anlegen</button>`;
+  $('kSelM').innerHTML = KL.map(k => `<option value="${esc(k.id)}" ${k.id === ui.kid ? 'selected' : ''}>${esc(k.name)} · ${esc(k.fach)}</option>`).join('');
+  for (const a of $('nav').querySelectorAll('a')) a.toggleAttribute('aria-current', a.hash === '#' + ui.view), a.hasAttribute('aria-current') && a.setAttribute('aria-current', 'page');
+  $('thm').innerHTML = [['light', 'Hell'], ['dark', 'Dunkel'], ['', 'Auto']].map(([v, n]) => `<button data-act="theme" data-v="${v}" aria-pressed="${ui.theme === v}">${n}</button>`).join('');
+}
+function render() { renderSide(); ({woche: renderWoche, planung: renderPlanung, kalender: renderKalender, einrichtung: renderEin})[ui.view](); }
+
+/* ---------- Planung ---------- */
+function renderPlanung() {
+  const k = K(), p = PL[k.id], {rows, rest} = verteilen(k), U = rows.filter(r => !r.u.aus && !r.nach);
+  const sum = f => rows.filter(r => r.it && f(r.it) && !r.nach).reduce((a, r) => a + r.u.len, 0);
+  const verf = U.reduce((a, r) => a + r.u.len, 0), lnN = rows.filter(r => r.it && (r.it.typ === 'sa' || r.it.typ === 'ka')).length + p.items.filter(x => x.ex).length;
+  const T0 = P(SJ.start).getTime(), T1 = P(SJ.ende).getTime() + 864e5, x = d => ((P(d).getTime() - T0) / (T1 - T0) * 100).toFixed(3) + '%', w = (a, b) => ((P(b).getTime() + 864e5 - P(a).getTime()) / (T1 - T0) * 100).toFixed(3) + '%';
+  let mo = ''; for (let m = 8; m <= 18; m++) { const y = m > 11 ? 2027 : 2026, mm = m % 12, d = D(new Date(y, mm, 1, 12)), dd = d < SJ.start ? SJ.start : d; mo += `<div class="mo" style="left:${x(dd)}"><span>${MON[mm].slice(0, 3)}</span></div>`; }
+  const fe = SJ.ferien.map(f => `<div class="yfe" style="left:${x(f[1])};width:${w(f[1], f[2])}" title="${esc(f[0])}"></div>`).join('');
+  const segs = []; for (const r of rows) { if (!r.it || r.nach) continue; const g = r.it.typ === 'stoff' ? r.it.themaId : r.it.typ === 'uebung' ? 'ue' : r.it.typ === 'puffer' ? 'pu' : null; if (!g) continue; const l = segs[segs.length - 1]; const gap = l ? SJ.ferien.some(f => f[1] > l.b && f[1] <= r.u.d) : false; if (l && l.g === g && !gap) { l.b = r.u.d; l.h += r.u.len; } else segs.push({g, a: r.u.d, b: r.u.d, h: r.u.len, id: r.it.id}); }
+  const segH = segs.map(s => { const t = TH[s.g], cls = s.g === 'ue' ? 'ue' : s.g === 'pu' ? 'pu' : '', dim = ui.fTh && ui.fTh !== s.g ? ' dim' : ''; return `<button class="seg ${cls}${dim}" style="left:${x(s.a)};width:calc(${w(s.a, s.b)} - 2px);${t ? 'background:' + farbe(k, s.g) : ''}" data-act="jump" data-v="${s.id}" title="${esc((t ? t.t : s.g === 'ue' ? 'Übung' : 'Puffer') + ' · ' + kurz(s.a) + '–' + kurz(s.b) + ' · ' + s.h + ' Std.')}">${t ? esc(t.k) : s.g === 'ue' ? 'Ü' : ''}<small>${s.h} Std.</small></button>`; }).join('');
+  const pins = rows.filter(r => r.it && (r.it.typ === 'sa' || r.it.typ === 'ka')).map(r => `<div class="pin ${r.it.typ === 'ka' ? 'ka' : ''} ${r.u.d > '2027-06-01' ? 'r' : ''}" style="left:${x(r.u.d)}"><b>${r.it.typ === 'sa' ? 'SA' : 'KA'} ${esc(kurz(r.u.d))}</b></div>`).join('');
+  const now = HEUTE >= SJ.start && HEUTE <= SJ.ende ? `<div class="now" style="left:${x(HEUTE)}"><b>Heute</b></div>` : '';
+  const cov = k.cfg.themen.filter(t => t.on).map(t => { const h = sum(it => it.themaId === t.id), pct = Math.min(100, h / t.std * 100), low = h < t.std; return `<button data-act="fTh" data-v="${t.id}" aria-pressed="${ui.fTh === t.id}"><i style="background:${farbe(k, t.id)}"></i><span class="nm">${esc(TH[t.id].t)}</span><span class="h ${low ? 'warn' : ''}">${h} / ${t.std} Std.</span><span class="m"><u style="width:${pct}%;background:${farbe(k, t.id)}"></u></span></button>`; }).join('');
+  const offen = rows.filter(r => r.it && r.u.d < HEUTE && !r.it.gehalten && r.it.typ !== 'sa' && r.it.typ !== 'ka' && r.it.ist !== 'weg').length;
+  const warn = [rest.length ? `${rest.length} Einheiten passen nicht mehr ins Schuljahr: ${rest.slice(0, 3).map(i => i.titel).join('; ')}${rest.length > 3 ? ' …' : ''}` : '', offen ? `${offen} vergangene Stunde${offen > 1 ? 'n sind' : ' ist'} noch nicht abgehakt.` : ''].filter(Boolean);
+
+  $('main').innerHTML = `<div class="ph"><div class="t"><h1>${esc(k.name)} · Wirtschaft und Recht</h1><p>Jgst. ${k.jgst}, ${esc(k.kurs)} · ${k.slots.map(s => WT[s.wd] + ' ' + stdL(s)).join(', ')} · Sequenz erzeugt am ${kurz(p.erzeugt)}2026</p></div>
+    ${kpi([[verf, 'Stunden verfügbar'], [sum(i => i.typ === 'stoff'), 'Stunden Unterricht'], [sum(i => i.typ === 'uebung' || i.typ === 'puffer'), 'Übung und Puffer'], [lnN, 'Leistungsnachweise']])}</div>
+    <div class="bar"><button class="btn pri" data-act="wiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 4v6h6M20 20v-6h-6"/><path d="M20 10a8 8 0 0 0-14-4L4 10M4 14a8 8 0 0 0 14 4l2-4"/></svg>Themen und Prüfungen anpassen</button>
+      <details class="menu"><summary class="btn">Exportieren</summary><div class="pop">${[['PDF', 'Stundenliste zum Drucken'], ['Excel', 'Tabelle dieser Klasse'], ['Word', 'Stundenliste als Dokument'], ['CSV', 'für andere Programme'], ['Mac-Kalender (.ics)', 'jede Stunde als Termin'], ['Sicherungsdatei (JSON)', 'kompletter Plan']].map(([a, b]) => `<button data-act="exp" data-v="${a}">${a}<small>${b}</small></button>`).join('')}<hr><button data-act="copyTxt">Als Text kopieren<small>Stundenliste in die Zwischenablage</small></button></div></details>
+      <button class="btn" data-act="ki" title="Im Prototyp ohne Funktion">Lernziele mit KI formulieren</button>
+      <span class="sp"></span><button class="btn ghost" data-act="undo" ${hist.some(h => h.kid === k.id) ? '' : 'disabled'}>↶ Rückgängig</button></div>
+    <section class="card yr"><div class="yrh"><h3>Jahresverlauf</h3><span class="hint">Farbblock antippen, um zur ersten Stunde des Themas zu springen</span></div>
+      <div class="trk" role="img" aria-label="Zeitleiste der Sequenz von September bis Juli">${mo}${fe}<div class="hjl" style="left:${x(add(SJ.hj, 1))}" title="Ende 1. Halbjahr"></div>${segH}${pins}${now}</div>
+      <div class="cov">${cov}</div>${warn.map(t => `<div class="warn">${esc(t)}</div>`).join('')}</section>
+    <div class="plan"><section class="card list" id="list">${listHtml(k, rows)}</section><aside class="card insp ${ui.sel ? '' : 'off'}" id="insp">${inspHtml(k, rows)}</aside></div>`;
+}
+function listHtml(k, rows) {
+  let h = '', mon = '', prev = null;
+  const hd = `<div class="lh"><h3>Stunden</h3><span class="hint">⠿ ziehen oder mit Alt + Pfeiltasten verschieben</span>${ui.fTh ? `<button class="btn sm" data-act="fTh" data-v="">Filter aufheben: ${esc(TH[ui.fTh].k)}</button>` : ''}</div>`;
+  rows.forEach((r, i) => {
+    const u = r.u, m = u.d.slice(0, 7);
+    if (prev) for (const f of SJ.ferien) if (f[1] > prev && f[1] <= u.d) h += `<div class="sep fer">${esc(f[0])} · ${kurz(f[1])}–${kurz(f[2])}</div>`;
+    if (prev && prev <= SJ.hj && u.d > SJ.hj) h += `<div class="sep hj">2. Halbjahr</div>`;
+    if (m !== mon) { mon = m; h += `<div class="sep">${MON[P(u.d).getMonth()]} ${P(u.d).getFullYear()}</div>`; }
+    prev = u.d;
+    const it = r.it;
+    if (ui.fTh && (!it || it.themaId !== ui.fTh)) return;
+    const dt = `<div class="dt">${r.nach ? '' : WT[wd(u.d)] + ' ' + kurz(u.d)}<small>${r.nach ? 'rückt nach' : stdL(u)}</small></div>`;
+    if (u.aus) { h += `<div class="r aus"><span></span>${dt}<div class="tt"><i style="background:var(--line)"></i><div><span>${esc(u.aus)}</span><small>Stunde fällt aus</small></div></div><div class="fl"><span class="chip coral">fällt aus</span></div></div>`; return; }
+    if (!it) { h += `<div class="r frei"><span></span>${dt}<div class="tt"><i style="background:var(--line)"></i><div><span>Noch nicht verplant</span></div></div><div class="fl"></div></div>`; return; }
+    const th = TH[it.themaId], ln = it.typ === 'sa', lk = it.typ === 'ka';
+    const col = it.typ === 'stoff' ? farbe(k, it.themaId) : ln ? 'var(--coral)' : lk ? 'var(--amber)' : it.typ === 'uebung' ? 'var(--lime)' : 'var(--line)';
+    const sub = th && it.typ === 'stoff' ? th.t : ln || lk ? 'Fester Termin · ankündigen bis ' + kurz(add(u.d, -7)) : TYP[it.typ];
+    const fl = [it.ex ? '<span class="chip amber">Stegreif möglich</span>' : '', it.ist === 'teil' ? '<span class="chip amber">teilweise</span>' : '', it.ist === 'weg' ? '<span class="chip coral">ausgefallen</span>' : '', it.ziele.length ? '<span class="chip blue" title="hat Lernziele">Lernziele</span>' : '', it.gehalten ? `<span class="ck" title="gehalten">${CK}</span>` : ''].join('');
+    h += `<div class="r ${ln ? 'ln' : lk ? 'lk' : ''} ${it.ist === 'weg' ? 'weg' : ''}" data-id="${it.id}" data-row="${i}" aria-selected="${ui.sel === it.id}" ${it.fix ? '' : 'draggable="true"'}><button class="grip" data-grip="${it.id}" ${it.fix ? 'disabled title="Fester Termin: Datum im Detailbereich ändern"' : 'title="Ziehen zum Verschieben, oder Alt + Pfeiltasten"'} aria-label="Verschieben">⠿</button>${dt}<div class="tt"><i style="background:${col}"></i><div><span>${esc(it.titel)}</span><small>${esc(sub)}</small></div></div><div class="fl">${fl}</div></div>`;
+  });
+  return hd + h;
+}
+function inspHtml(k, rows) {
+  const i = rows.findIndex(r => r.it && r.it.id === ui.sel);
+  if (i < 0) return `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9h8M8 13h5"/></svg><p>Wähle links eine Stunde aus. Hier bearbeitest du Thema, Lernziele, Notiz und Ist-Stand.</p></div>`;
+  const r = rows[i], it = r.it, u = r.u, ln = it.typ === 'sa' || it.typ === 'ka', vorbei = u.d < HEUTE;
+  const pr = ln ? pruefstoff(rows, i) : [];
+  const freie = ln ? rows.filter(x => !x.u.aus && !x.nach && (!x.it || !(x.it.typ === 'sa' || x.it.typ === 'ka') || x.it.id === it.id)) : [];
+  return `<div class="ih"><div style="display:flex;gap:8px;align-items:center"><span class="chip ${ln ? (it.typ === 'sa' ? 'coral' : 'amber') : it.typ === 'uebung' ? 'lime' : 'blue'}">${TYP[it.typ]}</span>${it.gehalten ? '<span class="chip lime">gehalten</span>' : ''}<span class="sp"></span><button class="btn sm ghost xclose" data-act="desel" aria-label="Schließen">Schließen</button></div>
+    <h3>${esc(it.titel)}</h3><div class="hint">${esc(lang(u.d))} · ${stdL(u)}${u.len > 1 ? ' (Doppelstunde)' : ''} · ${ZEIT[u.std[0] - 1]} Uhr</div></div>
+    <div class="ib">
+      <div><label class="lbl" for="fT">Stundenthema</label><input type="text" id="fT" data-f="titel" value="${esc(it.titel)}"></div>
+      ${ln ? `<div><label class="lbl" for="fD">Termin</label><select id="fD" data-act2="lnDate">${freie.map(x => `<option value="${x.u.key}" ${x.u.key === u.key ? 'selected' : ''}>${WT[wd(x.u.d)]} ${esc(kurz(x.u.d))} · ${stdL(x.u)}${x.it && x.it.id !== it.id ? ' – ' + esc(x.it.titel.slice(0, 28)) : ''}</option>`).join('')}</select></div>
+        <div class="prf"><b>Prüfungsstoff seit dem letzten großen Leistungsnachweis</b><ul>${pr.map(([id, h]) => `<li>${esc(TH[id].t)} (${h} Std.)</li>`).join('') || '<li>noch kein Stoff</li>'}</ul><div class="hint" style="margin-top:6px">Spätestens ankündigen am ${esc(lang(add(u.d, -7)))}</div></div>`
+      : `<div><span class="lbl">Art</span><div class="segc">${['stoff', 'uebung', 'puffer'].map(t => `<button data-act="typ" data-v="${t}" aria-pressed="${it.typ === t}">${TYP[t]}</button>`).join('')}</div></div>
+        ${it.typ === 'stoff' ? `<div><label class="lbl" for="fTh">Lehrplanthema</label><select id="fTh" data-act2="thema">${k.cfg.themen.filter(t => t.on).map(t => `<option value="${t.id}" ${t.id === it.themaId ? 'selected' : ''}>${esc(TH[t.id].t)}</option>`).join('')}</select></div>` : ''}`}
+      <div><label class="lbl" for="fZ">Lernziele <span style="font-weight:400">(eine pro Zeile)</span></label><textarea id="fZ" data-f="ziele" rows="3" placeholder="Die Schülerinnen und Schüler …">${esc(it.ziele.join('\n'))}</textarea></div>
+      <div><label class="lbl" for="fN">Notiz</label><textarea id="fN" data-f="notiz" rows="2" placeholder="Material, Hausaufgabe, Raum …">${esc(it.notiz)}</textarea></div>
+      ${!ln ? `<label class="sw"><input type="checkbox" data-act2="ex" ${it.ex ? 'checked' : ''}> Stegreifaufgabe in dieser Stunde möglich</label>` : ''}
+      ${vorbei && !ln ? `<div><span class="lbl">Wie lief die Stunde?</span><div class="segc">${[['ok', 'Wie geplant'], ['teil', 'Teilweise'], ['weg', 'Ausgefallen'], ['', 'Offen']].map(([v, n]) => `<button data-act="ist" data-v="${v}" aria-pressed="${(it.gehalten ? 'ok' : it.ist || '') === v}">${n}</button>`).join('')}</div><p class="hint" style="margin:6px 0 0">Bei „Ausgefallen“ rückt der Stoff eine Einheit nach hinten.</p></div>` : ''}
+      <div class="ia">${!it.fix ? `<button class="btn sm" data-act="up">↑ Früher</button><button class="btn sm" data-act="down">↓ Später</button>` : ''}<button class="btn sm" data-act="ins">Stunde danach einfügen</button><button class="btn sm" data-act="copyOne">Thema kopieren</button>${!it.fix ? '<button class="btn sm" data-act="del" style="color:var(--coral)">Entfernen</button>' : ''}</div>
+    </div>`;
+}
+
+/* ---------- Woche ---------- */
+function montag(off) { let d = HEUTE; const w = wd(d); d = w > 5 ? add(d, 8 - w) : add(d, 1 - w); return add(d, off * 7); }
+function kw(s) { const d = P(s); d.setDate(d.getDate() + 4 - (d.getDay() || 7)); const y = new Date(d.getFullYear(), 0, 1, 12); return Math.ceil(((d - y) / 864e5 + 1) / 7); }
+function renderWoche() {
+  const mo = montag(ui.wo), V = KL.map(k => ({k, rows: verteilen(k).rows}));
+  const les = []; V.forEach(({k, rows}) => rows.forEach(r => { if (r.u.d >= mo && r.u.d <= add(mo, 4) && !r.nach) les.push({k, r}); }));
+  const offen = V.reduce((a, {rows}) => a + rows.filter(r => r.it && r.u.d < HEUTE && !r.it.gehalten && r.it.typ !== 'sa' && r.it.typ !== 'ka' && r.it.ist !== 'weg').length, 0);
+  const lnW = les.filter(l => l.r.it && (l.r.it.typ === 'sa' || l.r.it.typ === 'ka')).length;
+  const titel = ui.wo === 0 ? (wd(HEUTE) > 5 ? 'Nächste Woche' : 'Diese Woche') : ui.wo === 1 && wd(HEUTE) <= 5 ? 'Nächste Woche' : `Woche ab ${kurz(mo)}`;
+  let h = '';
+  for (let i = 0; i < 5; i++) {
+    const d = add(mo, i), t = tag(d), L = les.filter(l => l.r.u.d === d).sort((a, b) => a.r.u.std[0] - b.r.u.std[0]), tm = TERMINE.filter(x => d >= x.von && d <= x.bis);
+    const notes = [t.t === 'ft' ? `<span class="chip coral">${esc(t.n)}</span>` : '', ...tm.map(x => `<span class="chip ${ARTEN[x.art].aus ? 'coral' : 'amber'}">${esc(x.titel)}</span>`), d === SJ.hj ? '<span class="chip blue">Zwischenzeugnis</span>' : ''].join('');
+    const cards = L.map(({k, r}) => {
+      const it = r.it, u = r.u, meta = `<div class="lm"><span class="kp" style="background:${k.farbe}">${esc(k.name)}</span>${ZEIT[u.std[0] - 1]} · ${stdL(u)}</div>`;
+      if (u.aus) return `<div class="les aus">${meta}<div class="lt">Fällt aus</div><div class="lsub">${esc(u.aus)}</div></div>`;
+      if (!it) return `<div class="les">${meta}<div class="lsub">Noch nicht verplant</div></div>`;
+      const v = k.id + '|' + it.id, ln = it.typ === 'sa' || it.typ === 'ka', th = TH[it.themaId];
+      return `<div class="les ${it.gehalten ? 'done' : ''} ${ln ? 'lnS' : ''}">${meta}<div class="lt">${ln ? `<span style="color:var(--coral)">${TYP[it.typ]}</span>` : esc(it.titel)}</div>${th && !ln ? `<div class="lsub">${esc(th.t)}</div>` : ''}${it.ex ? '<div><span class="chip amber">Stegreif möglich</span></div>' : ''}
+        ${it.ziele.length ? `<ul>${it.ziele.map(z => `<li>${esc(z)}</li>`).join('')}</ul>` : ''}${it.notiz ? `<div class="lsub" style="color:var(--ink)">${esc(it.notiz)}</div>` : ''}
+        <div class="la">${d <= HEUTE && !ln ? `<button class="btn sm ${it.gehalten ? 'ok' : ''}" data-act="wOk" data-v="${v}">${it.gehalten ? '✓ Gehalten' : 'Als gehalten abhaken'}</button>` : ''}<button class="btn sm ghost" data-act="open" data-v="${v}">Öffnen</button></div></div>`;
+    }).join('');
+    const body = t.t === 'fe' ? `<div class="free">${esc(t.n)}</div>` : t.t === 'ft' ? `<div class="free">Feiertag</div>` : t.t !== 'sch' ? '<div class="free">Kein Schultag</div>' : cards || '<div class="free" style="background:none">Kein Unterricht</div>';
+    h += `<section class="day ${d === HEUTE ? 'today' : ''}"><div class="dh"><b>${WTL[wd(d)]}</b><span>${kurz(d)}</span>${d === HEUTE ? '<span class="chip blue">heute</span>' : ''}</div>${notes ? `<div class="dn">${notes}</div>` : ''}${body}</section>`;
+  }
+  $('main').innerHTML = `<div class="ph"><div class="t"><h1>${titel}</h1><p>KW ${kw(mo)} · ${esc(lang(mo))} bis ${esc(lang(add(mo, 4)))} · alle Klassen</p></div>${kpi([[les.filter(l => !l.r.u.aus).reduce((a, l) => a + l.r.u.len, 0), 'Stunden'], [lnW, lnW === 1 ? 'Leistungsnachweis' : 'Leistungsnachweise'], [offen, 'noch nicht abgehakt']])}</div>
+    <div class="bar"><div class="segc" style="flex:none"><button data-act="wk" data-v="-1">‹ Vorige</button><button data-act="wk" data-v="0" aria-pressed="${ui.wo === 0}">Aktuell</button><button data-act="wk" data-v="1">Nächste ›</button></div>
+    ${offen ? `<button class="btn" data-act="alleAb">Alle vergangenen Stunden abhaken (${offen})</button>` : ''}<span class="sp"></span><button class="btn" data-act="copyWeek">Wochenplan kopieren</button></div>
+    <div class="wk">${h}</div>`;
+}
+
+/* ---------- Kalender ---------- */
+function renderKalender() {
+  const k = K(), V = (ui.kalAlle ? KL : [k]).map(kk => ({k: kk, rows: verteilen(kk).rows})), byD = {};
+  V.forEach(({k: kk, rows}) => rows.forEach(r => { (byD[r.u.d] ||= []).push({k: kk, r}); }));
+  let mh = '';
+  for (let m = 8; m <= 18; m++) {
+    const y = m > 11 ? 2027 : 2026, mm = m % 12; let d = D(new Date(y, mm, 1, 12)); const cells = [];
+    while (wd(d) > 5) d = add(d, 1);
+    for (let i = 1; i < wd(d); i++) cells.push('<span class="dc x"></span>');
+    for (; P(d).getMonth() === mm; d = add(d, 1)) {
+      if (wd(d) > 5) continue;
+      const t = tag(d), L = byD[d] || [], tm = TERMINE.filter(x => d >= x.von && d <= x.bis), ln = L.some(l => l.r.it && (l.r.it.typ === 'sa' || l.r.it.typ === 'ka'));
+      const cls = t.t === 'fe' ? 'fe' : t.t === 'ft' ? 'ft' : t.t === 'aus' ? 'fe' : ln ? 'ln' : L.some(l => !l.r.u.aus) ? 'u' : '';
+      const tip = [lang(d), t.n || '', ...tm.map(x => x.titel), ...L.map(l => `${l.k.name} ${stdL(l.r.u)}: ${l.r.u.aus ? 'fällt aus' : l.r.it ? l.r.it.titel : 'frei'}`)].filter(Boolean).join('\n');
+      cells.push(`<button class="dc ${cls} ${tm.length ? 'tm' : ''} ${d === HEUTE ? 'td' : ''}" data-act="dayNew" data-v="${d}" title="${esc(tip)}">${P(d).getDate()}${ui.kalAlle && L.length ? `<span class="dots">${L.map(l => `<i style="background:${l.k.farbe}"></i>`).join('')}</span>` : ''}</button>`);
+    }
+    mh += `<div class="mc"><h4>${MON[mm]} ${y}</h4><div class="mg">${['Mo', 'Di', 'Mi', 'Do', 'Fr'].map(x => `<span class="wd">${x}</span>`).join('')}${cells.join('')}</div></div>`;
+  }
+  const nx = [...TERMINE.filter(t => t.bis >= HEUTE).map(t => ({d: t.von, b: t.titel, s: ARTEN[t.art].n + (t.kl.length ? ' · ' + t.kl.join(', ') : ' · alle Klassen')})), ...V.flatMap(({k: kk, rows}) => rows.filter(r => r.it && (r.it.typ === 'sa' || r.it.typ === 'ka') && r.u.d >= HEUTE).map(r => ({d: r.u.d, b: `${r.it.titel} · ${kk.name}`, s: 'ankündigen bis ' + kurz(add(r.u.d, -7))}))), ...SJ.ferien.filter(f => f[1] >= HEUTE).map(f => ({d: f[1], b: f[0], s: 'bis ' + kurz(f[2])}))].sort((a, b) => a.d.localeCompare(b.d)).slice(0, 7);
+  const aus = V.reduce((a, {rows}) => a + rows.filter(r => r.u.aus).reduce((s, r) => s + r.u.len, 0), 0);
+  $('main').innerHTML = `<div class="ph"><div class="t"><h1>Schuljahr 2026/27</h1><p>${lang(SJ.start)} bis ${lang(SJ.ende)} · Ferien und Feiertage für Bayern sind eingetragen</p></div>${kpi([[Object.values(byD).flat().filter(l => !l.r.u.aus).reduce((a, l) => a + l.r.u.len, 0), ui.kalAlle ? 'Stunden aller Klassen' : 'Stunden ' + k.name], [aus, 'fallen durch Termine aus'], [TERMINE.length, 'Termine']])}</div>
+    <div class="bar"><div class="segc" style="flex:none"><button data-act="kalAlle" data-v="0" aria-pressed="${!ui.kalAlle}">Nur ${esc(k.name)}</button><button data-act="kalAlle" data-v="1" aria-pressed="${ui.kalAlle}">Alle Klassen</button></div><span class="sp"></span><button class="btn" data-act="exp" data-v="Mac-Kalender (.ics)">In Kalender-App exportieren</button><button class="btn pri" data-act="tmNeu">Termin eintragen</button></div>
+    <div class="leg"><span><i style="background:var(--blueS);box-shadow:inset 0 0 0 1px var(--blue)"></i>Unterricht</span><span><i style="background:var(--coral)"></i>Leistungsnachweis</span><span><i style="background:repeating-linear-gradient(135deg,var(--mut) 0 2px,transparent 2px 5px)"></i>Ferien</span><span><i style="background:var(--coralS);box-shadow:inset 0 0 0 1px var(--coral)"></i>Feiertag</span><span><i style="box-shadow:inset 0 0 0 2px var(--amber)"></i>Termin</span></div>
+    <div class="kal"><div class="months">${mh}</div>
+    <aside style="display:grid;gap:14px"><div class="card"><h3>Als Nächstes</h3><ul class="nx">${nx.map(n => `<li><div class="d">${P(n.d).getDate()}.<small>${MON[P(n.d).getMonth()].slice(0, 3)}</small></div><div><b>${esc(n.b)}</b><span class="hint">${esc(n.s)}</span></div></li>`).join('')}</ul></div>
+    <div class="card"><h3>Termine</h3><div class="scroll"><table class="tbl"><tbody>${[...TERMINE].sort((a, b) => a.von.localeCompare(b.von)).map(t => `<tr><td style="white-space:nowrap">${kurz(t.von)}${t.bis !== t.von ? '–' + kurz(t.bis) : ''}</td><td><b>${esc(t.titel)}</b><div class="hint">${esc(ARTEN[t.art].n)}</div></td><td><button class="btn sm ghost" data-act="tmEdit" data-v="${t.id}">Bearbeiten</button></td></tr>`).join('')}</tbody></table></div></div></aside></div>`;
+}
+
+/* ---------- Einrichtung ---------- */
+function renderEin() {
+  const tabs = [['klassen', 'Klassen'], ['ln', 'Leistungsnachweise'], ['sj', 'Schuljahr und Ferien'], ['allg', 'Allgemein']];
+  let b = '';
+  if (ui.tab === 'klassen') b = `<div class="bar"><span class="hint">Fach, Jahrgangsstufe, Kursart und Stundenplan je Klasse. Daraus berechnet der Planer die verfügbaren Stunden.</span><span class="sp"></span><button class="btn pri" data-act="klNeu">Klasse anlegen</button></div><div class="grid2">${KL.map(k => { const U = einheiten(k); return `<div class="card kc"><div class="top"><i style="background:${k.farbe}"></i><h3>${esc(k.name)}</h3><span class="chip">${esc(k.fach)} · Jgst. ${k.jgst} · ${esc(k.kurs)}</span></div><div class="slots">${k.slots.map(s => `<span class="chip blue">${WT[s.wd]} ${stdL(s)}</span>`).join('')}</div><div class="hint">${U.filter(u => !u.aus).reduce((a, u) => a + u.len, 0)} Stunden in diesem Schuljahr, ${U.filter(u => u.aus).length} Einheiten fallen durch Termine aus</div><div class="la"><button class="btn sm" data-act="klEdit" data-v="${k.id}">Bearbeiten</button><button class="btn sm ghost" data-act="kl" data-v="${k.id}" data-go="planung">Zur Planung</button></div></div>`; }).join('')}</div>`;
+  if (ui.tab === 'ln') b = `<div class="bar"><span class="hint">Startvorschläge für jede neue Planung. Pro Klasse passt du Anzahl, Art und Termin in „Themen und Prüfungen anpassen“ an.</span><span class="sp"></span><button class="btn pri" data-act="proto">Regel anlegen</button></div>
+    <div class="card scroll" style="margin-bottom:16px"><table class="tbl"><thead><tr><th>Fach</th><th>Jgst.</th><th>Kursart</th><th>Schulaufgaben</th><th>Kurzarbeiten</th><th>Stegreifaufgaben</th><th></th></tr></thead><tbody>${[['WR', '8–11', 'WWG', '1 je Halbjahr', '–', 'nach Bedarf'], ['WR', '9–11', 'regulär', '–', '1 je Halbjahr', 'nach Bedarf'], ['WR', '12–13', 'gA / eA', '1 Klausur je Halbjahr', '–', '–'], ['INF', '9', 'NTG', '–', '2 im Schuljahr', 'nach Bedarf']].map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}<td><button class="btn sm ghost" data-act="proto">Bearbeiten</button></td></tr>`).join('')}</tbody></table></div>
+    <div class="grid2"><div class="card"><h3>Allgemeine Vorgaben</h3><div class="form">${[['Ankündigung (Tage vorher)', 7], ['Höchstens pro Tag', 1], ['Höchstens pro Woche', 2], ['Schonfrist nach Ferien (Tage)', 3]].map(([l, v], i) => `<div><label class="lbl" for="av${i}">${l}</label><input type="number" id="av${i}" value="${v}"></div>`).join('')}</div></div>
+    <div class="card"><h3>Was die GSO vorgibt</h3><ul style="margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px"><li>Große Leistungsnachweise mindestens eine Woche vorher ankündigen, höchstens einer pro Tag, möglichst nicht mehr als zwei pro Woche.</li><li>Kurzarbeit: höchstens die zehn vorangegangenen Stunden, etwa 30 Minuten.</li><li>Stegreifaufgabe: unangekündigt, höchstens die zwei vorangegangenen Stunden, etwa 20 Minuten.</li></ul><p class="hint">Quelle: § 22, § 23 GSO. Fachschafts- und Konferenzbeschlüsse gehen vor.</p></div></div>`;
+  if (ui.tab === 'sj') b = `<div class="bar"><span class="hint">Amtliche Termine des Kultusministeriums sind eingetragen. Änderst du etwas, gilt es nur für dieses Schuljahr.</span><span class="sp"></span><button class="btn" data-act="proto">Amtliche Termine wiederherstellen</button></div><div class="grid2"><div class="card"><h3>Eckdaten und Ferien</h3><div class="form" style="margin-bottom:14px"><div><label class="lbl" for="s1">Erster Schultag</label><input type="date" id="s1" value="${SJ.start}"></div><div><label class="lbl" for="s2">Letzter Schultag</label><input type="date" id="s2" value="${SJ.ende}"></div><div class="full"><label class="lbl" for="s3">Ende 1. Halbjahr (Zwischenzeugnis)</label><input type="date" id="s3" value="${SJ.hj}"></div></div>${SJ.ferien.map(f => `<div class="rowl"><span><b>${esc(f[0])}</b></span><span class="hint" style="flex:none">${kurz(f[1])}2026 – ${kurz(f[2])}</span></div>`).join('')}<button class="btn sm" style="margin-top:10px" data-act="proto">Ferienzeitraum hinzufügen</button></div>
+    <div class="card"><h3>Feiertage und unterrichtsfreie Tage</h3><p class="hint" style="margin-top:-4px">Werden jedes Jahr berechnet. Abwählen, falls ein Tag an deiner Schule nicht frei ist.</p>${Object.entries(FT).filter(([d]) => d >= SJ.start && d <= SJ.ende && wd(d) <= 5).sort().map(([d, n]) => `<label class="sw"><input type="checkbox" checked> <span style="flex:1">${esc(n)}</span><span class="hint">${esc(lang(d))}</span></label>`).join('')}</div></div>`;
+  if (ui.tab === 'allg') b = `<div class="grid2"><div class="card"><h3>Planung</h3><label class="sw"><input type="checkbox" checked> Doppelstunden als eine Einheit planen</label><label class="sw"><input type="checkbox" checked> Nach dem Erzeugen Lernziele mit KI formulieren</label><label class="sw"><input type="checkbox" checked> Vor jeder Schulaufgabe eine Übungsstunde einplanen</label><label class="sw"><input type="checkbox"> Puffer vor den Ferien freihalten</label></div>
+    <div class="card"><h3>Lehrplan aus der Aufgabenwerkstatt</h3><p class="hint" style="margin-top:-4px">${Object.keys(TH).length} Themen geladen (Beispielauszug WR).</p><div class="free" style="min-height:90px;background:var(--sub)">Export-Datei hierher ziehen</div><p class="hint">In der Aufgabenwerkstatt unter „Daten“ auf „Alles exportieren“ tippen, dann die Datei hier ablegen.</p></div>
+    <div class="card"><h3>Fächer und Kursarten</h3>${[['WR', 'Wirtschaft und Recht'], ['INF', 'Informatik'], ['WWG', 'Kursart: wirtschaftswissenschaftliches Gymnasium'], ['gA / eA', 'Kursart: grundlegend / erhöht']].map(([a, n]) => `<div class="rowl"><span class="chip">${a}</span><span>${n}</span><button class="btn sm ghost" data-act="proto">Ändern</button></div>`).join('')}</div>
+    <div class="card"><h3>Stundenzeiten</h3><div class="form" style="grid-template-columns:repeat(auto-fill,minmax(96px,1fr))">${ZEIT.map((z, i) => `<div><label class="lbl" for="z${i}">${i + 1}. Std.</label><input type="text" id="z${i}" value="${z}"></div>`).join('')}</div></div></div>`;
+  $('main').innerHTML = `<div class="ph"><div class="t"><h1>Einrichtung</h1><p>Einmal festlegen, gilt für alle Planungen dieses Schuljahres</p></div></div><div class="tabs" role="tablist">${tabs.map(([v, n]) => `<button role="tab" data-act="tab" data-v="${v}" aria-selected="${ui.tab === v}">${n}</button>`).join('')}</div>${b}`;
+}
+
+/* ---------- Dialoge ---------- */
+function dlg(html) { const d = $('dlg'); d.className = ''; d.innerHTML = html; if (!d.open) d.showModal(); }
+function closeDlg() { $('dlg').open && $('dlg').close(); }
+function wizard() {
+  const k = K(), s = ui.step, U = einheiten(k), verf = U.filter(u => !u.aus).reduce((a, u) => a + u.len, 0), lp = k.cfg.themen.filter(t => t.on).reduce((a, t) => a + Number(t.std || 0), 0);
+  const names = ['Rahmen', 'Themen', 'Leistungsnachweise', 'Erzeugen'];
+  const body = [
+    `<p style="margin:0">So viel Unterricht hat die ${esc(k.name)} 2026/27, nach Ferien, Feiertagen und eingetragenen Terminen.</p><div class="facts"><div><b>${verf}</b><span>Stunden verfügbar</span></div><div><b>${U.filter(u => !u.aus).length}</b><span>Einheiten${k.slots.some(x => x.std.length > 1) ? ' (Doppelstunden zählen als eine)' : ''}</span></div><div><b>${U.filter(u => u.aus).reduce((a, u) => a + u.len, 0)}</b><span>Stunden fallen aus</span></div></div><div class="la"><button class="btn sm" data-act="klEdit" data-v="${k.id}">Stundenplan ändern</button><a class="btn sm" href="#kalender" data-act="close">Termine im Kalender eintragen</a></div>`,
+    `<p style="margin:0" class="hint">Stunden sind aus dem LehrplanPLUS vorgeschlagen. Reihenfolge mit den Pfeilen ändern.</p><div>${k.cfg.themen.map((t, i) => `<div class="th"><input type="checkbox" data-wz="on" data-i="${i}" ${t.on ? 'checked' : ''} aria-label="Thema verwenden" style="width:20px;height:20px;accent-color:var(--blue)"><span><b style="display:block;font-size:14px">${esc(TH[t.id].t)}</b><span class="hint">LehrplanPLUS: ca. ${TH[t.id].std} Std.</span></span><input type="number" min="0" value="${t.std}" data-wz="std" data-i="${i}" aria-label="Stunden"><span style="display:flex"><button class="btn sm ghost" data-act="wzUp" data-v="${i}" aria-label="nach oben" ${i ? '' : 'disabled'}>↑</button><button class="btn sm ghost" data-act="wzDn" data-v="${i}" aria-label="nach unten" ${i < k.cfg.themen.length - 1 ? '' : 'disabled'}>↓</button></span></div>`).join('')}</div><div class="warn" style="background:${lp > verf ? 'var(--coralS)' : 'var(--sub)'}">${lp} Stunden Lehrplan bei ${verf} verfügbaren Stunden · ${lp > verf ? 'es fehlen ' + (lp - verf) : verf - lp + ' bleiben für Übung, Leistungsnachweise und Puffer'}</div>`,
+    `<p style="margin:0" class="hint">Vorschlag aus deiner Regel für WR, Jgst. ${k.jgst}, ${esc(k.kurs)}. Der Planer setzt große Leistungsnachweise ins letzte Drittel des Halbjahres und plant davor eine Übungsstunde.</p><div>${k.cfg.ln.map((l, i) => `<div class="rowl"><select data-wz="lt" data-i="${i}" style="width:auto">${Object.entries(LNN).map(([v, n]) => `<option value="${v}" ${l.typ === v ? 'selected' : ''}>${n}</option>`).join('')}</select><select data-wz="lh" data-i="${i}" style="width:auto"><option value="1" ${l.hj === 1 ? 'selected' : ''}>1. Halbjahr</option><option value="2" ${l.hj === 2 ? 'selected' : ''}>2. Halbjahr</option></select><span></span><button class="btn sm ghost" data-act="wzDel" data-v="${i}" style="color:var(--coral)">Entfernen</button></div>`).join('')}</div><div class="la"><button class="btn sm" data-act="wzAdd" data-v="sa">+ Schulaufgabe</button><button class="btn sm" data-act="wzAdd" data-v="ka">+ Kurzarbeit</button><button class="btn sm" data-act="wzAdd" data-v="ex">+ Stegreifaufgabe</button></div>`,
+    `<div class="facts"><div><b>${k.cfg.themen.filter(t => t.on).length}</b><span>Themen</span></div><div><b>${k.cfg.ln.length}</b><span>Leistungsnachweise</span></div><div><b>${U.filter(u => !u.aus).length}</b><span>Termine</span></div></div><p style="margin:0">Der Planer verteilt alles bis zum letzten Schultag, mit Übung vor jeder Schulaufgabe. Bereits abgehakte Stunden bleiben erhalten.</p><div class="warn">Deine bisherigen Verschiebungen und Notizen in noch offenen Stunden werden ersetzt. Mit „Rückgängig“ holst du den alten Stand zurück.</div>`
+  ][s];
+  dlg(`<div class="dh2"><h2>Themen und Prüfungen · ${esc(k.name)}</h2><button class="btn sm ghost" data-act="close">Abbrechen</button></div><div class="steps">${names.map((n, i) => `<button data-act="wzGo" data-v="${i}" ${i === s ? 'aria-current="step"' : ''} class="${i < s ? 'done' : ''}">${i + 1} · ${n}</button>`).join('')}</div><div class="db">${body}</div><div class="df">${s ? '<button class="btn" data-act="wzGo" data-v="' + (s - 1) + '">Zurück</button>' : ''}${s < 3 ? `<button class="btn pri" data-act="wzGo" data-v="${s + 1}">Weiter</button>` : '<button class="btn pri" data-act="gen">Sequenz neu erzeugen</button>'}</div>`);
+}
+function terminDlg(t, d0) {
+  const n = !t; t = t || {id: 't' + Date.now(), titel: '', art: 'fahrt', von: d0 || HEUTE, bis: d0 || HEUTE, kl: []};
+  dlg(`<form id="tf"><div class="dh2"><h2>${n ? 'Termin eintragen' : 'Termin bearbeiten'}</h2><button type="button" class="btn sm ghost" data-act="close">Abbrechen</button></div><div class="db">
+    ${n ? `<div><span class="lbl">Schnellauswahl</span><div class="la">${PRESETS.map(([a, l, dd]) => `<button type="button" class="btn sm" data-act="preset" data-v="${a}|${l}|${dd}">${l}</button>`).join('')}</div></div>` : ''}
+    <div class="form"><div class="full"><label class="lbl" for="tT">Titel</label><input type="text" id="tT" name="titel" value="${esc(t.titel)}" required></div>
+    <div class="full"><label class="lbl" for="tA">Art</label><select id="tA" name="art">${Object.entries(ARTEN).map(([v, a]) => `<option value="${v}" ${t.art === v ? 'selected' : ''}>${a.n}${a.aus ? ' · Unterricht fällt aus' : ''}</option>`).join('')}</select></div>
+    <div><label class="lbl" for="tV">Von</label><input type="date" id="tV" name="von" value="${t.von}"></div><div><label class="lbl" for="tB">Bis</label><input type="date" id="tB" name="bis" value="${t.bis}"></div></div>
+    <div><span class="lbl">Betrifft</span><div class="la">${KL.map(k => `<label class="sw" style="min-height:30px"><input type="checkbox" name="kl" value="${k.id}" ${t.kl.includes(k.id) ? 'checked' : ''}> ${esc(k.name)}</label>`).join('')}</div><p class="hint" style="margin:4px 0 0">Nichts gewählt = alle Klassen</p></div></div>
+    <div class="df">${n ? '' : `<button type="button" class="btn" data-act="tmDel" data-v="${t.id}" style="color:var(--coral);margin-right:auto">Löschen</button>`}<button class="btn pri" type="submit">Speichern</button></div></form>`);
+  $('tf').onsubmit = e => { e.preventDefault(); const f = e.target, o = {...t, titel: f.titel.value.trim() || 'Termin', art: f.art.value, von: f.von.value, bis: f.bis.value < f.von.value ? f.von.value : f.bis.value, kl: [...f.querySelectorAll('[name=kl]:checked')].map(x => x.value)}; TERMINE = TERMINE.filter(x => x.id !== t.id).concat(o); closeDlg(); toast(ARTEN[o.art].aus ? 'Termin gespeichert. Die Stunden rücken automatisch nach.' : 'Termin gespeichert.'); render(); };
+}
+function klDlg(k) {
+  const n = !k; k = k || {id: 'k' + Date.now(), name: '', fach: 'WR', jgst: 9, kurs: 'regulär', farbe: FARBEN[KL.length % FARBEN.length], slots: [{wd: 1, std: [1]}], cfg: {themen: [], ln: [{typ: 'ka', hj: 1}, {typ: 'ka', hj: 2}]}};
+  dlg(`<form id="kf"><div class="dh2"><h2>${n ? 'Klasse anlegen' : 'Klasse bearbeiten'}</h2><button type="button" class="btn sm ghost" data-act="close">Abbrechen</button></div><div class="db"><div class="form">
+    <div><label class="lbl" for="kN">Name</label><input type="text" id="kN" name="name" value="${esc(k.name)}" placeholder="z. B. 9b" required></div>
+    <div><label class="lbl" for="kF">Fach</label><select id="kF" name="fach"><option ${k.fach === 'WR' ? 'selected' : ''}>WR</option><option ${k.fach === 'INF' ? 'selected' : ''}>INF</option></select></div>
+    <div><label class="lbl" for="kJ">Jahrgangsstufe</label><input type="number" id="kJ" name="jgst" value="${k.jgst}" min="5" max="13"></div>
+    <div><label class="lbl" for="kK">Kursart</label><select id="kK" name="kurs">${['regulär', 'WWG', 'NTG', 'spätbeginnend', 'gA', 'eA'].map(v => `<option ${k.kurs === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
+    <div><span class="lbl">Stundenplan</span>${k.slots.map((s, i) => `<div class="rowl"><select name="wd${i}" style="width:auto" aria-label="Tag">${[1, 2, 3, 4, 5].map(w => `<option value="${w}" ${s.wd === w ? 'selected' : ''}>${WTL[w]}</option>`).join('')}</select><select name="st${i}" style="width:auto" aria-label="Stunde">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(x => `<option value="${x}" ${s.std[0] === x ? 'selected' : ''}>${x}. Std.</option>`).join('')}</select><label class="sw"><input type="checkbox" name="dp${i}" ${s.std.length > 1 ? 'checked' : ''}> Doppelstunde</label></div>`).join('')}<p class="hint" style="margin:6px 0 0">Im Prototyp lassen sich vorhandene Zeiten ändern; „Zeit hinzufügen“ kommt in der echten App dazu.</p></div></div>
+    <div class="df"><button class="btn pri" type="submit">Speichern</button></div></form>`);
+  $('kf').onsubmit = e => { e.preventDefault(); const f = e.target; const o = {...k, name: f.name.value.trim() || 'Neue Klasse', fach: f.fach.value, jgst: +f.jgst.value, kurs: f.kurs.value, slots: k.slots.map((s, i) => { const a = +f['st' + i].value; return {wd: +f['wd' + i].value, std: f['dp' + i].checked ? [a, a + 1] : [a]}; })};
+    if (n) { KL.push(o); PL[o.id] = {items: erzeugen(o), erzeugt: '2026-12-06'}; ui.kid = o.id; } else { KL = KL.map(x => x.id === k.id ? o : x); }
+    closeDlg(); toast(n ? 'Klasse angelegt. Wähle als Nächstes die Themen.' : 'Klasse gespeichert.'); render(); };
+}
+const PAL = () => [['Woche öffnen', 'Ansicht', () => go('woche')], ['Planung öffnen', 'Ansicht', () => go('planung')], ['Kalender öffnen', 'Ansicht', () => go('kalender')], ['Einrichtung öffnen', 'Ansicht', () => go('einrichtung')], ...KL.map(k => [`Zu ${k.name} wechseln`, 'Klasse', () => { ui.kid = k.id; ui.sel = null; go('planung'); }]), ['Termin eintragen', 'Aktion', () => terminDlg()], ['Themen und Prüfungen anpassen', 'Aktion', () => { go('planung'); ui.step = 0; wizard(); }], ['Rückgängig', 'Aktion', undo], ...PL[ui.kid].items.filter(i => i.typ === 'stoff' || i.typ === 'sa').map(i => [i.titel, 'Stunde ' + K().name, () => { ui.sel = i.id; go('planung'); setTimeout(() => document.querySelector(`[data-id="${i.id}"]`)?.scrollIntoView({block: 'center'}), 30); }])];
+function palette() {
+  dlg(`<div class="pal"><input type="search" id="palQ" placeholder="Suche nach Ansicht, Klasse, Stunde oder Aktion …" aria-label="Suchen"><ul id="palL"></ul></div>`); $('dlg').className = 'pal';
+  const draw = () => { const q = $('palQ').value.toLowerCase(), L = PAL().filter(x => x[0].toLowerCase().includes(q)).slice(0, 9); $('palL').innerHTML = L.map((x, i) => `<li><button data-pi="${i}" class="${i ? '' : 'on'}">${esc(x[0])}<small>${esc(x[1])}</small></button></li>`).join('') || '<li class="hint" style="padding:12px">Nichts gefunden</li>'; $('palL').onclick = e => { const b = e.target.closest('[data-pi]'); if (b) { closeDlg(); L[+b.dataset.pi][2](); } }; $('palQ').onkeydown = e => { if (e.key === 'Enter' && L[0]) { e.preventDefault(); closeDlg(); L[0][2](); } }; };
+  $('palQ').oninput = draw; draw(); $('palQ').focus();
+}
+function go(v) { if (location.hash !== '#' + v) location.hash = v; else { ui.view = v; render(); } }
+function txtPlan(k) { return verteilen(k).rows.filter(r => r.it).map(r => `${WT[wd(r.u.d)]} ${kurz(r.u.d)} ${stdL(r.u)}\t${r.it.titel}`).join('\n'); }
+async function copy(t, was) { try { await navigator.clipboard.writeText(t); toast(was + ' kopiert.'); } catch { toast('Kopieren wurde vom Browser blockiert.'); } }
+
+/* ================= Ereignisse ================= */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  const row = !b && e.target.closest('.r[data-id]');
+  if (row) { ui.sel = row.dataset.id; renderPlanung(); return; }
+  if (!b) return;
+  const a = b.dataset.act, v = b.dataset.v, k = K();
+  document.querySelectorAll('details.menu[open]').forEach(m => m.contains(b) || m.removeAttribute('open'));
+  if (b.closest('details.menu')) b.closest('details.menu').removeAttribute('open');
+  const it = ui.sel && PL[k.id] ? findIt(ui.sel) : null;
+  const A = {
+    kl: () => { ui.kid = v; ui.sel = null; ui.fTh = ''; if (b.dataset.go) go(b.dataset.go); else render(); },
+    theme: () => { ui.theme = v; if (v) document.documentElement.dataset.sp = v; else delete document.documentElement.dataset.sp; renderSide(); },
+    pal: palette, close: closeDlg, undo,
+    jump: () => { ui.sel = v; ui.fTh = ''; renderPlanung(); document.querySelector(`[data-id="${v}"]`)?.scrollIntoView({block: 'center', behavior: 'smooth'}); },
+    fTh: () => { ui.fTh = ui.fTh === v ? '' : v; renderPlanung(); },
+    desel: () => { ui.sel = null; renderPlanung(); },
+    typ: () => { snap('Art ändern'); it.typ = v; if (v !== 'stoff') delete it.themaId; else it.themaId = k.cfg.themen[0].id; renderPlanung(); },
+    ist: () => { snap('Ist-Stand'); it.gehalten = v === 'ok'; it.ist = v === 'ok' ? '' : v; toast(v === 'weg' ? 'Ausgefallen: Der Stoff rückt eine Einheit nach hinten.' : 'Ist-Stand gespeichert.'); renderPlanung(); },
+    up: () => step(it.id, -1), down: () => step(it.id, 1),
+    ins: () => { snap('Einfügen'); const L = PL[k.id].items, n = {id: nid(), typ: 'puffer', titel: 'Neue Stunde', ziele: [], notiz: ''}; let i = L.indexOf(it); if (it.fix) { i = L.findIndex((x, j) => j > i && !x.fix) - 1; if (i < -1) i = L.length - 1; } L.splice(i + 1, 0, n); ui.sel = n.id; toast('Stunde eingefügt, alle folgenden rücken nach.'); renderPlanung(); },
+    del: () => { snap('Entfernen'); PL[k.id].items = PL[k.id].items.filter(x => x !== it); ui.sel = null; toast('Stunde entfernt. Rückgängig ist möglich.'); renderPlanung(); },
+    copyOne: () => copy(it.titel, 'Stundenthema'),
+    copyTxt: () => copy(txtPlan(k), 'Stundenliste'),
+    exp: () => toast(`Export „${v}“ ist im Prototyp ausgeschaltet. In der echten App funktioniert er wie bisher.`),
+    ki: () => toast('KI-Formulierung ist im Prototyp ausgeschaltet.'), proto: () => toast('Im Prototyp nur angedeutet.'),
+    wiz: () => { ui.step = 0; wizard(); }, wzGo: () => { ui.step = +v; wizard(); },
+    wzUp: () => { const t = k.cfg.themen; [t[v - 1], t[v]] = [t[v], t[v - 1]]; wizard(); }, wzDn: () => { const t = k.cfg.themen, i = +v; [t[i + 1], t[i]] = [t[i], t[i + 1]]; wizard(); },
+    wzDel: () => { k.cfg.ln.splice(+v, 1); wizard(); }, wzAdd: () => { k.cfg.ln.push({typ: v, hj: k.cfg.ln.filter(l => l.hj === 1).length > k.cfg.ln.filter(l => l.hj === 2).length ? 2 : 1}); wizard(); },
+    gen: () => { snap('Neu erzeugen'); const old = PL[k.id].items, keep = new Map(); verteilen(k).rows.forEach(r => r.it && r.it.gehalten && keep.set(r.u.key, r.it)); PL[k.id].items = erzeugen(k); verteilen(k).rows.forEach(r => { const o = keep.get(r.u.key); if (r.it && o) Object.assign(r.it, {gehalten: true, titel: o.titel, ziele: o.ziele, notiz: o.notiz}); }); PL[k.id].erzeugt = HEUTE; closeDlg(); ui.sel = null; toast('Sequenz neu erzeugt. Rückgängig ist möglich.'); render(); void old; },
+    wk: () => { ui.wo = v === '0' ? 0 : ui.wo + +v; renderWoche(); },
+    wOk: () => { const [kid, id] = v.split('|'), t = PL[kid].items.find(x => x.id === id); t.gehalten = !t.gehalten; if (t.gehalten) t.ist = ''; renderWoche(); },
+    open: () => { const [kid, id] = v.split('|'); ui.kid = kid; ui.sel = id; go('planung'); setTimeout(() => document.querySelector(`[data-id="${id}"]`)?.scrollIntoView({block: 'center'}), 30); },
+    alleAb: () => { let n = 0; KL.forEach(kk => verteilen(kk).rows.forEach(r => { if (r.it && r.u.d < HEUTE && !r.it.gehalten && r.it.ist !== 'weg' && r.it.typ !== 'sa' && r.it.typ !== 'ka') { r.it.gehalten = true; n++; } })); toast(n + ' Stunden abgehakt.'); renderWoche(); },
+    copyWeek: () => { const mo = montag(ui.wo); copy(KL.flatMap(kk => verteilen(kk).rows.filter(r => r.it && r.u.d >= mo && r.u.d <= add(mo, 4)).map(r => `${WT[wd(r.u.d)]} ${kurz(r.u.d)} ${stdL(r.u)} ${kk.name}: ${r.it.titel}`)).sort().join('\n'), 'Wochenplan'); },
+    kalAlle: () => { ui.kalAlle = v === '1'; renderKalender(); },
+    tmNeu: () => terminDlg(), dayNew: () => terminDlg(null, v), tmEdit: () => terminDlg(TERMINE.find(t => t.id === v)),
+    tmDel: () => { TERMINE = TERMINE.filter(t => t.id !== v); closeDlg(); toast('Termin gelöscht.'); render(); },
+    preset: () => { const [art, l, dd] = v.split('|'), f = $('tf'); f.art.value = art; f.titel.value = l; f.bis.value = add(f.von.value, dd > 1 ? +dd - 1 + (wd(f.von.value) + +dd - 1 > 5 ? 2 : 0) : 0); f.titel.focus(); },
+    klNeu: () => klDlg(), klEdit: () => klDlg(KL.find(x => x.id === v)),
+    tab: () => { ui.tab = v; renderEin(); }
+  };
+  if (A[a]) { if (b.tagName === 'A' && a === 'close') { closeDlg(); return; } e.preventDefault(); A[a](); }
+});
+document.addEventListener('input', e => {
+  const f = e.target.dataset.f;
+  if (f && ui.sel) { const it = findIt(ui.sel); if (!it._s) { snap('Bearbeiten'); it._s = 1; } it[f] = f === 'ziele' ? e.target.value.split('\n').map(s => s.trim()).filter(Boolean) : e.target.value; $('list').innerHTML = listHtml(K(), verteilen(K()).rows); if (f === 'titel') document.querySelector('.ih h3').textContent = e.target.value; }
+  const w = e.target.dataset.wz; if (w) { const k = K(), i = +e.target.dataset.i; if (w === 'on') k.cfg.themen[i].on = e.target.checked; if (w === 'std') k.cfg.themen[i].std = +e.target.value; if (w === 'lt') k.cfg.ln[i].typ = e.target.value; if (w === 'lh') k.cfg.ln[i].hj = +e.target.value; }
+});
+document.addEventListener('change', e => {
+  const a = e.target.dataset.act2, k = K(), it = ui.sel && findIt(ui.sel);
+  if (e.target.dataset.f && it) delete it._s;
+  if (e.target.id === 'kSelM') { ui.kid = e.target.value; ui.sel = null; render(); }
+  if (!a || !it) return;
+  snap('Ändern');
+  if (a === 'thema') it.themaId = e.target.value;
+  if (a === 'ex') it.ex = e.target.checked;
+  if (a === 'lnDate') { const other = PL[k.id].items.find(x => x.fix === e.target.value); if (other) { toast('Dort ist schon ein Leistungsnachweis.'); renderPlanung(); return; } it.fix = e.target.value; toast('Termin verschoben. Die übrigen Stunden fließen drumherum.'); }
+  renderPlanung();
+});
+/* Drag & Drop + Tastatur */
+let dragId = null;
+document.addEventListener('dragstart', e => { const r = e.target.closest?.('.r[data-id]'); if (!r) return; dragId = r.dataset.id; r.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); });
+document.addEventListener('dragover', e => { const r = e.target.closest?.('.r[data-id]'); if (!dragId || !r) return; e.preventDefault(); document.querySelectorAll('.r.over').forEach(x => x !== r && x.classList.remove('over')); r.classList.add('over'); });
+document.addEventListener('drop', e => { const r = e.target.closest?.('.r[data-id]'); if (!dragId || !r) return; e.preventDefault(); const to = r.dataset.id; if (to !== dragId) { const t = findIt(to); if (t && t.fix) { const L = PL[ui.kid].items, i = L.indexOf(t); const nx = L.slice(i + 1).find(x => !x.fix); move(dragId, nx ? nx.id : '', false); } else move(dragId, to, false); toast('Verschoben. Alle folgenden Stunden rücken nach.'); } dragId = null; });
+document.addEventListener('dragend', () => { dragId = null; document.querySelectorAll('.r.drag,.r.over').forEach(x => x.classList.remove('drag', 'over')); });
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palette(); return; }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.target.closest('input,textarea')) { e.preventDefault(); undo(); return; }
+  const g = e.target.dataset?.grip; if (g && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); ui.sel = g; step(g, e.key === 'ArrowUp' ? -1 : 1); }
+});
+function route() { const h = location.hash.slice(1); ui.view = ['woche', 'planung', 'kalender', 'einrichtung'].includes(h) ? h : 'woche'; closeDlg(); render(); window.scrollTo(0, 0); }
+window.addEventListener('hashchange', route);
+init(); route();
+}
+</script>
+</body>
+</html>
