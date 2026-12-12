@@ -18,6 +18,11 @@ await p.addInitScript(() => {
 });
 await p.route(u => !u.href.startsWith(BASE), r => r.abort()); /* offline: alles muss gebündelt sein */
 
+/* leerer Start: der große Knopf im Begrüßungsbild darf nicht zusammenfallen (Bug: Klasse .lg der Kalender-Legende) */
+await p.goto(BASE + '#planung'); await p.waitForTimeout(800);
+const heroKnopf = await p.locator('.hero .btn.lg').boundingBox();
+pruefe(heroKnopf && heroKnopf.width > 150 && heroKnopf.height < 70, `Knopf „Erste Klasse anlegen“ einzeilig (${heroKnopf ? Math.round(heroKnopf.width) + '×' + Math.round(heroKnopf.height) : 'fehlt'})`);
+
 await p.goto(BASE + '#einrichtung'); await p.waitForTimeout(800);
 await p.click('button[data-act=ein][data-v=allg]');
 await p.setInputFiles('#bkFile', {name: 'b.json', mimeType: 'application/json', buffer: daten}); await p.waitForTimeout(300);
