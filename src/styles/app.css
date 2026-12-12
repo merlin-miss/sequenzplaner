@@ -258,8 +258,8 @@ body.dnd,body.dnd *{user-select:none;-webkit-user-select:none;cursor:grabbing!im
 .seg2 svg{width:17px;height:17px}
 .klegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut)}
 .klegend span{display:inline-flex;align-items:center;gap:6px}
-.lg{width:14px;height:14px;border-radius:5px;display:inline-block}
-.lg.u{background:var(--blue)}.lg.fe{background:repeating-linear-gradient(135deg,var(--pan) 0 3px,color-mix(in srgb,var(--mut) 35%,var(--pan)) 3px 5px)}.lg.ft{background:color-mix(in srgb,var(--red) 25%,var(--card))}.lg.tm{box-shadow:inset 0 0 0 2px var(--red)}.lg.ln{border-radius:50%;width:10px;height:10px;background:var(--amber)}
+.lgd{width:14px;height:14px;border-radius:5px;display:inline-block}
+.lgd.u{background:var(--blue)}.lgd.fe{background:repeating-linear-gradient(135deg,var(--pan) 0 3px,color-mix(in srgb,var(--mut) 35%,var(--pan)) 3px 5px)}.lgd.ft{background:color-mix(in srgb,var(--red) 25%,var(--card))}.lgd.tm{box-shadow:inset 0 0 0 2px var(--red)}.lgd.ln{border-radius:50%;width:10px;height:10px;background:var(--amber)}
 .months{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
 .mon{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:var(--sh1)}
 .monh{display:flex;align-items:baseline;gap:7px;margin-bottom:10px}
