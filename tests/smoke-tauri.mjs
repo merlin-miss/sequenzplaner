@@ -38,16 +38,19 @@ await ctx.addInitScript(() => {
 });
 const p = await ctx.newPage();
 const jsFehler = []; p.on('pageerror', e => jsFehler.push(e.message));
+const einst = async b => { if (!await p.locator('#einst').evaluate(d => d.open)) await p.click('[data-act=einst]'); await p.click(`#einstNav [data-v=${b}]`); await p.waitForTimeout(150); };
+const einstZu = () => p.click('[data-act=einstZu]');
 await p.route(u => !u.href.startsWith(BASE), r => r.abort());
 
 await p.goto(BASE + '#einrichtung'); await p.waitForTimeout(800);
-await p.click('button[data-act=ein][data-v=allg]'); await p.waitForTimeout(200);
+await einst('app');
 pruefe(!(await p.locator('#platOpt').isHidden()) && /Application Support/.test(await p.textContent('#platOpt')), 'Bereich „Desktop-App“ mit Datenordner');
 pruefe(/braucht die App einen eigenen Anthropic-API-Schlüssel/.test(await p.textContent('#platOpt')), 'ohne Schlüssel: Hinweis auf eigenen API-Schlüssel');
 await p.setInputFiles('#bkFile', {name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(daten)}); await p.waitForTimeout(300);
 await p.click('[data-act=bkRestore]'); await p.waitForTimeout(700);
 let dateien = await p.evaluate(() => JSON.parse(sessionStorage.getItem('dateien')));
 pruefe(dateien?.klassen?.length === 2 && dateien?.themen?.length === 5, 'Sicherung landet in den Dateien');
+await einstZu();
 
 await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(300);
 await p.click('#kChips [data-v=k9a]'); await p.waitForTimeout(300);
@@ -69,12 +72,10 @@ for (const v of ['pdf', 'xlsx', 'csv']) {
 const exporte = await p.evaluate(() => JSON.parse(sessionStorage.getItem('exporte')) || []);
 for (const ext of ['pdf', 'xlsx', 'csv']) pruefe(exporte.some(([n, s]) => n.endsWith('.' + ext) && s > 1000), `Export ${ext} über Speichern-Dialog`);
 
-await p.evaluate(() => location.hash = '#einrichtung'); await p.waitForTimeout(300);
-await p.click('button[data-act=ein][data-v=allg]'); await p.waitForTimeout(200);
+await einst('app');
 await p.fill('#plKey', 'sk-ant-test');
 await Promise.all([p.waitForEvent('load'), p.click('[data-act="pl:keySet"]')]); await p.waitForTimeout(900);
-await p.evaluate(() => location.hash = '#einrichtung'); await p.waitForTimeout(300);
-await p.click('button[data-act=ein][data-v=allg]'); await p.waitForTimeout(200);
+await einst('app');
 pruefe(/Schlüssel ist im Schlüsselbund hinterlegt/.test(await p.textContent('#platOpt')), 'Schlüssel speichern schaltet KI ein');
 pruefe(/Version 0\.1\.0/.test(await p.textContent('#platOpt')), 'zeigt die installierte Version');
 await p.click('[data-act="pl:updCheck"]'); await p.waitForTimeout(400);

@@ -35,14 +35,14 @@ export async function init() {
 /* nach dem Start einmal still nach Updates suchen */
 export function start({toast}) {
   setTimeout(async () => {
-    try { update = (await check()) || false; if (update) toast(`Version ${update.version} ist da. Installieren unter Einrichtung › Allgemein.`); }
+    try { update = (await check()) || false; if (update) toast(`Version ${update.version} ist da. Installieren unter Einstellungen (Zahnrad) › App und KI.`); }
     catch { update = null; }
   }, 4000);
 }
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
-/* Zusatzbereich in Einrichtung › Allgemein */
+/* Zusatzbereich im Einstellungen-Menü (Zahnrad) › App und KI */
 export function einstellungenHtml() {
   const upd = update ? `<p class="hint" style="margin:0 0 8px"><b>Version ${esc(update.version)} ist verfügbar.</b>${update.body ? ' ' + esc(update.body).slice(0, 300) : ''}</p><button class="btn pri" data-act="pl:updInst">Jetzt installieren und neu starten</button>`
     : `<button class="btn" data-act="pl:updCheck">Nach Updates suchen</button>`;

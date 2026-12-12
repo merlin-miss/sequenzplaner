@@ -11,6 +11,8 @@ const pruefe = (ok, was) => { if (!ok) fehler.push(was); console.log((ok ? '✓ 
 const b = await chromium.launch();
 const p = await b.newPage({viewport: {width: 1300, height: 900}});
 const jsFehler = []; p.on('pageerror', e => jsFehler.push(e.message));
+const einst = async b => { if (!await p.locator('#einst').evaluate(d => d.open)) await p.click('[data-act=einst]'); await p.click(`#einstNav [data-v=${b}]`); await p.waitForTimeout(150); };
+const einstZu = () => p.click('[data-act=einstZu]');
 await p.addInitScript(() => {
   /* nur Downloads simulieren, damit Exporte als Datei ankommen */
   window.__saved = [];
@@ -19,10 +21,27 @@ await p.addInitScript(() => {
 await p.route(u => !u.href.startsWith(BASE), r => r.abort()); /* offline: alles muss gebündelt sein */
 
 await p.goto(BASE + '#einrichtung'); await p.waitForTimeout(800);
-await p.click('button[data-act=ein][data-v=allg]');
+pruefe(!(await p.locator('#einTabs').innerText()).includes('Allgemein') && await p.locator('#einTabs [data-v=lehrplan]').count() === 1, 'Einrichtung ohne „Allgemein“, mit „Fächer und Lehrplan“');
+await p.click('header [data-act=einst]'); await p.waitForTimeout(200);
+pruefe(await p.locator('#einst').evaluate(d => d.open), 'Zahnrad öffnet die Einstellungen');
+pruefe(await p.locator('#einstNav button').count() === 5, 'fünf Bereiche (ohne „App und KI“ im Artifact-Modus)');
+await p.click('#thm [data-v=dark]'); await p.click('#akz [data-v=petrol]'); await p.click('#zoomSeg [data-v="1.1"]');
+const wurzel = await p.evaluate(() => [document.documentElement.dataset.sp, document.documentElement.dataset.akzent, getComputedStyle(document.body).zoom]);
+pruefe(wurzel[0] === 'dark' && wurzel[1] === 'petrol' && Number(wurzel[2]) === 1.1, `Farbmodus, Akzentfarbe, Schriftgröße greifen (${wurzel.join(', ')})`);
+await p.check('[data-uiopt=ruhig]');
+pruefe(await p.evaluate(() => document.documentElement.dataset.ruhig === '1'), 'Bewegungen reduzieren');
+await einst('start'); await p.check('[data-uiopt=start][value=kalender]');
+await einst('funk');
+pruefe(await p.locator('#funkOpt [data-ag^=f_]').count() >= 9, 'Funktions-Schalter im Menü');
+await einst('daten');
 await p.setInputFiles('#bkFile', {name: 'b.json', mimeType: 'application/json', buffer: daten}); await p.waitForTimeout(300);
 await p.click('[data-act=bkRestore]'); await p.waitForTimeout(700);
 pruefe(/2 Klassen, 2 Termine, 1 Regeln/.test(await p.textContent('#bkInfo')), 'Sicherung eingespielt');
+await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+pruefe(!(await p.locator('#einst').evaluate(d => d.open)), 'Escape schließt die Einstellungen');
+await p.keyboard.press('Control+,'); await p.waitForTimeout(150);
+pruefe(await p.locator('#einst').evaluate(d => d.open), 'Strg/⌘+Komma öffnet die Einstellungen');
+await einstZu();
 
 await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(400);
 for (const kid of ['k9a', 'k10b']) {
@@ -44,6 +63,13 @@ for (const v of ['pdf', 'xlsx', 'doc', 'csv', 'json']) {
 }
 const saved = await p.evaluate(() => window.__saved);
 for (const ext of ['pdf', 'xlsx', 'doc', 'csv', 'json']) pruefe(saved.some(([n, s]) => n.endsWith('.' + ext) && s > 1000), `Export ${ext}`);
+await p.evaluate(() => location.hash = '#einrichtung'); await p.waitForTimeout(300);
+await p.click('#einTabs [data-v=lehrplan]'); await p.waitForTimeout(200);
+pruefe(await p.locator('#drop').isVisible() && /Themen vorhanden/.test(await p.textContent('#thInfo')), 'Werkstatt-Import unter Einrichtung › Fächer und Lehrplan');
+/* zuletzt: Gerät-Einstellungen überstehen das Neuladen (Daten nicht, hier ohne Speicher) */
+await p.goto(BASE); await p.waitForTimeout(800);
+pruefe(await p.locator('#v-kalender').evaluate(e => e.classList.contains('on')), 'Startansicht „Kalender“ gilt nach dem Neuladen');
+pruefe(await p.evaluate(() => document.documentElement.dataset.akzent === 'petrol'), 'Akzentfarbe bleibt nach dem Neuladen');
 pruefe(!jsFehler.length, 'keine JavaScript-Fehler' + (jsFehler.length ? ': ' + jsFehler.join(' | ') : ''));
 
 await b.close();
