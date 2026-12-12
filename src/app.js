@@ -426,7 +426,7 @@ async function sjSpeichern(patch) { const s = sjInfo(ui.sj); await put('schuljah
 
 /* ================= SEQUENZPLANUNG ================= */
 const TYPEN = {stoff: {n: 'Unterricht', c: 'blue'}, uebung: {n: 'Übung / Wiederholung', c: 'lime'}, puffer: {n: 'Puffer', c: ''}, sa: {n: 'Schulaufgabe', c: 'red'}, ka: {n: 'Kurzarbeit', c: 'amber'}, frei: {n: 'noch nicht verplant', c: ''}};
-const FARBEN = ['#3d5afe', '#0891b2', '#7c3aed', '#0d9488', '#db2777', '#4f46e5', '#0284c7', '#9333ea'];
+const FARBEN = ['#e11d48', '#0891b2', '#7c3aed', '#0d9488', '#c026d3', '#65a30d', '#0284c7', '#9333ea'];
 const WT = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const DEF_ZEITEN = {beginn: ['08:00', '08:45', '09:45', '10:30', '11:30', '12:15', '13:15', '14:00', '14:45', '15:30'], dauer: 45};
 const zeiten = () => { const z = S.einstellungen.find(x => x.id === 'zeiten') || {}; return {beginn: DEF_ZEITEN.beginn.map((b, i) => (z.beginn || [])[i] || b), dauer: Number(z.dauer) || DEF_ZEITEN.dauer}; };
@@ -1570,7 +1570,7 @@ async function exportieren(art) {
     }
     else if (art === 'doc') {
       const rowsH = z.map(r => `<tr style="${r.typ === 'sa' ? 'background:#ffe4e6' : r.typ === 'ka' ? 'background:#fef3c7' : r.typ === 'aus' ? 'color:#888' : ''}"><td>${esc(r.tag)} ${esc(r.datum)}</td><td>${esc(r.stdL)}</td><td>${esc(r.art)}</td><td><b>${esc(r.stundenthema)}</b><br>${esc(r.thema)}${r.ziele ? '<ul style="margin:4px 0 0 14px;padding:0">' + r.ziele.split('\n').map(z => '<li>' + esc(z) + '</li>').join('') + '</ul>' : ''}</td><td>${esc(r.inhalte)}${r.prueft ? '<br><i>Prüfungsstoff: ' + esc(r.prueft) + '</i>' : ''}</td><td>${esc(r.notiz)}</td></tr>`).join('');
-      const t = `<html><head><meta charset="utf-8"><title>${esc(titel)}</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:10pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px;vertical-align:top}th{background:#3d5afe;color:#fff}</style></head><body><h2>${esc(titel)}</h2><table><tr><th>Datum</th><th>Std.</th><th>Art</th><th>Stundenthema</th><th>Inhalte</th><th>Notiz</th></tr>${rowsH}</table></body></html>`;
+      const t = `<html><head><meta charset="utf-8"><title>${esc(titel)}</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:10pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px;vertical-align:top}th{background:#e11d48;color:#fff}</style></head><body><h2>${esc(titel)}</h2><table><tr><th>Datum</th><th>Std.</th><th>Art</th><th>Stundenthema</th><th>Inhalte</th><th>Notiz</th></tr>${rowsH}</table></body></html>`;
       await speichern(dateiName(k, 'doc'), new Blob(['\ufeff' + t], {type: 'application/msword'}), null);
     }
     else if (art === 'xlsx' || art === 'xlsxAll') {

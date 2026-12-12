@@ -9,13 +9,14 @@ const pfad = p => fileURLToPath(new URL(p, import.meta.url));
 const webAppKopf = () => ({
   name: 'web-app-kopf',
   transformIndexHtml: () => [
+    {tag: 'link', attrs: {rel: 'icon', type: 'image/svg+xml', href: 'icons/favicon.svg'}, injectTo: 'head'},
     {tag: 'link', attrs: {rel: 'icon', type: 'image/png', href: 'icons/favicon-48.png'}, injectTo: 'head'},
     {tag: 'link', attrs: {rel: 'apple-touch-icon', href: 'icons/apple-touch-icon.png'}, injectTo: 'head'},
     {tag: 'meta', attrs: {name: 'apple-mobile-web-app-capable', content: 'yes'}, injectTo: 'head'},
     {tag: 'meta', attrs: {name: 'mobile-web-app-capable', content: 'yes'}, injectTo: 'head'},
     {tag: 'meta', attrs: {name: 'apple-mobile-web-app-title', content: 'Sequenzplaner'}, injectTo: 'head'},
-    {tag: 'meta', attrs: {name: 'theme-color', content: '#f5f6fb', media: '(prefers-color-scheme: light)'}, injectTo: 'head'},
-    {tag: 'meta', attrs: {name: 'theme-color', content: '#0a0c13', media: '(prefers-color-scheme: dark)'}, injectTo: 'head'},
+    {tag: 'meta', attrs: {name: 'theme-color', content: '#faf6f5', media: '(prefers-color-scheme: light)'}, injectTo: 'head'},
+    {tag: 'meta', attrs: {name: 'theme-color', content: '#100a0d', media: '(prefers-color-scheme: dark)'}, injectTo: 'head'},
   ],
 });
 
@@ -24,7 +25,7 @@ const webAppKopf = () => ({
 const webApp = () => VitePWA({
   registerType: 'autoUpdate',
   injectRegister: 'script',
-  includeAssets: ['icons/*.png'],
+  includeAssets: ['icons/*.png', 'icons/favicon.svg'],
   manifest: {
     id: './',
     name: 'Sequenzplaner',
@@ -34,8 +35,8 @@ const webApp = () => VitePWA({
     start_url: './#woche',
     scope: './',
     display: 'standalone',
-    background_color: '#f5f6fb',
-    theme_color: '#3a56f6',
+    background_color: '#faf6f5',
+    theme_color: '#f43f5e',
     icons: [
       {src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png'},
       {src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png'},
