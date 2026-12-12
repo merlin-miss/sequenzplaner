@@ -6,6 +6,7 @@ import {TAGE, MONATE, P, D, add, wd, kurzD, langD, heute, MONLANG, kw, tageZw, k
 import {COLL, ARTEN, S, listen, allg, thema, plan, LNT} from './core/zustand.js';
 import {sjLabel, sjListe, sjAktuell, sjInfo, tage} from './core/schuljahr.js';
 import {stunden, termineSj, betrifft, klassenSj, hatDoppel} from './core/stunden.js';
+import {THEMEN, AKZENTE, GROESSEN, STARTS, ERINNERN, startAnsicht, groesse, sicherungFaellig, anwenden} from './core/einstellungen.js';
 import {zuordnen, themenFuer, stdVorschlag, hjsVon, lnStandard, regelFuer, erzeugen, pin, pruef, verschieben, diffVerschieben} from './core/sequenz.js';
 
 /* ================================================================
@@ -21,7 +22,9 @@ import {zuordnen, themenFuer, stdVorschlag, hjsVon, lnStandard, regelFuer, erzeu
 const VIEWS = ['woche', 'planung', 'kalender', 'einrichtung'];
 /* alte Adressen auf die neuen Bereiche umleiten */
 const ALIAS = {sequenz: ['planung'], termine: ['kalender'], klassen: ['einrichtung', 'klassen'], regeln: ['einrichtung', 'ln'], schuljahr: ['einrichtung', 'sj']};
-const EIN = [['klassen', 'Klassen'], ['ln', 'Leistungsnachweise'], ['sj', 'Schuljahr und Ferien'], ['allg', 'Allgemein']];
+const EIN = [['klassen', 'Klassen'], ['ln', 'Leistungsnachweise'], ['sj', 'Schuljahr und Ferien'], ['lehrplan', 'Fächer und Lehrplan']];
+/* Bereiche im Einstellungen-Menü (Zahnrad oben rechts) */
+const ES = [['darst', 'Darstellung'], ['start', 'Start und Woche'], ['planung', 'Planung und Stundenzeiten'], ['funk', 'Funktionen'], ['app', 'App und KI'], ['daten', 'Datensicherung']];
 const STD = 10;
 
 const PRESETS = [['fahrt', 'Klassenfahrt', 5], ['tag', 'Wandertag', 1], ['frei', 'Unterrichtsfreier Tag', 1], ['ich', 'Fortbildung', 1], ['sperre', 'Keine Leistungsnachweise', 5], ['hinweis', 'Elternsprechtag', 1]];
@@ -31,7 +34,10 @@ const an = f => allg()['f_' + f] !== false;
 let store = null;
 const loaded = new Set();
 const ui = Object.assign({sj: '', klasse: '', tmQ: '', tmArt: '', ein: 'klassen'}, (() => { try { return JSON.parse(localStorage.getItem('sp-ui')) || {}; } catch { return {}; } })());
-if (ui.theme) document.documentElement.dataset.sp = ui.theme;
+if (ui.ein === 'allg') ui.ein = 'lehrplan'; /* früher Einrichtung › Allgemein */
+/* Grundpalette einmal merken, bevor eine Akzentfarbe sie überschreibt: Farbfeld „Standard“ zeigt sie dann immer richtig */
+document.documentElement.style.setProperty('--akz-std', getComputedStyle(document.documentElement).getPropertyValue('--grad').trim() || 'var(--grad)');
+anwenden(ui, document.documentElement);
 ui.woche = ''; /* Wochenansicht startet immer bei der aktuellen Woche */
 if (ui.seqK) { if (!ui.klasse) ui.klasse = ui.seqK; delete ui.seqK; }
 const saveUi = () => { try { localStorage.setItem('sp-ui', JSON.stringify(ui)); } catch {} };
@@ -68,12 +74,14 @@ async function del(c, id) { try { await store.remove(c, id); return true; } catc
 function view() {
   const h = location.hash.slice(1);
   if (ALIAS[h]) { const [v, sub] = ALIAS[h]; if (sub) ui.ein = sub; try { history.replaceState(null, '', '#' + v); } catch {} return v; }
-  return VIEWS.includes(h) ? h : klassenSj(ui.sj || sjAktuell()).some(k => plan(k.id)) ? 'woche' : 'planung';
+  return VIEWS.includes(h) ? h : startAnsicht(ui, klassenSj(ui.sj || sjAktuell()).some(k => plan(k.id)));
 }
 function render() {
   if (!ui.sj || !sjListe().includes(ui.sj)) ui.sj = sjAktuell();
   const v = view(), ks = klassenSj(ui.sj);
+  anwenden(ui, document.documentElement, aktFach(v));
   for (const n of VIEWS) $('v-' + n).classList.toggle('on', n === v);
+  ui.letzte = v;
   document.querySelectorAll('.nav a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (document.activeElement !== $('selSj')) $('selSj').innerHTML = opts(sjListe().map(id => [id, 'Schuljahr ' + sjLabel(id)]), ui.sj);
   /* Klassenwahl einmal oben: im Kalender mit „Alle“, in der Planung immer genau eine Klasse */
@@ -82,31 +90,64 @@ function render() {
   const aktiv = v === 'planung' ? pk()?.id : ui.klasse;
   $('kChips').innerHTML = ((v === 'kalender' || v === 'woche') && ks.length ? `<button class="chip" data-act="kl" data-v="" aria-pressed="${!ui.klasse}">Alle Klassen</button>` : '') + ks.map(k => `<button class="chip" data-act="kl" data-v="${esc(k.id)}" aria-pressed="${aktiv === k.id}">${v === 'planung' ? `<i class="cdot${plan(k.id) ? ' ok' : ''}" title="${plan(k.id) ? 'Sequenz vorhanden' : 'noch keine Sequenz'}"></i>` : ''}${esc(kLabel(k))}</button>`).join('') + (v === 'planung' || !ks.length ? `<button class="chip add" data-act="klNeu">+ Klasse</button>` : '');
   ({woche: renderWoche, planung: renderSequenz, kalender: renderKalender, einrichtung: renderEinrichtung})[v]();
-  thema_();
+  if ($('einst').open) renderEinst();
   hoehe();
   saveUi();
 }
 const THEMES = [['light', 'Hell', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'], ['dark', 'Dunkel', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'], ['', 'Automatisch (wie System bzw. Claude)', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>']];
-function thema_() { if (ui.theme) document.documentElement.dataset.sp = ui.theme; else delete document.documentElement.dataset.sp; $('thm').innerHTML = THEMES.map(([v, n, i]) => `<button data-act="theme" data-v="${v}" aria-pressed="${(ui.theme || '') === v}" title="${n}" aria-label="Darstellung: ${n}">${i}</button>`).join(''); }
+/* Fach der gerade gezeigten Klasse (für die Fach-Akzentfarbe); leer = geteilter Bereich */
+function aktFach(v = view()) {
+  const k = v === 'planung' ? pk() : v === 'woche' || v === 'kalender' ? klassenSj(ui.sj).find(x => x.id === ui.klasse) : null;
+  return k?.fach || '';
+}
+const akzKnoepfe = (wert, f) => AKZENTE.map(([v, n]) => (v = !v && f ? 'standard' : v, `<button data-act="${f ? 'akzFach' : 'akzent'}"${f ? ` data-f="${esc(f)}"` : ''} data-v="${v}" data-akz="${!v || v === 'standard' ? 'std' : v}" aria-pressed="${(wert || '') === v}" title="${esc(n)}" aria-label="Akzentfarbe ${esc(n)}"><i></i><span>${esc(n)}</span></button>`)).join('');
+function darst_() {
+  anwenden(ui, document.documentElement, $('einst').open ? '' : aktFach());
+  $('thm').innerHTML = THEMES.map(([v, n, i]) => `<button data-act="theme" data-v="${v}" aria-pressed="${(ui.theme || '') === v}" title="${n}">${i}<span>${esc(THEMEN.find(t => t[0] === v)[1])}</span></button>`).join('');
+  $('akz').innerHTML = akzKnoepfe(ui.akzent, '');
+  const af = ui.akzFach || {};
+  $('akzFach').innerHTML = listen().faecher.map(f => `<div class="akzf"><span class="lbl">${esc(f.n)}</span><div class="akz" role="group" aria-label="Akzentfarbe ${esc(f.n)}"><button data-act="akzFach" data-f="${esc(f.k)}" data-v="" data-akz="wie" aria-pressed="${!af[f.k]}" title="wie geteilte Bereiche"><i></i><span>wie geteilte Bereiche</span></button>${akzKnoepfe(af[f.k], f.k)}</div></div>`).join('');
+  $('zoomSeg').innerHTML = GROESSEN.map(([v, n]) => `<button data-act="zoom" data-v="${v}" aria-pressed="${groesse(ui.zoom) === v}"><span style="font-size:${Math.round(13 * v)}px">${esc(n)}</span></button>`).join('');
+  $('darstOpt').innerHTML = `<label class="sw" style="align-items:flex-start"><input type="checkbox" data-uiopt="ruhig" ${ui.ruhig ? 'checked' : ''}><span>Bewegungen reduzieren<br><span class="hint">keine Animationen und Übergänge</span></span></label>`;
+}
 const hoehe = () => document.documentElement.style.setProperty('--hh', $('top').offsetHeight + 'px');
 addEventListener('resize', hoehe);
 function renderEinrichtung() {
   if (!EIN.some(([k]) => k === ui.ein)) ui.ein = 'klassen';
   $('einTabs').innerHTML = EIN.map(([k, n]) => `<button class="chip" role="tab" data-act="ein" data-v="${k}" aria-selected="${ui.ein === k}" aria-pressed="${ui.ein === k}">${esc(n)}</button>`).join('');
   document.querySelectorAll('#v-einrichtung .sub').forEach(x => x.classList.toggle('on', x.dataset.sub === ui.ein));
-  ({klassen: renderKlassen, ln: renderRegeln, sj: renderSchuljahr, allg: renderAllgemein})[ui.ein]();
+  ({klassen: renderKlassen, ln: renderRegeln, sj: renderSchuljahr, lehrplan: renderLehrplan})[ui.ein]();
 }
-function renderAllgemein() {
+/* ---------- Einstellungen (Zahnrad) ---------- */
+function einstAuf(bereich) {
+  menusZu(); if ($('cmdk').open) $('cmdk').close();
+  if (bereich) ui.es = bereich;
+  renderEinst();
+  const d = $('einst'); if (!d.open) d.showModal();
+  d.querySelector(`.einst-n [aria-current]`)?.focus();
+}
+function renderEinst() {
+  const pl = platform.einstellungenHtml(), bereiche = ES.filter(([k]) => k !== 'app' || pl);
+  if (!bereiche.some(([k]) => k === ui.es)) ui.es = 'darst';
+  $('einstNav').innerHTML = bereiche.map(([k, n]) => `<button type="button" data-act="es" data-v="${k}" ${ui.es === k ? 'aria-current="true"' : ''}>${esc(n)}</button>`).join('');
+  document.querySelectorAll('#einst .es').forEach(x => x.classList.toggle('on', x.dataset.es === ui.es));
+  darst_();
   const a = allg();
-  const pl = platform.einstellungenHtml(); $('platOpt').hidden = !pl; if (pl && !$('platOpt').contains(document.activeElement)) $('platOpt').innerHTML = pl;
+  if (pl && !$('platOpt').contains(document.activeElement)) $('platOpt').innerHTML = pl;
+  $('startOpt').innerHTML = STARTS.map(([v, n]) => `<label class="sw"><input type="radio" name="start" data-uiopt="start" value="${v}" ${(ui.start || '') === v ? 'checked' : ''}> ${esc(n)}</label>`).join('');
+  $('wocheOpt').innerHTML = `<label class="sw"><input type="checkbox" data-uiopt="wVoll" ${ui.wVoll ? 'checked' : ''}> Immer die ganze Woche zeigen</label><p class="hint" style="margin:0">Sonst zeigt die Woche auf schmalen Bildschirmen nur die Heute-Karte und den nächsten Unterrichtstag.</p>`;
+  $('bkErOpt').innerHTML = `<select data-uiopt="bkErinnern" aria-label="An die Sicherung erinnern">${opts(ERINNERN, Number(ui.bkErinnern) || 0)}</select><p class="hint" style="margin:6px 0 0">${ui.bkLetzt ? 'Letzte Sicherung von diesem Gerät: ' + esc(langD(ui.bkLetzt)) + '.' : 'Von diesem Gerät wurde noch keine Sicherung heruntergeladen.'}${platform.name === 'tauri' ? ' Die Desktop-App legt zusätzlich bei jedem Start selbst einen Sicherungsstand an.' : ''}</p>`;
   $('bkInfo').textContent = 'Aktuell: ' + COLL.map(c => `${S[c].length} ${BK_NAMEN[c] || c}`).join(', ') + '.';
   $('planOpt').innerHTML = `<label class="sw"><input type="checkbox" data-ag="doppel" ${a.doppel !== false ? 'checked' : ''}> Doppelstunden als eine Einheit planen</label>
-    <p class="hint" style="margin:0">Zwei direkt aufeinanderfolgende Stunden einer Klasse am selben Tag bekommen ein gemeinsames Stundenthema, werden zusammen verschoben und zählen als ein Termin. Bestehende Sequenzen danach neu erzeugen.</p>`;
+    <p class="hint" style="margin:0">Zwei direkt aufeinanderfolgende Stunden einer Klasse am selben Tag bekommen ein gemeinsames Stundenthema, werden zusammen verschoben und zählen als ein Termin. Bestehende Sequenzen danach neu erzeugen.</p>` +
+    (ki ? `<label class="sw" style="margin-top:8px"><input type="checkbox" data-ui="kiAuto" ${ui.kiAuto !== false ? 'checked' : ''}> Beim Erzeugen gleich Stundenthemen und Lernziele mit KI formulieren</label>` : '');
   $('funkOpt').innerHTML = FUNKTIONEN.map(([f, n, h]) => `<label class="sw" style="align-items:flex-start"><input type="checkbox" data-ag="f_${f}" ${an(f) ? 'checked' : ''}><span>${esc(n)}<br><span class="hint">${esc(h)}</span></span></label>`).join('');
-  const zahl = {}; for (const t of S.themen) { const x = t.fach + ' ' + t.jgst; zahl[x] = (zahl[x] || 0) + 1; }
-  $('thInfo').textContent = (S.themen.length ? `${S.themen.length} Themen vorhanden: ` + Object.entries(zahl).sort().map(([x, n]) => `${x} (${n})`).join(', ') + '.' : 'Noch keine Lehrplanthemen vorhanden.') + (S.material.length ? ` ${S.material.length} Aufgaben als Material.` : ' Noch kein Material übernommen.');
   const z = zeiten();
   if (!$('zeitForm').contains(document.activeElement)) $('zeitForm').innerHTML = z.beginn.map((b, i) => `<div><label class="lbl" for="zt-${i}">${i + 1}. Stunde</label><input type="text" inputmode="numeric" pattern="[0-9]{1,2}:[0-9]{2}" id="zt-${i}" data-zt="${i}" value="${esc(b)}"></div>`).join('') + `<div><label class="lbl" for="zt-dauer">Dauer (min)</label><input type="number" id="zt-dauer" data-zt="dauer" value="${z.dauer}"></div>`;
+}
+function renderLehrplan() {
+  const zahl = {}; for (const t of S.themen) { const x = t.fach + ' ' + t.jgst; zahl[x] = (zahl[x] || 0) + 1; }
+  $('thInfo').textContent = (S.themen.length ? `${S.themen.length} Themen vorhanden: ` + Object.entries(zahl).sort().map(([x, n]) => `${x} (${n})`).join(', ') + '.' : 'Noch keine Lehrplanthemen vorhanden.') + (S.material.length ? ` ${S.material.length} Aufgaben als Material.` : ' Noch kein Material übernommen.');
   for (const [art, box] of [['faecher', 'lstFaecher'], ['kurse', 'lstKurse']]) {
     const arr = listen()[art];
     $(box).innerHTML = '<table class="t"><tbody>' + arr.map((x, i) => `<tr><td><strong>${esc(x.n)}</strong><br><span class="hint">Kürzel: ${esc(x.k)}</span></td><td class="n"><button class="btn sm" data-act="lstEdit" data-v="${art}" data-i="${i}">Ändern</button></td></tr>`).join('') + '</tbody></table>';
@@ -1420,7 +1461,8 @@ function cmdEintraege() {
   const ICO = {v: '→', k: 'Kl', s: 'St', t: 'Th', m: 'Mat', a: '⚡', tm: 'Te'};
   const add = (g, ic, t, sub, run, such = '', rt = '') => E.push({g, ic: ICO[ic] || ic, t, sub, run, s: normS(t + ' ' + sub + ' ' + such), rt});
   for (const [h, t, sub] of [['woche', 'Woche', 'Stunden dieser Woche, Ist-Stand, To-dos'], ['planung', 'Planung', 'Sequenz der gewählten Klasse'], ['kalender', 'Kalender', 'Monate, Termine, Ferien']]) add('Gehe zu', 'v', t, sub, () => geh(h));
-  for (const [id, t] of EIN) add('Gehe zu', 'v', 'Einrichtung › ' + t, 'Einstellungen', () => { ui.ein = id; geh('einrichtung'); });
+  for (const [id, t] of EIN) add('Gehe zu', 'v', 'Einrichtung › ' + t, 'Klassen, Regeln, Schuljahr, Lehrplan', () => { ui.ein = id; geh('einrichtung'); });
+  for (const [id, t] of ES) if (id !== 'app' || platform.einstellungenHtml()) add('Gehe zu', 'v', 'Einstellungen › ' + t, 'Zahnrad oben rechts', () => einstAuf(id), id === 'daten' ? 'backup sicherung' : id === 'app' ? 'ki schlüssel update' : id === 'darst' ? 'farbe dunkel hell schrift' : '');
   for (const k of ks) add('Klassen', 'k', kLabel(k), `${fachName(k.fach)} · Jgst. ${k.jgst}${plan(k.id) ? ' · Sequenz vorhanden' : ' · noch keine Sequenz'}`, () => { ui.klasse = k.id; ui.fTh = ''; saveUi(); const v = view(); geh(v === 'einrichtung' ? 'planung' : v); }, k.name);
   /* nächste Stunden (ohne Suchbegriff) */
   const naechste = [];
@@ -1439,7 +1481,7 @@ function cmdEintraege() {
     ['Material und Lehrplan aus der Werkstatt übernehmen', 'Export-Datei einspielen', () => cmdTun('thOpen')]];
   if (kA && plan(kA.id)) A.push(['Themen und Prüfungen ändern', kLabel(kA), () => geh('planung', () => cmdTun('cfgOpen'))], ['KI: fehlende Lernziele ergänzen', kLabel(kA), () => geh('planung', () => cmdTun('kiTitel'))], ['Letzte Änderung rückgängig', kLabel(kA), () => geh('planung', () => cmdTun('undo'))],
     ...EXPORTE.map(([v, t, sub]) => ['Exportieren: ' + t, kLabel(kA) + ' · ' + sub, () => geh('planung', () => cmdTun('ex', v))]));
-  for (const [v, t] of [['light', 'Hell'], ['dark', 'Dunkel'], ['', 'Automatisch']]) A.push(['Darstellung: ' + t, 'Farbmodus', () => cmdTun('theme', v)]);
+  for (const [v, t] of THEMEN) A.push(['Darstellung: ' + t, 'Farbmodus', () => cmdTun('theme', v)]);
   for (const t of termineSj(ui.sj).filter(t => an('vertretung') && t.art === 'ich' && (t.bis || t.von) >= hd)) A.push(['Vertretung vorbereiten: ' + t.titel, kurzD(t.von), () => vertretungDlg(t.id)]);
   for (const [t, sub, run] of A) add('Aktionen', 'a', t, sub, run);
   return {E, naechste: naechste.sort((a, b) => a.d.localeCompare(b.d)).slice(0, 4)};
@@ -1689,7 +1731,7 @@ function themenVon(k, p, it) {
 }
 function matPickHtml(f, v) {
   const sel = new Set(v || []), th = new Set(f.th || []);
-  if (!S.material.length) return `<div class="full"><span class="lbl">${esc(f.l)}</span><p class="hint" style="margin:0">Noch kein Material vorhanden. In der Aufgabenwerkstatt „Alles exportieren“ und die Datei unter Einrichtung › Allgemein ablegen. <button type="button" class="btn sm" data-act="thOpen">Dorthin</button></p></div>`;
+  if (!S.material.length) return `<div class="full"><span class="lbl">${esc(f.l)}</span><p class="hint" style="margin:0">Noch kein Material vorhanden. In der Aufgabenwerkstatt „Alles exportieren“ und die Datei unter Einrichtung › Fächer und Lehrplan ablegen. <button type="button" class="btn sm" data-act="thOpen">Dorthin</button></p></div>`;
   const ms = [...S.material].sort((a, b) => (sel.has(b.id) - sel.has(a.id)) || ((b.themaIds || []).some(x => th.has(x)) - (a.themaIds || []).some(x => th.has(x))) || a.titel.localeCompare(b.titel, 'de'));
   const zuTh = ms.filter(m => (m.themaIds || []).some(x => th.has(x))).length;
   return `<fieldset class="full matpick" data-k="${f.k}" style="border:0;padding:0;margin:0"><legend class="lbl">${esc(f.l)} <span class="mpN"></span></legend>
@@ -1750,6 +1792,7 @@ async function bkExport() {
   const o = {format: 'sequenzplaner-backup', version: 1, schema: 1, erstellt: new Date().toISOString(), quelle: 'claude-artifact', anzahl: Object.fromEntries(COLL.map(c => [c, S[c].length])), sammlungen};
   const t = JSON.stringify(o, null, 2), d = heute();
   await speichern(`Sequenzplaner_Sicherung_${d}.json`, new Blob([t], {type: 'application/json'}), t);
+  ui.bkLetzt = d; saveUi(); if ($('einst').open) renderEinst();
 }
 function bkPruefen(text) {
   let o; try { o = JSON.parse(text); } catch { toast('Die Datei ist keine gültige Sicherung.'); return; }
@@ -1846,11 +1889,19 @@ document.addEventListener('click', async ev => {
   if (b.closest('.pop') && !(act === 'kiAlle' && !b.dataset.sure)) menusZu();
   if (act === 'kl') { ui.klasse = v; ui.fTh = ''; render(); }
   else if (act === 'fTh') { ui.fTh = ui.fTh === v ? '' : v; renderSequenz(); }
-  else if (act === 'ein') { ui.ein = v; if ($('dlg').open) closeDlg(); if (view() === 'einrichtung') render(); }
+  else if (act === 'ein') { ui.ein = v; if ($('dlg').open) closeDlg(); if ($('einst').open) $('einst').close(); if (view() === 'einrichtung') render(); }
   else if (act === 'cfgOpen') cfgOpen(pk());
-  else if (act === 'theme') { ui.theme = v; saveUi(); thema_(); }
+  else if (act === 'theme') { ui.theme = v; saveUi(); darst_(); }
+  else if (act === 'akzent') { ui.akzent = v; saveUi(); darst_(); }
+  else if (act === 'akzFach') { ui.akzFach = {...(ui.akzFach || {}), [b.dataset.f]: v}; if (!v) delete ui.akzFach[b.dataset.f]; saveUi(); darst_(); anwenden(ui, document.documentElement, b.dataset.f); /* Vorschau */ }
+  else if (act === 'zoom') { ui.zoom = groesse(v); saveUi(); darst_(); hoehe(); }
+  else if (act === 'einst') einstAuf(v);
+  else if (act === 'einstZu') $('einst').close();
+  else if (act === 'es') { ui.es = v; saveUi(); renderEinst(); }
+  else if (act === 'bkErSpaeter') { $('toast').hidden = true; }
+  else if (act === 'bkErJetzt') { $('toast').hidden = true; einstAuf('daten'); }
   else if (act === 'kalHj') { ui.kalHj = v; renderKalender(); saveUi(); }
-  else if (act === 'thOpen') { ui.ein = 'allg'; closeDlg(); location.hash = 'einrichtung'; render(); setTimeout(() => $('drop')?.scrollIntoView({block: 'center'}), 50); }
+  else if (act === 'thOpen') { ui.ein = 'lehrplan'; closeDlg(); if ($('einst').open) $('einst').close(); location.hash = 'einrichtung'; render(); setTimeout(() => $('drop')?.scrollIntoView({block: 'center'}), 50); }
   else if (act === 'auf') { const tr = b.closest('tr'), auf = !offen.has(v); auf ? offen.add(v) : offen.delete(v); tr.classList.toggle('open', auf); b.setAttribute('aria-expanded', auf); }
   else if (act === 'alleAuf') { const k = pk(), ids = zuordnen(k, plan(k.id)).rows.filter(x => x.it).map(x => x.it.id); if (ids.some(id => !offen.has(id))) ids.forEach(id => offen.add(id)); else offen.clear(); renderSequenz(); }
   else if (act === 'lnAdd') { const k = pk(), c = cfgFuer(k); c.ln.push({id: newId('l'), typ: v, hj: Number(b.dataset.hj), wunsch: ''}); c.lnAuto = false; cfgNeu(k); }
@@ -1938,6 +1989,9 @@ document.addEventListener('keydown', ev => { if (ev.target.id === 'todoNeu' && e
 document.addEventListener('change', async ev => {
   if (ev.target.dataset?.todo) { const id = 'todo-' + wocheStart(), d = S.einstellungen.find(x => x.id === id); if (d) await put('einstellungen', {...d, items: d.items.map(x => x.id === ev.target.dataset.todo ? {...x, done: ev.target.checked} : x)}); return; }
   if (ev.target.dataset?.todoAuto) { const d = S.einstellungen.find(x => x.id === 'todoAuto') || {id: 'todoAuto', done: {}}; await put('einstellungen', {...d, done: {...d.done, [ev.target.dataset.todoAuto]: ev.target.checked}}); return; }
+  if (ev.target.dataset?.uiopt) { const t = ev.target, k = t.dataset.uiopt; ui[k] = t.type === 'checkbox' ? t.checked : k === 'bkErinnern' ? Number(t.value) || 0 : t.value; saveUi();
+    if (k === 'ruhig') darst_(); else if (k === 'wVoll' && view() === 'woche') renderWoche(); else if (k === 'bkErinnern') renderEinst();
+    toast(k === 'start' ? 'Gilt beim nächsten Öffnen.' : 'Gespeichert.'); return; }
   if (ev.target.dataset?.ui === 'kiAuto') { ui.kiAuto = ev.target.checked; saveUi(); document.querySelectorAll('[data-ui=kiAuto]').forEach(x => x.checked = ev.target.checked); return; }
   if (ev.target.closest?.('#macForm')) { macInfo(); return; }
   const t = ev.target;
@@ -1955,7 +2009,9 @@ document.addEventListener('change', async ev => {
 });
 window.addEventListener('hashchange', () => { menusZu(); render(); });
 $('dlg').addEventListener('close', () => render());
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape') menusZu(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') menusZu(); if ((ev.metaKey || ev.ctrlKey) && ev.key === ',') { ev.preventDefault(); $('einst').open ? $('einst').close() : einstAuf(); } });
+$('einst').addEventListener('click', ev => { if (ev.target === $('einst')) $('einst').close(); }); /* Klick neben das Menü schließt es */
+$('einst').addEventListener('close', () => { saveUi(); render(); });
 
 /* ---------- Start ---------- */
 render();
@@ -1971,4 +2027,6 @@ render();
   } else { store = memStore(render); $('state').textContent = 'Ohne Datenbank: Änderungen bleiben nur bis zum Schließen'; $('state').className = 'state err'; }
   store.start();
   platform.start({toast});
+  if (sicherungFaellig(ui, heute())) setTimeout(() => { ui.bkErinnert = heute(); saveUi();
+    const t = $('toast'); t.innerHTML = `<span>${ui.bkLetzt ? 'Deine letzte Datensicherung ist vom ' + esc(kurzD(ui.bkLetzt)) + '.' : 'Du hast noch keine Datensicherung heruntergeladen.'}</span><button class="tbtn" data-act="bkErJetzt">Jetzt sichern</button><button class="tbtn" data-act="bkErSpaeter">Später</button>`; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 12000); }, 2500);
 })();

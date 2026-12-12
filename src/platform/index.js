@@ -5,7 +5,7 @@
        cb bekommt {docs: [{id, data()}], metadata: {fromCache}}; null = keine Speicherung (App nutzt memStore)
    - ai: KI mit json(prompt, {images, signal, modelTier}) → Objekt/Array und optional limits() → {images}; null = KI aus
    - files: Dateien mit save({filename, data: Blob}); null = Text-zum-Kopieren-Dialog
-   Optional: einstellungenHtml() und aktion(act, {toast, neu}) für einen eigenen Bereich in Einrichtung › Allgemein,
+   Optional: einstellungenHtml() und aktion(act, {toast, neu}) für den Bereich „App und KI“ im Einstellungen-Menü,
    start({toast}) nach dem Laden (z. B. Update-Prüfung).
    Umsetzungen: tauri (Desktop-App), claude (Artifact), browser (Web-App/PWA mit IndexedDB). */
 import * as tauri from './tauri.js';

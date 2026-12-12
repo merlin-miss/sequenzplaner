@@ -70,7 +70,7 @@ export async function init() {
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
-/* Zusatzbereich in Einrichtung › Allgemein */
+/* Zusatzbereich im Einstellungen-Menü (Zahnrad) › App und KI */
 export function einstellungenHtml() {
   const ort = db ? 'Deine Daten liegen nur in diesem Browser auf diesem Gerät.' : 'Dieser Browser erlaubt keine dauerhafte Speicherung. Änderungen gehen beim Schließen verloren.';
   const schutz = dauerhaft === true ? ' Der Browser hat zugesagt, sie nicht von sich aus zu löschen.' : dauerhaft === false ? ' Der Browser kann sie bei Platzmangel löschen. Als App auf dem Home-Bildschirm sind sie besser geschützt.' : '';

@@ -14,6 +14,8 @@ const b = await chromium.launch();
 const ctx = await b.newContext({...devices['Pixel 7'], acceptDownloads: true, serviceWorkers: 'allow'});
 const p = await ctx.newPage();
 const jsFehler = []; p.on('pageerror', e => jsFehler.push(e.message));
+const einst = async b => { if (!await p.locator('#einst').evaluate(d => d.open)) await p.click('[data-act=einst]'); await p.click(`#einstNav [data-v=${b}]`); await p.waitForTimeout(150); };
+const einstZu = () => p.click('[data-act=einstZu]');
 await ctx.route(u => !u.href.startsWith(BASE), r => r.abort()); /* nichts aus dem Netz außer der eigenen Seite */
 
 await p.goto(BASE + '#einrichtung');
@@ -26,16 +28,18 @@ pruefe(symbole, 'Symbole abrufbar');
 await p.waitForFunction(() => document.getElementById('state').textContent === 'Synchronisiert', null, {timeout: 5000}).catch(() => {});
 pruefe(await p.textContent('#state') === 'Synchronisiert', 'Speicher bereit (IndexedDB)');
 
-await p.click('button[data-act=ein][data-v=allg]');
-pruefe(/Web-App auf diesem Gerät/.test(await p.innerText('#platOpt')), 'Bereich „Web-App“ in Einrichtung › Allgemein');
+await einst('app');
+pruefe(/Web-App auf diesem Gerät/.test(await p.innerText('#platOpt')), 'Bereich „Web-App“ in Einstellungen › App und KI');
+await einst('daten');
 await p.setInputFiles('#bkFile', {name: 'b.json', mimeType: 'application/json', buffer: daten}); await p.waitForTimeout(300);
 await p.click('[data-act=bkRestore]'); await p.waitForTimeout(700);
 pruefe(await zahl(p, /(\d+) Klassen/) === 2, 'Sicherung eingespielt');
 
 /* neu laden: Daten müssen noch da sein */
 await p.reload(); await p.waitForTimeout(800);
-await p.click('button[data-act=ein][data-v=allg]');
+await einst('daten');
 pruefe(await zahl(p, /(\d+) Klassen/) === 2, 'Daten nach Neuladen noch da');
+await einstZu();
 
 /* Sequenz erzeugen und ohne Internet neu starten */
 await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(400);
@@ -54,12 +58,11 @@ const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 5000}).catc
 pruefe(!!dl && dl.suggestedFilename().endsWith('.csv'), 'Export als Download');
 
 /* Daten auf dem Gerät löschen: zweimal tippen, danach leer */
-await p.evaluate(() => location.hash = '#einrichtung'); await p.waitForTimeout(300);
-await p.click('button[data-act=ein][data-v=allg]');
+await einst('app');
 await p.click('[data-act="pl:allesLoeschen"]');
 pruefe(/Wirklich/.test(await p.textContent('[data-act="pl:allesLoeschen"]')), 'Löschen fragt nach');
 await Promise.all([p.waitForEvent('load'), p.click('[data-act="pl:allesLoeschen"]')]); await p.waitForTimeout(800);
-await p.click('button[data-act=ein][data-v=allg]');
+await einst('daten');
 pruefe(await zahl(p, /(\d+) Klassen/) === 0, 'Daten auf dem Gerät gelöscht');
 
 pruefe(!jsFehler.length, 'keine JavaScript-Fehler' + (jsFehler.length ? ': ' + jsFehler.join(' | ') : ''));
