@@ -57,6 +57,29 @@ await m.locator('summary').click();
 const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 5000}).catch(() => null), m.locator('button[data-act=ex][data-v=csv]').click()]);
 pruefe(!!dl && dl.suggestedFilename().endsWith('.csv'), 'Export als Download');
 
+/* KI-Anbieter wechseln (OpenAI), Verbindung testen gegen eine nachgebildete API, speichern */
+const cors = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS'};
+let oaiAnfrage = null;
+await p.route('https://api.openai.com/**', r => {
+  if (r.request().method() === 'OPTIONS') return r.fulfill({status: 204, headers: cors});
+  oaiAnfrage = {url: r.request().url(), auth: r.request().headers().authorization, body: r.request().postDataJSON()};
+  return r.fulfill({status: 200, headers: {...cors, 'content-type': 'application/json'}, body: JSON.stringify({choices: [{message: {content: '{"ok":true}'}, finish_reason: 'stop'}]})});
+});
+await einst('app');
+pruefe(/braucht die App einen KI-Dienst/.test(await p.innerText('#platOpt')), 'KI: ohne Schlüssel Hinweis auf Anbieter-Auswahl');
+await p.selectOption('#plAnbieter', 'openai'); await p.waitForTimeout(200);
+pruefe(await p.inputValue('#plModell') === 'gpt-6-sol', 'KI: OpenAI schlägt GPT-6 Sol vor');
+await p.fill('#plKey', 'sk-test-openai');
+await p.click('[data-act="pl:kiTest"]'); await p.waitForTimeout(600);
+pruefe(/Verbindung klappt/.test(await p.textContent('#plKiStatus')) && oaiAnfrage?.auth === 'Bearer sk-test-openai' && oaiAnfrage?.body?.response_format?.type === 'json_object', 'KI: Verbindung testen mit OpenAI');
+await p.selectOption('#plAnbieter', 'mistral'); await p.waitForTimeout(200);
+pruefe(/Mistral lässt Anfragen direkt aus dem Browser/.test(await p.innerText('#platOpt')), 'KI: Hinweis zu Mistral in der Web-App');
+await p.selectOption('#plAnbieter', 'openai'); await p.waitForTimeout(200);
+await Promise.all([p.waitForEvent('load'), p.click('[data-act="pl:keySet"]')]); await p.waitForTimeout(800);
+await einst('app');
+pruefe(/aktiv mit OpenAI/.test(await p.innerText('#platOpt')), 'KI: OpenAI ist nach dem Speichern aktiv');
+pruefe(await p.evaluate(() => localStorage.getItem('sequenzplaner-ki-schluessel-openai')) === 'sk-test-openai', 'KI: Schlüssel je Anbieter im Browser');
+
 /* Daten auf dem Gerät löschen: zweimal tippen, danach leer */
 await einst('app');
 await p.click('[data-act="pl:allesLoeschen"]');

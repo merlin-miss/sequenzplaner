@@ -823,7 +823,7 @@ Antworte nur mit JSON: {"stunden":[genau ${st.length} Einträge {"titel":"…","
       const cur = plan(k.id), byId = new Map(items.map(y => [y.id, y])); items = cur.items.map(x => byId.get(x.id)?.ki ? {...x, ...pick(byId.get(x.id))} : x);
       const hinw = {...(cur.kiHinweis || {})}; if (!Array.isArray(res) && typeof res?.hinweis === 'string' && res.hinweis.trim()) hinw[tid] = res.hinweis.trim().slice(0, 400); else delete hinw[tid];
       await put('plaene', {...cur, items, kiHinweis: hinw});
-    } catch (e) { if (e?.code === 'cancelled' || e?.name === 'AbortError') break; toast(e?.code === 'rate_limited' ? 'Nutzungslimit erreicht, bitte später erneut versuchen.' : e?.code === 'not_granted' ? 'Die KI wurde nicht freigegeben.' : 'KI-Anfrage fehlgeschlagen.'); if (e?.code === 'rate_limited' || e?.code === 'not_granted') break; }
+    } catch (e) { if (e?.code === 'cancelled' || e?.name === 'AbortError') break; toast(e?.code === 'rate_limited' ? 'Nutzungslimit erreicht, bitte später erneut versuchen.' : e?.code === 'not_granted' ? 'Die KI wurde nicht freigegeben' + (e?.message ? ': ' + e.message : '.') : 'KI-Anfrage fehlgeschlagen' + (e?.message ? ': ' + e.message : '.')); if (e?.code === 'rate_limited' || e?.code === 'not_granted') break; }
   }
   ctl = null; busy('');
   toast(ok + ' von ' + gruppen.length + ' Themen ausformuliert.');
@@ -1992,6 +1992,7 @@ document.addEventListener('change', async ev => {
   if (ev.target.dataset?.uiopt) { const t = ev.target, k = t.dataset.uiopt; ui[k] = t.type === 'checkbox' ? t.checked : k === 'bkErinnern' ? Number(t.value) || 0 : t.value; saveUi();
     if (k === 'ruhig') darst_(); else if (k === 'wVoll' && view() === 'woche') renderWoche(); else if (k === 'bkErinnern') renderEinst();
     toast(k === 'start' ? 'Gilt beim nächsten Öffnen.' : 'Gespeichert.'); return; }
+  if (ev.target.dataset?.plchg) { platform.aktion(ev.target.dataset.plchg, {toast, neu: () => { $('platOpt').innerHTML = platform.einstellungenHtml(); }}); return; }
   if (ev.target.dataset?.ui === 'kiAuto') { ui.kiAuto = ev.target.checked; saveUi(); document.querySelectorAll('[data-ui=kiAuto]').forEach(x => x.checked = ev.target.checked); return; }
   if (ev.target.closest?.('#macForm')) { macInfo(); return; }
   const t = ev.target;

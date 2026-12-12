@@ -1,7 +1,8 @@
 //! Sequenzplaner – Desktop-Hülle.
 //! Daten liegen als eine JSON-Datei je Sammlung im App-Datenordner (daten/),
 //! bei jedem Start wird ein Sicherungsstand angelegt (sicherungen/, die letzten 10 bleiben).
-//! Der Anthropic-API-Schlüssel liegt im Schlüsselbund des Betriebssystems.
+//! Die API-Schlüssel der KI-Anbieter liegen im Schlüsselbund des Betriebssystems (ein Eintrag je Anbieter).
+//! Anfragen an KI-Anbieter laufen über tauri-plugin-http (keine CORS-Sperren des Browsers).
 
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -12,7 +13,8 @@ use tauri::{AppHandle, Manager};
 const SAMMLUNGEN: [&str; 8] = ["klassen", "termine", "regeln", "schuljahre", "einstellungen", "themen", "plaene", "material"];
 const SICHERUNGEN_BEHALTEN: usize = 10;
 const SCHLUESSEL_DIENST: &str = "Sequenzplaner";
-const SCHLUESSEL_KONTO: &str = "anthropic-api-key";
+/// Erlaubte KI-Anbieter; Anthropic behält den bisherigen Eintrag "anthropic-api-key".
+const KI_ANBIETER: [&str; 5] = ["anthropic", "openai", "gemini", "mistral", "eigener"];
 
 fn fehler<E: std::fmt::Display>(e: E) -> String {
     e.to_string()
@@ -94,13 +96,19 @@ fn ordner_info(app: AppHandle) -> Result<String, String> {
     Ok(app_ordner(&app)?.to_string_lossy().into_owned())
 }
 
-fn schluessel_eintrag() -> Result<keyring::Entry, String> {
-    keyring::Entry::new(SCHLUESSEL_DIENST, SCHLUESSEL_KONTO).map_err(fehler)
+/// Name des Schlüsselbund-Eintrags für einen Anbieter (ohne Angabe: Anthropic, wie bisher).
+fn schluessel_konto(anbieter: Option<&str>) -> Result<String, String> {
+    let a = anbieter.unwrap_or("anthropic");
+    if KI_ANBIETER.contains(&a) { Ok(format!("{a}-api-key")) } else { Err(format!("Unbekannter KI-Anbieter: {a}")) }
+}
+
+fn schluessel_eintrag(anbieter: Option<&str>) -> Result<keyring::Entry, String> {
+    keyring::Entry::new(SCHLUESSEL_DIENST, &schluessel_konto(anbieter)?).map_err(fehler)
 }
 
 #[tauri::command]
-fn ki_schluessel_lesen() -> Result<Option<String>, String> {
-    match schluessel_eintrag()?.get_password() {
+fn ki_schluessel_lesen(anbieter: Option<String>) -> Result<Option<String>, String> {
+    match schluessel_eintrag(anbieter.as_deref())?.get_password() {
         Ok(s) => Ok(Some(s)),
         Err(keyring::Error::NoEntry) => Ok(None),
         Err(e) => Err(fehler(e)),
@@ -108,15 +116,15 @@ fn ki_schluessel_lesen() -> Result<Option<String>, String> {
 }
 
 #[tauri::command]
-fn ki_schluessel_setzen(schluessel: String) -> Result<(), String> {
+fn ki_schluessel_setzen(anbieter: Option<String>, schluessel: String) -> Result<(), String> {
     let s = schluessel.trim();
     if s.is_empty() { return Err("Leerer Schlüssel".into()); }
-    schluessel_eintrag()?.set_password(s).map_err(fehler)
+    schluessel_eintrag(anbieter.as_deref())?.set_password(s).map_err(fehler)
 }
 
 #[tauri::command]
-fn ki_schluessel_loeschen() -> Result<(), String> {
-    match schluessel_eintrag()?.delete_credential() {
+fn ki_schluessel_loeschen(anbieter: Option<String>) -> Result<(), String> {
+    match schluessel_eintrag(anbieter.as_deref())?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
         Err(e) => Err(fehler(e)),
     }
@@ -128,6 +136,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_http::init())
         .setup(|app| {
             if let Err(e) = sicherung_anlegen(app.handle()) { eprintln!("Sicherung beim Start fehlgeschlagen: {e}"); }
             Ok(())
@@ -138,4 +147,17 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("Sequenzplaner konnte nicht gestartet werden");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::schluessel_konto;
+
+    #[test]
+    fn schluessel_konten() {
+        assert_eq!(schluessel_konto(None).unwrap(), "anthropic-api-key");
+        assert_eq!(schluessel_konto(Some("anthropic")).unwrap(), "anthropic-api-key");
+        assert_eq!(schluessel_konto(Some("gemini")).unwrap(), "gemini-api-key");
+        assert!(schluessel_konto(Some("../x")).is_err());
+    }
 }

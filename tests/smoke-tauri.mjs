@@ -26,9 +26,10 @@ await ctx.addInitScript(() => {
       if (cmd === 'daten_speichern') { f[args.sammlung] = args.inhalt; ss('dateien', f); return null; }
       if (cmd === 'ordner_info') return '/Users/test/Library/Application Support/app.sequenzplaner.desktop';
       if (cmd === 'datei_schreiben') { const e = ls('exporte') || []; e.push([args.pfad, args.inhalt.length]); ss('exporte', e); return null; }
-      if (cmd === 'ki_schluessel_lesen') return ls('schluessel');
-      if (cmd === 'ki_schluessel_setzen') { ss('schluessel', args.schluessel); return null; }
-      if (cmd === 'ki_schluessel_loeschen') { ss('schluessel', null); return null; }
+      const sb = ls('schluessel') || {}, konto = (args?.anbieter || 'anthropic') + '-api-key';
+      if (cmd === 'ki_schluessel_lesen') return sb[konto] ?? null;
+      if (cmd === 'ki_schluessel_setzen') { sb[konto] = args.schluessel; ss('schluessel', sb); return null; }
+      if (cmd === 'ki_schluessel_loeschen') { delete sb[konto]; ss('schluessel', sb); return null; }
       if (cmd === 'plugin:app|version') return '0.1.0';
       if (cmd === 'plugin:updater|check') return ls('update') ? {rid: 1, currentVersion: '0.1.0', version: '0.2.0', date: null, body: 'Neue Funktionen', rawJson: {}} : null;
       if (cmd === 'plugin:dialog|save') return '/Users/test/Desktop/' + (args.options?.defaultPath || 'export');
@@ -45,7 +46,7 @@ await p.route(u => !u.href.startsWith(BASE), r => r.abort());
 await p.goto(BASE + '#einrichtung'); await p.waitForTimeout(800);
 await einst('app');
 pruefe(!(await p.locator('#platOpt').isHidden()) && /Application Support/.test(await p.textContent('#platOpt')), 'Bereich „Desktop-App“ mit Datenordner');
-pruefe(/braucht die App einen eigenen Anthropic-API-Schlüssel/.test(await p.textContent('#platOpt')), 'ohne Schlüssel: Hinweis auf eigenen API-Schlüssel');
+pruefe(/braucht die App einen KI-Dienst/.test(await p.textContent('#platOpt')) && await p.inputValue('#plAnbieter') === 'anthropic', 'ohne Schlüssel: Hinweis, Anthropic vorausgewählt');
 await p.setInputFiles('#bkFile', {name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(daten)}); await p.waitForTimeout(300);
 await p.click('[data-act=bkRestore]'); await p.waitForTimeout(700);
 let dateien = await p.evaluate(() => JSON.parse(sessionStorage.getItem('dateien')));
@@ -76,7 +77,24 @@ await einst('app');
 await p.fill('#plKey', 'sk-ant-test');
 await Promise.all([p.waitForEvent('load'), p.click('[data-act="pl:keySet"]')]); await p.waitForTimeout(900);
 await einst('app');
-pruefe(/Schlüssel ist im Schlüsselbund hinterlegt/.test(await p.textContent('#platOpt')), 'Schlüssel speichern schaltet KI ein');
+pruefe(/aktiv mit Anthropic/.test(await p.textContent('#platOpt')) && /claude-opus-5-5/.test(await p.textContent('#platOpt')), 'Schlüssel speichern schaltet KI ein (Anthropic, Opus 5.5)');
+await p.selectOption('#plAnbieter', 'gemini'); await p.waitForTimeout(200);
+pruefe(await p.getAttribute('#plKey', 'placeholder') === 'AIza…' && /Speichern und verwenden/.test(await p.textContent('[data-act="pl:keySet"]')), 'Anbieter wechseln zeigt Gemini-Felder');
+await p.fill('#plModell', 'gemini-4-hydrogen'); await p.fill('#plKey', 'AIza-test');
+await Promise.all([p.waitForEvent('load'), p.click('[data-act="pl:keySet"]')]); await p.waitForTimeout(900);
+await einst('app');
+let sb = await p.evaluate(() => JSON.parse(sessionStorage.getItem('schluessel')));
+pruefe(/aktiv mit Google Gemini/.test(await p.textContent('#platOpt')) && /gemini-4-hydrogen/.test(await p.textContent('#platOpt')), 'Gemini mit gewähltem Modell aktiv');
+pruefe(sb['anthropic-api-key'] === 'sk-ant-test' && sb['gemini-api-key'] === 'AIza-test', 'je Anbieter ein Eintrag im Schlüsselbund');
+await p.selectOption('#plAnbieter', 'eigener'); await p.waitForTimeout(200);
+pruefe(await p.inputValue('#plUrl') === 'http://localhost:11434/v1' && /Ollama/.test(await p.textContent('#platOpt')), 'eigener Server: Adresse für Ollama vorbelegt');
+await p.fill('#plModell', '');
+await p.click('[data-act="pl:keySet"]'); await p.waitForTimeout(300);
+pruefe(/Adresse und Modell/.test(await p.textContent('#toast')) && /gemini/.test(await p.evaluate(() => localStorage.getItem('sequenzplaner-ki'))), 'eigener Server ohne Modell wird nicht übernommen');
+await p.selectOption('#plAnbieter', 'anthropic'); await p.waitForTimeout(200);
+await Promise.all([p.waitForEvent('load'), p.click('[data-act="pl:keySet"]')]); await p.waitForTimeout(900);
+await einst('app');
+pruefe(/aktiv mit Anthropic/.test(await p.textContent('#platOpt')), 'zurück zu Anthropic ohne neuen Schlüssel');
 pruefe(/Version 0\.1\.0/.test(await p.textContent('#platOpt')), 'zeigt die installierte Version');
 await p.click('[data-act="pl:updCheck"]'); await p.waitForTimeout(400);
 pruefe(/neueste Version/.test(await p.textContent('#platOpt')), 'Update-Suche: aktuell');
