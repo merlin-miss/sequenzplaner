@@ -3,7 +3,7 @@
    Reine Funktionen, damit sie ohne Browser testbar sind. */
 
 export const THEMEN = [['light', 'Hell'], ['dark', 'Dunkel'], ['', 'Automatisch']];
-export const AKZENTE = [['', 'Standard'], ['violett', 'Violett'], ['petrol', 'Petrol'], ['gruen', 'Grün'], ['koralle', 'Koralle']];
+export const AKZENTE = [['', 'Standard'], ['violett', 'Violett'], ['petrol', 'Petrol'], ['gruen', 'Grün'], ['blau', 'Electric Blue']];
 export const GROESSEN = [[0.9, 'Klein'], [1, 'Normal'], [1.1, 'Groß'], [1.25, 'Sehr groß']];
 export const STARTS = [['', 'Automatisch (Woche, sobald es eine Sequenz gibt)'], ['woche', 'Woche'], ['planung', 'Planung'], ['kalender', 'Kalender'], ['letzte', 'Zuletzt geöffnete Ansicht']];
 export const ERINNERN = [[0, 'Nie'], [7, 'Jede Woche'], [14, 'Alle zwei Wochen'], [30, 'Jeden Monat']];

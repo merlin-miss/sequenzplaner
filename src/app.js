@@ -35,6 +35,8 @@ let store = null;
 const loaded = new Set();
 const ui = Object.assign({sj: '', klasse: '', tmQ: '', tmArt: '', ein: 'klassen'}, (() => { try { return JSON.parse(localStorage.getItem('sp-ui')) || {}; } catch { return {}; } })());
 if (ui.ein === 'allg') ui.ein = 'lehrplan'; /* früher Einrichtung › Allgemein */
+/* Grundpalette einmal merken, bevor eine Akzentfarbe sie überschreibt: Farbfeld „Standard“ zeigt sie dann immer richtig */
+document.documentElement.style.setProperty('--akz-std', getComputedStyle(document.documentElement).getPropertyValue('--grad').trim() || 'var(--grad)');
 anwenden(ui, document.documentElement);
 ui.woche = ''; /* Wochenansicht startet immer bei der aktuellen Woche */
 if (ui.seqK) { if (!ui.klasse) ui.klasse = ui.seqK; delete ui.seqK; }
@@ -98,7 +100,7 @@ function aktFach(v = view()) {
   const k = v === 'planung' ? pk() : v === 'woche' || v === 'kalender' ? klassenSj(ui.sj).find(x => x.id === ui.klasse) : null;
   return k?.fach || '';
 }
-const akzKnoepfe = (wert, f) => AKZENTE.map(([v, n]) => (v = !v && f ? 'standard' : v, `<button data-act="${f ? 'akzFach' : 'akzent'}"${f ? ` data-f="${esc(f)}"` : ''} data-v="${v}" data-akz="${!v || v === 'standard' ? 'blau' : v}" aria-pressed="${(wert || '') === v}" title="${esc(n)}" aria-label="Akzentfarbe ${esc(n)}"><i></i><span>${esc(n)}</span></button>`)).join('');
+const akzKnoepfe = (wert, f) => AKZENTE.map(([v, n]) => (v = !v && f ? 'standard' : v, `<button data-act="${f ? 'akzFach' : 'akzent'}"${f ? ` data-f="${esc(f)}"` : ''} data-v="${v}" data-akz="${!v || v === 'standard' ? 'std' : v}" aria-pressed="${(wert || '') === v}" title="${esc(n)}" aria-label="Akzentfarbe ${esc(n)}"><i></i><span>${esc(n)}</span></button>`)).join('');
 function darst_() {
   anwenden(ui, document.documentElement, $('einst').open ? '' : aktFach());
   $('thm').innerHTML = THEMES.map(([v, n, i]) => `<button data-act="theme" data-v="${v}" aria-pressed="${(ui.theme || '') === v}" title="${n}">${i}<span>${esc(THEMEN.find(t => t[0] === v)[1])}</span></button>`).join('');
