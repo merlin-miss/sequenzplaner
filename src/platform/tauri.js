@@ -36,6 +36,8 @@ const ki = kiBereich({
   fetch: (...a) => tauriFetch(...a),
   apple: appleKi ? eingabe => invoke('apple_ki', {eingabe}) : undefined,
 });
+/* Abrufe aus dem Internet (z. B. Ferien über OpenHolidays) ohne Browser-Sperren */
+export const abrufen = (...a) => tauriFetch(...a);
 /* Update-Zustand: null = noch nicht geprüft, false = aktuell, Objekt = verfügbares Update */
 let update = null, updStatus = '';
 

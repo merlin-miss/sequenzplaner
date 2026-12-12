@@ -75,8 +75,9 @@ Den Rauchtest braucht einmalig `npx playwright install chromium`.
 - `src/core/` – Rechenlogik ohne Oberfläche, mit Tests:
   - `datum.js` Datums- und Formathilfen · `feiertage.js` Feiertage Bayern · `schuljahr.js` Schuljahr und Tagesarten
   - `stunden.js` Unterrichtseinheiten mit Ausfällen · `sequenz.js` Sequenz erzeugen, zuordnen, verschieben
+  - `alltag.js` Stundenausfall und seine Folgen, Ist-gegen-Soll-Ampel, Parallelklassen angleichen, Ferien aus OpenHolidays
   - `zustand.js` gemeinsamer Datenzustand `S` (vom Speicher befüllt) und Grundeinstellungen
-- `src/data/ferien-by.js` – amtliche Ferien Bayern bis 2029/30
+- `src/data/ferien-by.js` – amtliche Ferien Bayern bis 2029/30 (spätere Schuljahre holt die App von openholidaysapi.org)
 - `src/styles/app.css` – Stil
 - `src/platform/` – Adapter zur Umgebung: `store` (Daten), `ai` (KI), `files` (Speichern); Umsetzungen für Desktop (`tauri.js`), Claude-Artifact (`claude.js`) und Web-App (`browser.js`, IndexedDB); gemeinsam: `kartenspeicher.js` und die KI-Anbieter (`ki-anbieter.js` mit Auswahl und Einstellungen, `ki-anthropic.js`, `ki-openai.js` für OpenAI/Mistral/eigene Server, `ki-gemini.js`, gemeinsamer Systemtext in `ki-gemeinsam.js`)
 - `src-tauri/` – Desktop-Hülle (Rust): Dateien lesen/schreiben, Sicherungen, Schlüsselbund; `src-tauri/apple-ki/` kleines Swift-Hilfsprogramm für Apples lokales Sprachmodell (baut `build.rs` auf macOS, wird als `externalBin` mitgeliefert)

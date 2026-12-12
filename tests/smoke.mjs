@@ -4,7 +4,10 @@ import {chromium} from 'playwright';
 import fs from 'node:fs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173/';
-const daten = fs.readFileSync(new URL('./fixtures/testdaten.json', import.meta.url));
+/* Testdaten plus eine Parallelklasse 9b (gleiche Stufe wie 9a, anderer Stundenplan) zum Koppeln */
+const roh = JSON.parse(fs.readFileSync(new URL('./fixtures/testdaten.json', import.meta.url)));
+roh.sammlungen.klassen.push({...roh.sammlungen.klassen.find(k => k.id === 'k9a'), id: 'k9b', name: '9b', slots: [{tag: 1, std: 2}, {tag: 3, std: 5}, {tag: 3, std: 6}]});
+const daten = Buffer.from(JSON.stringify(roh));
 const fehler = [];
 const pruefe = (ok, was) => { if (!ok) fehler.push(was); console.log((ok ? '✓ ' : '✗ ') + was); };
 
@@ -41,7 +44,7 @@ pruefe(await p.locator('#funkOpt [data-ag^=f_]').count() >= 9, 'Funktions-Schalt
 await einst('daten');
 await p.setInputFiles('#bkFile', {name: 'b.json', mimeType: 'application/json', buffer: daten}); await p.waitForTimeout(300);
 await p.click('[data-act=bkRestore]'); await p.waitForTimeout(700);
-pruefe(/2 Klassen, 2 Termine, 1 Regeln/.test(await p.textContent('#bkInfo')), 'Sicherung eingespielt');
+pruefe(/3 Klassen, 2 Termine, 1 Regeln/.test(await p.textContent('#bkInfo')), 'Sicherung eingespielt');
 await p.keyboard.press('Escape'); await p.waitForTimeout(150);
 pruefe(!(await p.locator('#einst').evaluate(d => d.open)), 'Escape schließt die Einstellungen');
 await p.keyboard.press('Control+,'); await p.waitForTimeout(150);
@@ -73,6 +76,40 @@ for (const v of ['pdf', 'xlsx', 'doc', 'csv', 'json']) {
 }
 const saved = await p.evaluate(() => window.__saved);
 for (const ext of ['pdf', 'xlsx', 'doc', 'csv', 'json']) pruefe(saved.some(([n, s]) => n.endsWith('.' + ext) && s > 1000), `Export ${ext}`);
+/* Alltagsfunktionen: Ausfall mit einem Klick, Vertretungsblatt, Ampel, Wochenübersicht, Raster-PDF, Parallelklassen */
+await p.click('#kChips [data-v=k9a]'); await p.waitForTimeout(300);
+pruefe(await p.locator('main .stand .sb[class*=amp-]').count() === 1, 'Planung zeigt die Ampel „Ist gegen Soll“');
+await p.locator('main tr:not(.done) [data-act=ist][data-a=weg]').first().evaluate(b => b.click()); await p.waitForTimeout(400);
+pruefe(!await p.locator('#dlg').evaluate(d => d.open) && /fällt aus/.test(await p.textContent('#toast')) && await p.locator('main tr.weg').count() === 1, 'Stundenausfall mit einem Klick, Meldung zum nächsten Leistungsnachweis');
+await p.click('#toast [data-act=undo]'); await p.waitForTimeout(400);
+pruefe(await p.locator('main tr.weg').count() === 0, 'Ausfall lässt sich rückgängig machen');
+await p.locator('main [data-act=vtStunde]').first().evaluate(b => b.click()); await p.waitForTimeout(300);
+pruefe(await p.locator('#dlg').evaluate(d => d.open) && /Vertretungsblatt/.test(await p.innerText('#dlg')), 'Vertretungsblatt-Dialog für eine Stunde');
+await p.locator('#dlg button:text("Speichern und PDF erstellen")').click(); await p.waitForTimeout(1500);
+pruefe((await p.evaluate(() => window.__saved)).some(([n, s]) => /^Vertretung_9a_.*\.pdf$/.test(n) && s > 1000), 'Vertretungsblatt als PDF');
+/* Parallelklasse 9b mit 9a koppeln, dann ändert eine Stunde in 9a auch 9b */
+await p.click('#kChips [data-v=k9b]'); await p.waitForTimeout(300);
+await p.locator('main [data-act=koppeln]').first().click(); await p.waitForTimeout(300);
+await p.locator('#dlg button:text("Koppeln")').click(); await p.waitForTimeout(600);
+pruefe(/gekoppelt mit 9a/.test(await p.innerText('main')) && /Stunden Unterricht/.test(await p.innerText('main')), '9b mit 9a gekoppelt');
+await p.click('#kChips [data-v=k9a]'); await p.waitForTimeout(300);
+await p.locator('main [data-act=itEdit]').nth(2).evaluate(b => b.click()); await p.waitForTimeout(300);
+await p.fill('#dlg [name=titel]', 'Synchron-Test Parallelklasse'); await p.locator('#dlg button:text("Speichern")').first().click(); await p.waitForTimeout(600);
+await p.click('#kChips [data-v=k9b]'); await p.waitForTimeout(300);
+pruefe((await p.innerText('main')).includes('Synchron-Test Parallelklasse'), 'Änderung in 9a erscheint in der gekoppelten 9b');
+await p.evaluate(() => location.hash = '#woche'); await p.waitForTimeout(400);
+await p.click('#kChips [data-v=""]'); await p.waitForTimeout(300);
+pruefe(await p.locator('.ampl .ampc').count() === 3, 'Woche: Ampel je Klasse');
+await p.click('[data-act=wRaster][data-v=kl]'); await p.waitForTimeout(300);
+pruefe(await p.locator('table.uebers tbody tr').count() === 3, 'Wochenübersicht aller Klassen');
+await p.click('[data-act=wRaster][data-v=""]'); await p.waitForTimeout(200);
+const wm = p.locator('#v-woche details.menu:has(summary:text("Exportieren"))').first();
+await wm.locator('summary').click(); await wm.locator('[data-act=wRasterPdf]').click(); await p.waitForTimeout(1500);
+pruefe((await p.evaluate(() => window.__saved)).some(([n, s]) => /^Wochenplan_KW/.test(n) && s > 1000), 'Stundenplan-Raster der Woche als PDF');
+await p.evaluate(() => location.hash = '#einrichtung'); await p.waitForTimeout(300);
+await p.click('#einTabs [data-v=sj]'); await p.waitForTimeout(200);
+pruefe(await p.locator('#ferOH').isVisible(), 'Schuljahr: Knopf „Mit OpenHolidays abgleichen“');
+await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(300);
 /* Tastenkürzel und Hilfe */
 await p.keyboard.press('k'); await p.waitForTimeout(250);
 pruefe(await p.evaluate(() => location.hash) === '#kalender', 'Taste K öffnet den Kalender');
@@ -83,7 +120,7 @@ pruefe(await p.evaluate(() => location.hash) === '#woche' && await p.textContent
 await p.keyboard.press('t'); await p.waitForTimeout(250);
 pruefe(await p.textContent('#wTitel') === kw0, 'Taste T: zurück zu heute');
 await p.keyboard.press('2'); await p.waitForTimeout(250);
-pruefe(await p.locator('#kChips [data-v=k10b][aria-pressed=true], #kChips [data-v=k10b].on').count() === 1, 'Taste 2 wählt die zweite Klasse');
+pruefe(await p.locator('#kChips [data-v=k9b][aria-pressed=true], #kChips [data-v=k9b].on').count() === 1, 'Taste 2 wählt die zweite Klasse');
 await p.keyboard.press('Shift+?'); await p.waitForTimeout(250);
 pruefe(await p.locator('#hilfe').evaluate(d => d.open) && /Erste Schritte/.test(await p.innerText('#hilfe')), 'Fragezeichen öffnet die Hilfe');
 await p.click('#hilfeNav [data-v=tasten]'); await p.waitForTimeout(150);

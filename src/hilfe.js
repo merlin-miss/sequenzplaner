@@ -13,7 +13,7 @@ export const HILFE = [
     <p class="hint">Fehlen Lehrplanthemen für ein Fach, übernimmst du sie unter <i>Einrichtung › Fächer und Lehrplan</i> aus der Aufgabenwerkstatt.</p>`],
   ['ansichten', 'Die vier Ansichten', `
     <dl>
-      <dt>Woche</dt><dd>Die Stunden dieser Woche mit Heute-Karte, Hausaufgaben, Material und To-dos. Stunden abhaken, als vorbereitet markieren, die Woche kopieren oder als PDF drucken. Auf dem Handy nach links oder rechts wischen, um die Woche zu wechseln.</dd>
+      <dt>Woche</dt><dd>Die Stunden dieser Woche mit Heute-Karte, Hausaufgaben, Material und To-dos. Stunden abhaken, als vorbereitet markieren, die Woche kopieren oder als PDF drucken. Auf dem Handy nach links oder rechts wischen, um die Woche zu wechseln. <i>Alle Klassen</i> zeigt die Woche als Tabelle: jede Klasse eine Zeile, mit ihrer Ampel.</dd>
       <dt>Planung</dt><dd>Die Sequenz der gewählten Klasse: jede Stunde mit Thema, Lernzielen und Inhalten. Hier verschiebst du, ergänzt und exportierst.</dd>
       <dt>Kalender</dt><dd>Das ganze Schuljahr auf einen Blick, mit Ferien, Feiertagen, Ausfällen und Leistungsnachweisen. Auf einen Schultag tippen trägt dort einen Termin ein.</dd>
       <dt>Einrichtung</dt><dd>Klassen, Regeln für Leistungsnachweise, Schuljahr und Ferien, Fächer und Lehrplan.</dd>
@@ -28,13 +28,28 @@ export const HILFE = [
       <li><b>Themen und Prüfungen ändern</b> öffnet die Auswahl aus dem Erzeugen-Ablauf erneut. Danach neu erzeugen. Achtung: Neu erzeugen ersetzt eigene Änderungen an den Stunden.</li>
       <li><b>Leistungsnachweise</b> liegen fest auf ihrem Termin. Übung vor Schulaufgaben und Puffer vor den Ferien plant der Planer selbst ein.</li>
     </ul>`],
+  ['alltag', 'Ausfall, Stand und Vertretung', `
+    <ul>
+      <li><b>Stundenausfall mit einem Klick:</b> in der Woche unter <i>Mehr › Fällt aus</i> (oder in der Planung bei der Stunde). Das geht auch im Voraus, etwa wenn du morgen krank bist. Der Stoff rückt eine Stunde nach, und eine Meldung sagt dir sofort, ob der Prüfungsstoff noch vor die nächste Schulaufgabe passt. Liegt davor ein Puffer, fängt <i>Puffer nutzen</i> den Ausfall auf. <i>Rückgängig</i> oder <i>Zurücknehmen</i> macht alles wieder rückgängig.</li>
+      <li><b>Ist gegen Soll:</b> Die Ampel je Klasse steht oben in der Woche und in der Planung. Grün heißt im Plan, Gelb heißt Rückstand, der sich mit den Puffern bis zum Halbjahr aufholen lässt (oder es wird vor dem nächsten Leistungsnachweis knapp), Rot heißt, dass bis zum Halbjahr bzw. Schuljahresende Stunden fehlen. Dazu siehst du, wie viele Stunden bis dahin noch bleiben.</li>
+      <li><b>Vertretungsblatt:</b> <i>Mehr › Vertretungsblatt</i> macht aus einer Stunde eine Seite für die Vertretung: Thema, Ziel, Arbeitsauftrag, Hinweise, Material und Aufgaben aus der Werkstatt, unten Platz für eine Rückmeldung. Bei eigener Abwesenheit (Termin „Fortbildung“) gibt es das für alle betroffenen Stunden auf einmal.</li>
+    </ul>
+    <p class="hint">Rückstand zählt Ausfälle und nachgeholte Reste, die du eingetragen hast, abzüglich genutzter Puffer. Ausfälle durch Termine im Kalender plant die Sequenz ohnehin neu ein.</p>`],
+  ['parallel', 'Parallelklassen', `
+    <p>Unterrichtest du zwei Klassen der gleichen Stufe im gleichen Fach, kannst du sie in der <i>Planung</i> mit <b>Mit Parallelklasse koppeln</b> verbinden. Dann gilt eine Planung für beide:</p>
+    <ul>
+      <li><b>Gemeinsam:</b> Stundenthemen, Lernziele, Inhalte, Material, Hausaufgaben, Stundenverlauf und Reihenfolge. Änderst du etwas in einer Klasse, ändert es sich in der anderen mit.</li>
+      <li><b>Je Klasse:</b> Stundenplan und Kalender, Ausfälle, Abhaken, Rückmeldungen und die Termine der Leistungsnachweise. Fällt in der 8a eine Stunde aus, rückt nur dort der Stoff nach.</li>
+    </ul>
+    <p>Über den Knopf <i>⇄ gekoppelt mit …</i> löst du die Kopplung wieder. Beide Planungen bleiben dabei erhalten. Neu erzeugen löst die Kopplung ebenfalls.</p>`],
   ['kalender', 'Termine und Ausfälle', `
     <p>Unter <i>Kalender › Termin eintragen</i> gibt es Vorlagen für Klassenfahrt, Wandertag, unterrichtsfreie Tage, Fortbildung und Sperrzeiten für Leistungsnachweise. Ein Termin kann alle Klassen betreffen oder nur einzelne, ganztägig sein oder nur bestimmte Stunden.</p>
     <p>Ausfallende Stunden fehlen sofort in der Planung: die Sequenz rückt nach, nur Leistungsnachweise bleiben auf ihrem Termin.</p>
-    <p><b>Mac-Kalender:</b> „In Kalender-App“ lädt die Stunden als .ics-Datei herunter (auch für Outlook und Google). Nach größeren Änderungen einfach erneut exportieren.</p>`],
+    <p><b>Mac-Kalender:</b> „In Kalender-App“ lädt die Stunden als .ics-Datei herunter (auch für Outlook und Google). Nach größeren Änderungen einfach erneut exportieren.</p>
+    <p><b>Ferien:</b> Bis 2029/30 sind die amtlichen Termine eingebaut. Spätere Schuljahre holt die App automatisch von <a href="https://www.openholidaysapi.org" target="_blank" rel="noopener">OpenHolidays</a>, sobald sie dort stehen (dafür braucht es Internet). Unter <i>Einrichtung › Schuljahr und Ferien › Mit OpenHolidays abgleichen</i> prüfst du jedes Schuljahr von Hand und übernimmst Abweichungen.</p>`],
   ['export', 'Exportieren', `
     <p>In der Planung unter <b>Exportieren</b>: PDF zum Drucken, Excel, Word, CSV, Mac-Kalender, Stoffverteilungsplan für die Fachbetreuung, Sicherungsdatei des Plans oder als Text in die Zwischenablage.</p>
-    <p>In der Woche: <b>Kopieren</b> (Text) und <b>Woche als PDF</b> mit Stunden, Hausaufgaben, Material und To-dos.</p>
+    <p>In der Woche: <b>Kopieren</b> (Text), <b>Woche als PDF</b> mit Stunden, Hausaufgaben, Material und To-dos, und das <b>Stundenplan-Raster als PDF</b> (A4 quer, alle Klassen) für die Mappe. Einzelne Stunden gibt es als <b>Vertretungsblatt</b> unter <i>Mehr</i>.</p>
     <p class="hint">In der Desktop-App fragt ein Speichern-Dialog nach dem Ort, auf dem Handy öffnet sich das Teilen-Menü.</p>`],
   ['sicherung', 'Datensicherung', `<div data-hilfe="sicherung"></div>`],
   ['ki', 'KI-Unterstützung', `
