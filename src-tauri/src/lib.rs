@@ -1,6 +1,7 @@
 //! Sequenzplaner – Desktop-Hülle.
 //! Daten liegen als eine JSON-Datei je Sammlung im App-Datenordner (daten/),
-//! bei jedem Start wird ein Sicherungsstand angelegt (sicherungen/, die letzten 10 bleiben).
+//! bei jedem Start wird ein Sicherungsstand angelegt (sicherungen/<Zeitstempel>-start/), sofern sich seit dem letzten etwas geändert hat.
+//! Weitere Stände legt die Oberfläche an (regelmäßig, von Hand, vor dem Zurückholen) und räumt auch auf.
 //! Die API-Schlüssel der KI-Anbieter liegen im Schlüsselbund des Betriebssystems (ein Eintrag je Anbieter).
 //! Anfragen an KI-Anbieter laufen über tauri-plugin-http (keine CORS-Sperren des Browsers).
 
@@ -11,7 +12,8 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 
 const SAMMLUNGEN: [&str; 8] = ["klassen", "termine", "regeln", "schuljahre", "einstellungen", "themen", "plaene", "material"];
-const SICHERUNGEN_BEHALTEN: usize = 10;
+/// Notbremse, falls die Oberfläche nie aufräumt; die eigentliche Regel (neueste N + je Tag einer) steckt in src/core/sicherung.js.
+const SICHERUNGEN_HOECHSTENS: usize = 200;
 const SCHLUESSEL_DIENST: &str = "Sequenzplaner";
 /// Erlaubte KI-Anbieter; Anthropic behält den bisherigen Eintrag "anthropic-api-key".
 const KI_ANBIETER: [&str; 5] = ["anthropic", "openai", "gemini", "mistral", "eigener"];
@@ -41,22 +43,93 @@ fn atomar_schreiben(ziel: &Path, inhalt: &[u8]) -> Result<(), String> {
     fs::rename(&tmp, ziel).map_err(fehler)
 }
 
-/// Beim Start: aktuellen Datenstand nach sicherungen/<Zeitstempel>/ kopieren, ältere Stände aufräumen.
-fn sicherung_anlegen(app: &AppHandle) -> Result<(), String> {
-    let daten = daten_ordner(app)?;
-    let dateien: Vec<_> = fs::read_dir(&daten).map_err(fehler)?.flatten()
-        .filter(|e| e.path().extension().is_some_and(|x| x == "json")).collect();
-    if dateien.is_empty() { return Ok(()); }
-    let basis = app_ordner(app)?.join("sicherungen");
-    let ziel = basis.join(chrono::Local::now().format("%Y-%m-%d_%H%M%S").to_string());
-    fs::create_dir_all(&ziel).map_err(fehler)?;
-    for e in dateien { fs::copy(e.path(), ziel.join(e.file_name())).map_err(fehler)?; }
-    let mut staende: Vec<PathBuf> = fs::read_dir(&basis).map_err(fehler)?.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
-    staende.sort();
-    while staende.len() > SICHERUNGEN_BEHALTEN {
-        let alt = staende.remove(0);
-        let _ = fs::remove_dir_all(alt);
+fn sicherungen_ordner(app: &AppHandle) -> Result<PathBuf, String> {
+    let d = app_ordner(app)?.join("sicherungen");
+    fs::create_dir_all(&d).map_err(fehler)?;
+    Ok(d)
+}
+
+/// Name eines Sicherungsstands prüfen: JJJJ-MM-TT_HHMMSS oder JJJJ-MM-TT_HHMMSS-art (nur Ziffern, Kleinbuchstaben, _ und -).
+fn pruefe_stand(name: &str) -> Result<(), String> {
+    let ok = name.len() >= 17 && name.len() <= 40
+        && name.chars().all(|c| c.is_ascii_digit() || c.is_ascii_lowercase() || c == '_' || c == '-')
+        && name.as_bytes()[4] == b'-' && name.as_bytes()[10] == b'_';
+    if ok { Ok(()) } else { Err(format!("Ungültiger Sicherungsstand: {name}")) }
+}
+
+fn json_dateien(ordner: &Path) -> Result<Vec<(String, Vec<u8>)>, String> {
+    let mut v: Vec<(String, Vec<u8>)> = fs::read_dir(ordner).map_err(fehler)?.flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "json"))
+        .map(|e| Ok((e.file_name().to_string_lossy().into_owned(), fs::read(e.path()).map_err(fehler)?)))
+        .collect::<Result<_, String>>()?;
+    v.sort();
+    Ok(v)
+}
+
+fn staende(basis: &Path) -> Result<Vec<String>, String> {
+    let mut v: Vec<String> = fs::read_dir(basis).map_err(fehler)?.flatten()
+        .filter(|e| e.path().is_dir())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| pruefe_stand(n).is_ok())
+        .collect();
+    v.sort();
+    Ok(v)
+}
+
+/// Aktuellen Datenstand als sicherungen/<Zeitstempel>-<art>/ ablegen.
+/// Ohne `immer` wird nichts angelegt, wenn der neueste Stand genau dieselben Dateien enthält. Gibt den Namen zurück (oder None).
+fn stand_anlegen(app: &AppHandle, art: &str, immer: bool) -> Result<Option<String>, String> {
+    let dateien = json_dateien(&daten_ordner(app)?)?;
+    if dateien.is_empty() { return Ok(None); }
+    let basis = sicherungen_ordner(app)?;
+    let mut alle = staende(&basis)?;
+    if !immer {
+        if let Some(letzter) = alle.last() {
+            if json_dateien(&basis.join(letzter)).ok().as_ref() == Some(&dateien) { return Ok(None); }
+        }
     }
+    let name = format!("{}-{art}", chrono::Local::now().format("%Y-%m-%d_%H%M%S"));
+    if basis.join(&name).exists() { return Ok(Some(name)); } /* gleiche Sekunde, gleiche Art */
+    let ziel = basis.join(&name);
+    fs::create_dir_all(&ziel).map_err(fehler)?;
+    for (datei, inhalt) in dateien { fs::write(ziel.join(datei), inhalt).map_err(fehler)?; }
+    alle.push(name.clone());
+    while alle.len() > SICHERUNGEN_HOECHSTENS { let _ = fs::remove_dir_all(basis.join(alle.remove(0))); }
+    Ok(Some(name))
+}
+
+/// Von der Oberfläche: Stand anlegen (art: auto, hand, vorher).
+#[tauri::command]
+fn sicherung_anlegen(app: AppHandle, art: String, immer: Option<bool>) -> Result<Option<String>, String> {
+    if !["auto", "hand", "vorher", "start"].contains(&art.as_str()) { return Err(format!("Unbekannte Art: {art}")); }
+    stand_anlegen(&app, &art, immer.unwrap_or(false))
+}
+
+/// Namen aller Sicherungsstände, älteste zuerst.
+#[tauri::command]
+fn sicherungen_liste(app: AppHandle) -> Result<Vec<String>, String> {
+    staende(&sicherungen_ordner(&app)?)
+}
+
+/// Inhalt eines Stands: {sammlung: [dokumente]}
+#[tauri::command]
+fn sicherung_lesen(app: AppHandle, name: String) -> Result<BTreeMap<String, Value>, String> {
+    pruefe_stand(&name)?;
+    let d = sicherungen_ordner(&app)?.join(&name);
+    let mut out = BTreeMap::new();
+    for s in SAMMLUNGEN {
+        let p = d.join(format!("{s}.json"));
+        let v = if p.exists() { serde_json::from_str(&fs::read_to_string(&p).map_err(fehler)?).map_err(|e| format!("{s}.json ist beschädigt: {e}"))? } else { Value::Array(vec![]) };
+        out.insert(s.to_string(), v);
+    }
+    Ok(out)
+}
+
+#[tauri::command]
+fn sicherung_loeschen(app: AppHandle, name: String) -> Result<(), String> {
+    pruefe_stand(&name)?;
+    let d = sicherungen_ordner(&app)?.join(&name);
+    if d.is_dir() { fs::remove_dir_all(d).map_err(fehler)?; }
     Ok(())
 }
 
@@ -138,11 +211,12 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_http::init())
         .setup(|app| {
-            if let Err(e) = sicherung_anlegen(app.handle()) { eprintln!("Sicherung beim Start fehlgeschlagen: {e}"); }
+            if let Err(e) = stand_anlegen(app.handle(), "start", false) { eprintln!("Sicherung beim Start fehlgeschlagen: {e}"); }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             daten_laden, daten_speichern, datei_schreiben, ordner_info,
+            sicherung_anlegen, sicherungen_liste, sicherung_lesen, sicherung_loeschen,
             ki_schluessel_lesen, ki_schluessel_setzen, ki_schluessel_loeschen
         ])
         .run(tauri::generate_context!())
@@ -151,7 +225,16 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::schluessel_konto;
+    use super::{pruefe_stand, schluessel_konto};
+
+    #[test]
+    fn stand_namen() {
+        assert!(pruefe_stand("2026-12-12_101500").is_ok());
+        assert!(pruefe_stand("2026-12-12_101500-auto").is_ok());
+        assert!(pruefe_stand("../daten").is_err());
+        assert!(pruefe_stand("2026-12-12_101500/../x").is_err());
+        assert!(pruefe_stand("2026-12-12_101500-Auto").is_err());
+    }
 
     #[test]
     fn schluessel_konten() {

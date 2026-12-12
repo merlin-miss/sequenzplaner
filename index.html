@@ -8,10 +8,11 @@
 <body>
 <header class="top" id="top"><div class="wrap">
   <div class="brand"><svg viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="lgb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fb923c"/><stop offset=".5" stop-color="#f43f5e"/><stop offset="1" stop-color="#be185d"/></linearGradient><radialGradient id="lgh" cx=".2" cy=".05" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="512" height="512" rx="116" fill="url(#lgb)"/><rect width="512" height="512" rx="116" fill="url(#lgh)"/><g fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round"><path d="M352 150H200a53 53 0 0 0 0 106H312a53 53 0 0 1 0 106H160" stroke-dasharray="0 0 142.3 2000"/><path d="M352 150H200a53 53 0 0 0 0 106H312a53 53 0 0 1 0 106H160" stroke-dasharray="0 247.2 97.4 2000"/><path d="M352 150H200a53 53 0 0 0 0 106H312a53 53 0 0 1 0 106H160" stroke-dasharray="0 449.4 52.4 2000"/><path d="M352 150H200a53 53 0 0 0 0 106H312a53 53 0 0 1 0 106H160" stroke-dasharray="0 606.7 142.3 2000"/></g><circle cx="352" cy="150" r="32" fill="#1e1b4b"/><circle cx="161.7" cy="166.3" r="11" fill="#fff"/><circle cx="282.2" cy="256" r="17" fill="#fef08a"/><circle cx="350.3" cy="345.7" r="11" fill="#fff"/><circle cx="160" cy="362" r="32" fill="#fef08a"/></svg><h1>Sequenzplaner</h1></div>
-  <div class="navrow"><nav class="nav"><a href="#woche">Woche</a><a href="#planung">Planung</a><a href="#kalender">Kalender</a><a href="#einrichtung">Einrichtung</a></nav>
+  <div class="navrow"><nav class="nav"><a href="#woche" title="Woche (W)" aria-keyshortcuts="W">Woche</a><a href="#planung" title="Planung (P)" aria-keyshortcuts="P">Planung</a><a href="#kalender" title="Kalender (K)" aria-keyshortcuts="K">Kalender</a><a href="#einrichtung" title="Einrichtung (E)" aria-keyshortcuts="E">Einrichtung</a></nav>
   <select id="selSj" class="sjsel" aria-label="Schuljahr"></select></div>
   <button type="button" class="kbtn" data-act="cmdk" aria-label="Suchen und springen" title="Suchen: Klassen, Stunden, Themen, Material, Aktionen (⌘K)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="kt">Suchen</span><kbd id="kbdK">⌘K</kbd></button>
   <div class="state" id="state" title="Verbinde mit Datenbank …">Verbinde …</div>
+  <button type="button" class="kbtn gear hilfeb" data-act="hilfe" aria-label="Hilfe" title="Hilfe und Tastenkürzel (?)" aria-keyshortcuts="Shift+?"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.6-2.8 2.6"/><path d="M12 17h.01"/></svg></button>
   <button type="button" class="kbtn gear" data-act="einst" aria-label="Einstellungen" title="Einstellungen (⌘,)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 </div>
 <div class="wrap ctx" id="ctxRow"><span class="lbl" style="margin:0">Klasse</span><div class="chips" id="kChips"></div></div>
@@ -120,7 +121,7 @@
 
 <dialog id="dlg"></dialog>
 <dialog id="einst" class="einst" aria-labelledby="einstT">
-  <div class="einst-k"><h3 id="einstT">Einstellungen</h3><button type="button" class="btn sm" data-act="einstZu" aria-label="Einstellungen schließen">Fertig</button></div>
+  <div class="einst-k"><h3 id="einstT">Einstellungen</h3><button type="button" class="btn sm" data-act="hilfe">Hilfe</button><button type="button" class="btn sm" data-act="einstZu" aria-label="Einstellungen schließen">Fertig</button></div>
   <div class="einst-b">
     <nav class="einst-n" id="einstNav" aria-label="Bereiche der Einstellungen"></nav>
     <div class="einst-i">
@@ -139,9 +140,15 @@
       <section class="es" data-es="daten"><h4 class="eh">Datensicherung</h4><p class="hint" style="margin-top:-4px" id="bkInfo"></p>
       <div class="row first" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="bkExport">Gesamtsicherung herunterladen</button><label class="btn"><input type="file" id="bkFile" accept=".json,application/json" hidden>Sicherung wiederherstellen …</label></div>
       <p class="hint" style="margin:10px 0 0">Die Sicherung enthält alle Klassen, Termine, Regeln, Schuljahre, Einstellungen, Lehrplanthemen, Sequenzen und Material in einer Datei. Mit ihr bringst du deine Daten auf ein anderes Gerät, etwa vom Mac aufs Handy. Wiederherstellen ergänzt und überschreibt Einträge mit gleicher Kennung, löscht aber nichts.</p>
+        <div id="sbOpt"></div>
         <h4 class="eh">An die Sicherung erinnern</h4><div id="bkErOpt"></div></section>
+      <section class="es" data-es="tasten"><h4 class="eh">Tastenkürzel</h4><div id="tastenOpt"></div></section>
     </div>
   </div>
+</dialog>
+<dialog id="hilfe" class="einst hilfe" aria-labelledby="hilfeT">
+  <div class="einst-k"><h3 id="hilfeT">Hilfe</h3><button type="button" class="btn sm" data-act="hilfeZu" aria-label="Hilfe schließen">Fertig</button></div>
+  <div class="einst-b"><nav class="einst-n" id="hilfeNav" aria-label="Themen der Hilfe"></nav><div class="einst-i" id="hilfeText"></div></div>
 </dialog>
 <dialog id="cmdk" class="cmdk" aria-label="Suchen und springen"></dialog>
 <div class="ktip" id="ktip" role="tooltip" aria-hidden="true"></div>

@@ -616,6 +616,17 @@ dialog.einst[open]{display:flex}
 .akzf .lbl{margin-bottom:6px}
 .radios{display:grid;gap:0}.radios .sw{min-height:38px}
 .einst select{max-width:260px}
+.hilfe .einst-i{font-size:15px;line-height:1.55}
+.hilfe .einst-i ol,.hilfe .einst-i ul{padding-left:20px;display:grid;gap:6px}
+.hilfe dt{font-weight:700;margin-top:10px}.hilfe dd{margin:2px 0 0}
+.einst kbd{font:600 12px Inter,system-ui,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;background:var(--card);color:var(--ink)}
+.tasten tr.aus{opacity:.45}
+.sbl{max-height:340px;overflow-y:auto;margin-top:6px;border-top:1px solid var(--line)}
+.sbz{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.sbz>div:first-child{flex:1 1 180px}
+.sbk{display:flex;gap:6px;flex-wrap:wrap}
+@media(pointer:coarse){.nurmaus{display:none}}
+@media(max-width:640px){.kbtn.hilfeb{display:none}}
 @media(max-width:700px){
   dialog.einst{height:calc(100dvh - 24px)}
   .einst-b{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}

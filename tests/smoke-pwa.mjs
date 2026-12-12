@@ -39,6 +39,8 @@ pruefe(await zahl(p, /(\d+) Klassen/) === 2, 'Sicherung eingespielt');
 await p.reload(); await p.waitForTimeout(800);
 await einst('daten');
 pruefe(await zahl(p, /(\d+) Klassen/) === 2, 'Daten nach Neuladen noch da');
+await p.waitForTimeout(2200); await einst('daten');
+pruefe(/beim Start/.test(await p.innerText('#sbOpt')), 'Sicherungsstand beim Öffnen angelegt');
 await einstZu();
 
 /* Sequenz erzeugen und ohne Internet neu starten */
@@ -56,6 +58,21 @@ const m = p.locator('main details.menu:has(summary:text("Exportieren"))').first(
 await m.locator('summary').click();
 const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 5000}).catch(() => null), m.locator('button[data-act=ex][data-v=csv]').click()]);
 pruefe(!!dl && dl.suggestedFilename().endsWith('.csv'), 'Export als Download');
+
+/* Sicherungsstand zurückholen: ältester Stand (vor der Sequenz), danach den „vorher“-Stand wieder zurück */
+await einst('daten');
+await p.locator('#sbOpt details').evaluate(d => { d.open = true; });
+await p.locator('#sbOpt [data-act=sbHol]').last().click(); await p.waitForTimeout(300);
+await p.click('[data-act=sbHolOk]'); await p.waitForTimeout(1200);
+await einst('daten');
+pruefe(await zahl(p, /(\d+) Sequenzen/) === 0, 'Stand zurückgeholt: Sequenz wieder weg');
+await p.locator('#sbOpt details').evaluate(d => { d.open = true; });
+pruefe(/vor dem Zurückholen/.test(await p.innerText('#sbOpt')), 'jetziger Stand vorher gesichert');
+await p.locator('#sbOpt .sbz:has-text("vor dem Zurückholen") [data-act=sbHol]').first().click(); await p.waitForTimeout(300);
+await p.click('[data-act=sbHolOk]'); await p.waitForTimeout(1200);
+await einst('daten');
+pruefe(await zahl(p, /(\d+) Sequenzen/) === 1, 'Zurückholen rückgängig gemacht: Sequenz wieder da');
+await einstZu();
 
 /* KI-Anbieter wechseln (OpenAI), Verbindung testen gegen eine nachgebildete API, speichern */
 const cors = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS'};

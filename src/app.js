@@ -7,6 +7,9 @@ import {COLL, ARTEN, S, listen, allg, thema, plan, LNT} from './core/zustand.js'
 import {sjLabel, sjListe, sjAktuell, sjInfo, tage} from './core/schuljahr.js';
 import {stunden, termineSj, betrifft, klassenSj, hatDoppel} from './core/stunden.js';
 import {THEMEN, AKZENTE, GROESSEN, STARTS, ERINNERN, startAnsicht, groesse, sicherungFaellig, anwenden} from './core/einstellungen.js';
+import {AUTO, BEHALTEN, TAGE as SB_TAGE, ARTEN as SB_ARTEN, autoMinuten, behalten, fingerabdruck, autoFaellig, ausStempel, aufraeumen} from './core/sicherung.js';
+import {TASTEN, tasteText, aktionFuer} from './core/tasten.js';
+import {HILFE} from './hilfe.js';
 import {zuordnen, themenFuer, stdVorschlag, hjsVon, lnStandard, regelFuer, erzeugen, pin, pruef, verschieben, diffVerschieben} from './core/sequenz.js';
 
 /* ================================================================
@@ -24,7 +27,7 @@ const VIEWS = ['woche', 'planung', 'kalender', 'einrichtung'];
 const ALIAS = {sequenz: ['planung'], termine: ['kalender'], klassen: ['einrichtung', 'klassen'], regeln: ['einrichtung', 'ln'], schuljahr: ['einrichtung', 'sj']};
 const EIN = [['klassen', 'Klassen'], ['ln', 'Leistungsnachweise'], ['sj', 'Schuljahr und Ferien'], ['lehrplan', 'Fächer und Lehrplan']];
 /* Bereiche im Einstellungen-Menü (Zahnrad oben rechts) */
-const ES = [['darst', 'Darstellung'], ['start', 'Start und Woche'], ['planung', 'Planung und Stundenzeiten'], ['funk', 'Funktionen'], ['app', 'App und KI'], ['daten', 'Datensicherung']];
+const ES = [['darst', 'Darstellung'], ['start', 'Start und Woche'], ['planung', 'Planung und Stundenzeiten'], ['funk', 'Funktionen'], ['tasten', 'Tastenkürzel'], ['app', 'App und KI'], ['daten', 'Datensicherung']];
 const STD = 10;
 
 const PRESETS = [['fahrt', 'Klassenfahrt', 5], ['tag', 'Wandertag', 1], ['frei', 'Unterrichtsfreier Tag', 1], ['ich', 'Fortbildung', 1], ['sperre', 'Keine Leistungsnachweise', 5], ['hinweis', 'Elternsprechtag', 1]];
@@ -136,7 +139,9 @@ function renderEinst() {
   if (pl && !$('platOpt').contains(document.activeElement)) $('platOpt').innerHTML = pl;
   $('startOpt').innerHTML = STARTS.map(([v, n]) => `<label class="sw"><input type="radio" name="start" data-uiopt="start" value="${v}" ${(ui.start || '') === v ? 'checked' : ''}> ${esc(n)}</label>`).join('');
   $('wocheOpt').innerHTML = `<label class="sw"><input type="checkbox" data-uiopt="wVoll" ${ui.wVoll ? 'checked' : ''}> Immer die ganze Woche zeigen</label><p class="hint" style="margin:0">Sonst zeigt die Woche auf schmalen Bildschirmen nur die Heute-Karte und den nächsten Unterrichtstag.</p>`;
-  $('bkErOpt').innerHTML = `<select data-uiopt="bkErinnern" aria-label="An die Sicherung erinnern">${opts(ERINNERN, Number(ui.bkErinnern) || 0)}</select><p class="hint" style="margin:6px 0 0">${ui.bkLetzt ? 'Letzte Sicherung von diesem Gerät: ' + esc(langD(ui.bkLetzt)) + '.' : 'Von diesem Gerät wurde noch keine Sicherung heruntergeladen.'}${platform.name === 'tauri' ? ' Die Desktop-App legt zusätzlich bei jedem Start selbst einen Sicherungsstand an.' : ''}</p>`;
+  $('bkErOpt').innerHTML = `<select data-uiopt="bkErinnern" aria-label="An die Sicherung erinnern">${opts(ERINNERN, Number(ui.bkErinnern) || 0)}</select><p class="hint" style="margin:6px 0 0">${ui.bkLetzt ? 'Letzte heruntergeladene Sicherung von diesem Gerät: ' + esc(langD(ui.bkLetzt)) + '.' : 'Von diesem Gerät wurde noch keine Sicherung heruntergeladen.'} Die Erinnerung gilt der Datei zum Herunterladen, die automatischen Sicherungsstände oben laufen davon unabhängig.</p>`;
+  sbRender();
+  $('tastenOpt').innerHTML = `<label class="sw" style="align-items:flex-start"><input type="checkbox" data-uiopt="tasten" ${ui.tasten !== false ? 'checked' : ''}><span>Kürzel ohne Zusatztaste verwenden<br><span class="hint">W, P, K, E, Zahlen, Pfeiltasten, T, N und /. Aus, falls du oft versehentlich springst. Kürzel mit ${MAC ? '⌘' : 'Strg'} und ? gelten immer.</span></span></label>${tastenTabelle()}`;
   $('bkInfo').textContent = 'Aktuell: ' + COLL.map(c => `${S[c].length} ${BK_NAMEN[c] || c}`).join(', ') + '.';
   $('planOpt').innerHTML = `<label class="sw"><input type="checkbox" data-ag="doppel" ${a.doppel !== false ? 'checked' : ''}> Doppelstunden als eine Einheit planen</label>
     <p class="hint" style="margin:0">Zwei direkt aufeinanderfolgende Stunden einer Klasse am selben Tag bekommen ein gemeinsames Stundenthema, werden zusammen verschoben und zählen als ein Termin. Bestehende Sequenzen danach neu erzeugen.</p>` +
@@ -1463,6 +1468,7 @@ function cmdEintraege() {
   for (const [h, t, sub] of [['woche', 'Woche', 'Stunden dieser Woche, Ist-Stand, To-dos'], ['planung', 'Planung', 'Sequenz der gewählten Klasse'], ['kalender', 'Kalender', 'Monate, Termine, Ferien']]) add('Gehe zu', 'v', t, sub, () => geh(h));
   for (const [id, t] of EIN) add('Gehe zu', 'v', 'Einrichtung › ' + t, 'Klassen, Regeln, Schuljahr, Lehrplan', () => { ui.ein = id; geh('einrichtung'); });
   for (const [id, t] of ES) if (id !== 'app' || platform.einstellungenHtml()) add('Gehe zu', 'v', 'Einstellungen › ' + t, 'Zahnrad oben rechts', () => einstAuf(id), id === 'daten' ? 'backup sicherung' : id === 'app' ? 'ki schlüssel update' : id === 'darst' ? 'farbe dunkel hell schrift' : '');
+  for (const [id, t] of HILFE) add('Hilfe', '?', 'Hilfe › ' + t, id === 'tasten' ? 'alle Kürzel auf einen Blick' : 'kurz erklärt', () => hilfeAuf(id), id === 'tasten' ? 'shortcuts tastatur kürzel' : id === 'sicherung' ? 'backup' : '');
   for (const k of ks) add('Klassen', 'k', kLabel(k), `${fachName(k.fach)} · Jgst. ${k.jgst}${plan(k.id) ? ' · Sequenz vorhanden' : ' · noch keine Sequenz'}`, () => { ui.klasse = k.id; ui.fTh = ''; saveUi(); const v = view(); geh(v === 'einrichtung' ? 'planung' : v); }, k.name);
   /* nächste Stunden (ohne Suchbegriff) */
   const naechste = [];
@@ -1482,6 +1488,7 @@ function cmdEintraege() {
   if (kA && plan(kA.id)) A.push(['Themen und Prüfungen ändern', kLabel(kA), () => geh('planung', () => cmdTun('cfgOpen'))], ['KI: fehlende Lernziele ergänzen', kLabel(kA), () => geh('planung', () => cmdTun('kiTitel'))], ['Letzte Änderung rückgängig', kLabel(kA), () => geh('planung', () => cmdTun('undo'))],
     ...EXPORTE.map(([v, t, sub]) => ['Exportieren: ' + t, kLabel(kA) + ' · ' + sub, () => geh('planung', () => cmdTun('ex', v))]));
   for (const [v, t] of THEMEN) A.push(['Darstellung: ' + t, 'Farbmodus', () => cmdTun('theme', v)]);
+  if (platform.sicherungen) A.push(['Jetzt einen Sicherungsstand anlegen', (MAC ? '⌘' : 'Strg') + '+S', () => sbJetzt()]);
   for (const t of termineSj(ui.sj).filter(t => an('vertretung') && t.art === 'ich' && (t.bis || t.von) >= hd)) A.push(['Vertretung vorbereiten: ' + t.titel, kurzD(t.von), () => vertretungDlg(t.id)]);
   for (const [t, sub, run] of A) add('Aktionen', 'a', t, sub, run);
   return {E, naechste: naechste.sort((a, b) => a.d.localeCompare(b.d)).slice(0, 4)};
@@ -1493,7 +1500,7 @@ function cmdFilter() {
   const LIM = {Stunden: 8, Material: 8, Termine: 5, Lehrplanthemen: 6};
   const grp = new Map();
   for (const e of E) { const sc = score(e); if (sc < 0) continue; (grp.get(e.g) || grp.set(e.g, []).get(e.g)).push({...e, sc}); }
-  const ORD = ['Gehe zu', 'Klassen', 'Aktionen', 'Lehrplanthemen', 'Stunden', 'Material', 'Termine'];
+  const ORD = ['Gehe zu', 'Klassen', 'Aktionen', 'Lehrplanthemen', 'Stunden', 'Material', 'Termine', 'Hilfe'];
   const gs = [...grp.entries()].map(([g, l]) => { l.sort((a, b) => b.sc - a.sc || (a.d && b.d ? Math.abs(P(a.d) - P(heute())) - Math.abs(P(b.d) - P(heute())) : 0)); return [g, l.slice(0, LIM[g] || 6), Math.max(...l.map(x => x.sc))]; });
   gs.sort((a, b) => b[2] - a[2] || ORD.indexOf(a[0]) - ORD.indexOf(b[0]));
   return gs.flatMap(([, l]) => l);
@@ -1517,8 +1524,6 @@ function cmdkAuf() {
 }
 function cmdGo(i) { const e = cmd.list[i]; if (!e) return; $('cmdk').close(); e.run(); }
 document.addEventListener('keydown', ev => {
-  if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && ev.key.toLowerCase() === 'k') { ev.preventDefault(); cmdkAuf(); return; }
-  if (ev.key === '/' && !$('cmdk').open && !$('dlg').open && !ev.target.matches('input,textarea,select,[contenteditable]')) { ev.preventDefault(); cmdkAuf(); return; }
   if (!$('cmdk').open || ev.target.id !== 'cmdQ') return;
   if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); const n = cmd.list.length; if (!n) return; cmd.i = (cmd.i + (ev.key === 'ArrowDown' ? 1 : -1) + n) % n;
     $('cmdL').querySelectorAll('.ci').forEach((b, j) => { b.classList.toggle('on', j === cmd.i); b.setAttribute('aria-selected', j === cmd.i); }); $('ci-' + cmd.i)?.scrollIntoView({block: 'nearest'}); $('cmdQ').setAttribute('aria-activedescendant', 'ci-' + cmd.i); }
@@ -1787,9 +1792,10 @@ function matDoc(a) {
 /* ---------- Gesamtsicherung (Umzug in die installierbare App) ---------- */
 const BK_NAMEN = {klassen: 'Klassen', termine: 'Termine', regeln: 'Regeln', schuljahre: 'Schuljahre', einstellungen: 'Einstellungen', themen: 'Themen', plaene: 'Sequenzen', material: 'Material'};
 let bkWartet = null;
+const sammlungenJetzt = () => { const o = {}; for (const c of COLL) o[c] = JSON.parse(JSON.stringify(S[c])); return o; };
+const bkObjekt = (sammlungen, erstellt = new Date()) => ({format: 'sequenzplaner-backup', version: 1, schema: 1, erstellt: erstellt.toISOString(), quelle: platform.name === 'claude' ? 'claude-artifact' : platform.name, anzahl: Object.fromEntries(COLL.map(c => [c, (sammlungen[c] || []).length])), sammlungen});
 async function bkExport() {
-  const sammlungen = {}; for (const c of COLL) sammlungen[c] = JSON.parse(JSON.stringify(S[c]));
-  const o = {format: 'sequenzplaner-backup', version: 1, schema: 1, erstellt: new Date().toISOString(), quelle: 'claude-artifact', anzahl: Object.fromEntries(COLL.map(c => [c, S[c].length])), sammlungen};
+  const o = bkObjekt(sammlungenJetzt());
   const t = JSON.stringify(o, null, 2), d = heute();
   await speichern(`Sequenzplaner_Sicherung_${d}.json`, new Blob([t], {type: 'application/json'}), t);
   ui.bkLetzt = d; saveUi(); if ($('einst').open) renderEinst();
@@ -1818,6 +1824,169 @@ async function bkRestore(b) {
   toast(fehler ? `${ok} Einträge eingespielt, ${fehler} fehlgeschlagen.` : `Sicherung eingespielt: ${ok} Einträge.`);
   render();
 }
+/* ---------- Automatische Sicherungsstände (Desktop: Ordner sicherungen/, Web-App: eigene IndexedDB) ---------- */
+const sb = {letzte: 0, fp: '', liste: null, laeuft: false, wartet: null};
+const sbBereit = () => platform.sicherungen && loaded.size === COLL.length;
+const sbZeit = st => st.zeit.toLocaleString('de-DE', {weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
+/* Stand anlegen. Ohne immer: nur, wenn sich seit dem letzten Stand etwas geändert hat. Gibt den Namen zurück, '' = unverändert, null = Fehler */
+async function sbAnlegen(art, {immer = false} = {}) {
+  const P_ = platform.sicherungen; if (!sbBereit() || sb.laeuft) return null;
+  const daten = sammlungenJetzt(), fp = fingerabdruck(daten, COLL);
+  if (!immer && fp === sb.fp) return '';
+  if (!COLL.some(c => daten[c].length)) return ''; /* noch keine Daten */
+  sb.laeuft = true;
+  try {
+    const name = await P_.anlegen(art, daten, {immer});
+    sb.fp = fp; sb.letzte = Date.now(); ui.bkFp = fp; ui.bkAutoZeit = sb.letzte; saveUi();
+    await sbAufraeumen();
+    return name || '';
+  } catch (e) { console.warn('Sicherung fehlgeschlagen', e); return null; }
+  finally { sb.laeuft = false; }
+}
+async function sbAufraeumen() {
+  const P_ = platform.sicherungen; if (!P_) return;
+  try {
+    const namen = await P_.liste(), weg = new Set(aufraeumen(namen, behalten(ui), heute(), SB_TAGE));
+    for (const n of weg) await P_.loeschen(n);
+    sb.liste = namen.filter(n => !weg.has(n));
+  } catch (e) { console.warn('Aufräumen der Sicherungen fehlgeschlagen', e); }
+  if ($('einst').open && ui.es === 'daten') sbRender();
+}
+/* regelmäßig, solange die App offen ist */
+async function sbAuto() {
+  if (!sbBereit() || document.hidden && platform.name !== 'browser') return;
+  const minuten = autoMinuten(ui); if (!minuten) return;
+  const fp = fingerabdruck(sammlungenJetzt(), COLL);
+  if (autoFaellig({minuten, jetzt: Date.now(), letzte: sb.letzte, fp, letzterFp: sb.fp})) await sbAnlegen('auto');
+}
+/* einmal nach dem Laden aller Daten */
+let sbGestartet = false;
+async function sbStart() {
+  if (sbGestartet || !sbBereit()) return; sbGestartet = true;
+  const P_ = platform.sicherungen;
+  if (P_.beimStartSchon) { sb.fp = fingerabdruck(sammlungenJetzt(), COLL); sb.letzte = Date.now(); } /* Desktop: hat beim Start schon gesichert */
+  else { sb.fp = ui.bkFp || ''; sb.letzte = Number(ui.bkAutoZeit) || 0; if (autoMinuten(ui)) await sbAnlegen('start'); }
+  await sbAufraeumen();
+  setInterval(sbAuto, 5 * 60000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sbAuto(); });
+}
+async function sbJetzt() {
+  if (!platform.sicherungen) { bkExport(); return; }
+  if (!sbBereit()) { toast('Die Daten werden noch geladen.'); return; }
+  const n = await sbAnlegen('hand');
+  toast(n === null ? 'Sicherung fehlgeschlagen.' : n === '' ? 'Der aktuelle Stand ist schon gesichert.' : 'Stand gesichert.');
+}
+function sbRender() {
+  const box = $('sbOpt'); if (!box) return;
+  const P_ = platform.sicherungen;
+  if (!P_) { box.innerHTML = ''; return; }
+  if (!sb.liste) { box.innerHTML = '<h4 class="eh">Automatische Sicherung</h4><p class="hint">Sicherungsstände werden geladen …</p>'; P_.liste().then(l => { sb.liste = l; sbRender(); }).catch(() => { sb.liste = []; sbRender(); }); return; }
+  const ort = P_.ort === 'desktop' ? 'Die Stände liegen im Datenordner der App unter „sicherungen“. Beim Start legt die App immer einen an, wenn sich etwas geändert hat.'
+    : 'Die Stände liegen in diesem Browser. Sie helfen bei Versehen, nicht wenn das Gerät verloren geht. Dafür oben die Gesamtsicherung herunterladen.';
+  const staende = sb.liste.map(ausStempel).filter(Boolean);
+  const zeilen = staende.map(st => `<div class="sbz"><div><strong>${esc(sbZeit(st))}</strong><br><span class="hint">${esc(SB_ARTEN[st.art])}</span></div><div class="sbk"><button class="btn sm" data-act="sbDl" data-v="${esc(st.id)}" title="Als Sicherungsdatei herunterladen">Herunterladen</button><button class="btn sm" data-act="sbHol" data-v="${esc(st.id)}">Zurückholen</button></div></div>`).join('');
+  box.innerHTML = `<h4 class="eh">Automatische Sicherung</h4>
+    <div class="gen" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr));margin-bottom:8px">
+      <div><label class="lbl" for="sbAuto">Sichern, solange die App offen ist</label><select id="sbAuto" data-uiopt="bkAuto">${opts(AUTO, autoMinuten(ui))}</select></div>
+      <div><label class="lbl" for="sbBeh">Aufbewahren</label><select id="sbBeh" data-uiopt="bkBehalten">${opts(BEHALTEN, behalten(ui))}</select></div>
+    </div>
+    <p class="hint" style="margin:0 0 8px">Gesichert wird nur, wenn sich etwas geändert hat${autoMinuten(ui) && !P_.beimStartSchon ? ', und beim Öffnen' : ''}. Zusätzlich bleibt für jeden der letzten ${SB_TAGE} Tage der letzte Stand des Tages. ${esc(ort)}</p>
+    <div class="row first" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="btn" data-act="sbJetzt">Jetzt einen Stand sichern</button><span class="hint nurmaus">${MAC ? '⌘' : 'Strg'}+S</span></div>
+    ${staende.length ? `<details${staende.length <= 5 ? ' open' : ''}><summary class="hint" style="cursor:pointer;font-weight:600">${staende.length} ${staende.length === 1 ? 'Stand' : 'Stände'}, neuester: ${esc(sbZeit(staende[0]))}</summary><div class="sbl">${zeilen}</div></details>` : '<p class="hint">Noch kein Stand gesichert.</p>'}`;
+}
+async function sbHol(name) {
+  const P_ = platform.sicherungen, st = ausStempel(name); if (!P_ || !st) return;
+  let roh; try { roh = await P_.lesen(name); } catch (e) { toast('Stand nicht lesbar: ' + (e?.message || e)); return; }
+  const daten = {}; for (const c of COLL) daten[c] = (Array.isArray(roh?.[c]) ? roh[c] : []).filter(x => x && x.id);
+  sb.wartet = {name, daten};
+  const zeilen = COLL.map(c => `<tr><td>${esc(BK_NAMEN[c])}</td><td class="n">${daten[c].length}</td><td class="n">${S[c].length}</td></tr>`).join('');
+  if ($('einst').open) $('einst').close();
+  const dl = $('dlg'); dl.className = '';
+  dl.innerHTML = `<form method="dialog"><h3>Stand vom ${esc(sbZeit(st))} zurückholen?</h3><p class="hint" style="margin:0">Der Stand ersetzt alle Daten: Was seitdem dazugekommen ist, verschwindet, Gelöschtes kommt zurück. Vorher wird der jetzige Stand gesichert, so kannst du es rückgängig machen.</p>
+    <table class="t"><thead><tr><th>Bereich</th><th class="n">im Stand</th><th class="n">jetzt</th></tr></thead><tbody>${zeilen}</tbody></table>
+    <div class="acts"><button class="btn pri" type="button" data-act="sbHolOk">Stand zurückholen</button><button class="btn" value="x">Abbrechen</button></div></form>`;
+  dl.showModal();
+}
+async function sbHolOk(b) {
+  const w = sb.wartet; if (!w) return; sb.wartet = null;
+  b.disabled = true; b.textContent = 'Jetziger Stand wird gesichert …';
+  if (await sbAnlegen('vorher', {immer: true}) === null) { b.disabled = false; b.textContent = 'Stand zurückholen'; toast('Der jetzige Stand ließ sich nicht sichern. Nichts geändert.'); sb.wartet = w; return; }
+  const jobs = [];
+  for (const c of COLL) {
+    const neu = new Map(w.daten[c].map(d => [String(d.id), d])), alt = new Map(S[c].map(d => [String(d.id), d]));
+    for (const id of alt.keys()) if (!neu.has(id)) jobs.push(() => del(c, id));
+    for (const [id, d] of neu) { const a = alt.get(id); if (!a || JSON.stringify({...a, id}) !== JSON.stringify({...d, id})) jobs.push(() => put(c, d)); }
+  }
+  let fehler = 0;
+  for (let i = 0; i < jobs.length; i += 20) { b.textContent = `Wird zurückgeholt … ${Math.min(i + 20, jobs.length)} von ${jobs.length}`; for (const r of await Promise.all(jobs.slice(i, i + 20).map(f => f()))) if (!r) fehler++; }
+  if ($('dlg').open) closeDlg();
+  toast(fehler ? `Zurückgeholt, aber ${fehler} Änderungen schlugen fehl.` : `Stand vom ${sbZeit(ausStempel(w.name))} zurückgeholt. Der vorherige Stand ist gesichert.`);
+  render();
+}
+async function sbDl(name) {
+  const P_ = platform.sicherungen, st = ausStempel(name); if (!P_ || !st) return;
+  try {
+    const roh = await P_.lesen(name), t = JSON.stringify(bkObjekt(roh, st.zeit), null, 2);
+    await speichern(`Sequenzplaner_Sicherung_${name.replace(/-[a-z]+$/, '')}.json`, new Blob([t], {type: 'application/json'}), t);
+  } catch (e) { if (e?.code !== 'cancelled') toast('Nicht möglich: ' + (e?.message || e)); }
+}
+
+/* ---------- Hilfe ---------- */
+function tastenTabelle() {
+  let g = '', h = '';
+  for (const x of TASTEN) {
+    if (x.g !== g) { if (g) h += '</tbody></table>'; g = x.g; h += `<h4 class="eh" style="font-size:14px">${esc(g)}</h4><table class="t tasten"><tbody>`; }
+    const k = x.k.map(t => `<kbd>${esc(tasteText(t, MAC))}</kbd>`).join(x.k[0] === 'mod' ? '+' : ' ');
+    h += `<tr${x.einfach && ui.tasten === false ? ' class="aus"' : ''}><td style="width:120px;white-space:nowrap">${k}</td><td>${esc(x.t)}</td></tr>`;
+  }
+  return h + '</tbody></table>';
+}
+function hilfeSicherung() {
+  const P_ = platform.sicherungen;
+  const auto = P_ ? `<p><b>Automatisch:</b> ${P_.ort === 'desktop' ? 'Die Desktop-App' : 'Die Web-App'} legt Sicherungsstände an, beim Öffnen und regelmäßig, solange sie offen ist (nur wenn sich etwas geändert hat). Unter <i>Einstellungen › Datensicherung</i> stellst du ein, wie oft und wie viele, und holst einen Stand mit einem Klick zurück. Vorher wird der jetzige Stand gesichert, nichts geht verloren.</p>
+    ${P_.ort === 'browser' ? '<p class="hint">Diese Stände liegen im Browser. Wenn das Gerät verloren geht oder der Browser die Daten löscht, sind sie mit weg. Deshalb ab und zu die Gesamtsicherung herunterladen.</p>' : ''}` : '';
+  return `${auto}<p><b>Gesamtsicherung:</b> <i>Einstellungen › Datensicherung › Gesamtsicherung herunterladen</i> speichert alles in einer Datei. Damit bringst du deine Daten auf ein anderes Gerät, etwa vom Mac aufs Handy: Datei übertragen (AirDrop, iCloud Drive) und dort „Sicherung wiederherstellen“ wählen. Wiederherstellen ergänzt und überschreibt Einträge mit gleicher Kennung, löscht aber nichts.</p>
+    <p>Auf Wunsch erinnert dich die App regelmäßig ans Herunterladen. ${MAC ? '⌘' : 'Strg'}+S legt jederzeit einen Stand an.</p>`;
+}
+function hilfeAuf(thema) {
+  menusZu(); if ($('cmdk').open) $('cmdk').close(); if ($('einst').open) $('einst').close();
+  if (thema) ui.hilfe = thema;
+  if (!HILFE.some(([k]) => k === ui.hilfe)) ui.hilfe = 'start';
+  $('hilfeNav').innerHTML = HILFE.map(([k, n]) => `<button type="button" data-act="hilfeT" data-v="${k}" ${ui.hilfe === k ? 'aria-current="true"' : ''}>${esc(n)}</button>`).join('');
+  const [, titel, html] = HILFE.find(([k]) => k === ui.hilfe);
+  $('hilfeText').innerHTML = `<h4 class="eh" style="font-size:18px">${esc(titel)}</h4>${html}`;
+  const ziel = $('hilfeText').querySelector('[data-hilfe]');
+  if (ziel) ziel.outerHTML = ziel.dataset.hilfe === 'tasten' ? `<p class="hint" style="margin-top:-4px">${MAC ? '⌘ ist die Befehlstaste.' : 'Strg ist die Steuerungstaste.'} Kürzel ohne Zusatztaste lassen sich unter Einstellungen › Tastenkürzel abschalten.</p>${tastenTabelle()}` : hilfeSicherung();
+  $('hilfeText').scrollTop = 0;
+  const d = $('hilfe'); if (!d.open) { d.showModal(); d.querySelector('.einst-n [aria-current]')?.focus(); }
+}
+
+/* ---------- Tastenkürzel ---------- */
+document.addEventListener('keydown', ev => {
+  if (ev.isComposing || ev.repeat && !['ArrowLeft', 'ArrowRight'].includes(ev.key)) return;
+  const tippen = !!ev.target.closest?.('input,textarea,select,[contenteditable]'), offen = $('dlg').open || $('einst').open || $('hilfe').open || $('cmdk').open;
+  const a = aktionFuer(ev, {tippen, einfach: ui.tasten !== false});
+  if (!a) return;
+  if (a === 'suche') { ev.preventDefault(); if ($('hilfe').open) $('hilfe').close(); cmdkAuf(); return; }
+  if (a === 'einst') { ev.preventDefault(); if ($('hilfe').open) $('hilfe').close(); $('einst').open ? $('einst').close() : einstAuf(); return; }
+  if (a === 'sichern') { ev.preventDefault(); sbJetzt(); return; }
+  if (a === 'hilfe') { if ($('cmdk').open || $('dlg').open) return; ev.preventDefault(); $('hilfe').open ? $('hilfe').close() : hilfeAuf(); return; }
+  if (offen || drag) return;
+  const v = view();
+  if (['woche', 'planung', 'kalender', 'einrichtung'].includes(a)) { ev.preventDefault(); geh(a); return; }
+  if (a.startsWith('klasse:')) {
+    const n = Number(a.slice(7)), k = klassenSj(ui.sj)[n - 1];
+    if (v === 'einrichtung' || (n === 0 ? v === 'planung' : !k)) return;
+    ev.preventDefault(); ui.klasse = n === 0 ? '' : k.id; ui.fTh = ''; saveUi(); render(); return;
+  }
+  if ((a === 'vor' || a === 'zurueck') && v === 'woche') { ev.preventDefault(); ui.woche = add(wocheStart(), a === 'vor' ? 7 : -7); render(); return; }
+  if (a === 'heute') {
+    ev.preventDefault();
+    if (v === 'planung') { const z = [...document.querySelectorAll('.seq tr[data-k]')].find(tr => tr.dataset.k.slice(0, 10) >= heute()); if (z) { z.scrollIntoView({block: 'center', behavior: 'smooth'}); z.classList.add('moved'); } return; }
+    ui.woche = ''; geh('woche'); return;
+  }
+  if (a === 'termin') { ev.preventDefault(); geh('kalender', () => cmdTun('tmNeu')); }
+});
 async function themenImport(text) {
   let o; try { o = JSON.parse(text); } catch { toast('Das ist kein gültiger Export der Aufgabenwerkstatt.'); return; }
   const arr = Array.isArray(o) ? o : (findArr(o, 'themen') || []), auf = Array.isArray(o) ? [] : (findArr(o, 'aufgaben') || []);
@@ -1962,6 +2131,13 @@ document.addEventListener('click', async ev => {
   else if (act === 'thImport') themenImport($('thJson').value);
   else if (act.startsWith('pl:')) platform.aktion(act, {toast, neu: () => { $('platOpt').innerHTML = platform.einstellungenHtml(); }});
   else if (act === 'bkExport') bkExport();
+  else if (act === 'sbJetzt') sbJetzt();
+  else if (act === 'sbHol') sbHol(v);
+  else if (act === 'sbHolOk') sbHolOk(b);
+  else if (act === 'sbDl') sbDl(v);
+  else if (act === 'hilfe') $('hilfe').open ? $('hilfe').close() : hilfeAuf(v);
+  else if (act === 'hilfeT') hilfeAuf(v);
+  else if (act === 'hilfeZu') $('hilfe').close();
   else if (act === 'bkRestore') bkRestore(b);
   else if (act === 'tag') editTermin(null, {von: v, art: 'tag'});
   else if (act === 'klNeu') editKlasse(null);
@@ -1989,8 +2165,8 @@ document.addEventListener('keydown', ev => { if (ev.target.id === 'todoNeu' && e
 document.addEventListener('change', async ev => {
   if (ev.target.dataset?.todo) { const id = 'todo-' + wocheStart(), d = S.einstellungen.find(x => x.id === id); if (d) await put('einstellungen', {...d, items: d.items.map(x => x.id === ev.target.dataset.todo ? {...x, done: ev.target.checked} : x)}); return; }
   if (ev.target.dataset?.todoAuto) { const d = S.einstellungen.find(x => x.id === 'todoAuto') || {id: 'todoAuto', done: {}}; await put('einstellungen', {...d, done: {...d.done, [ev.target.dataset.todoAuto]: ev.target.checked}}); return; }
-  if (ev.target.dataset?.uiopt) { const t = ev.target, k = t.dataset.uiopt; ui[k] = t.type === 'checkbox' ? t.checked : k === 'bkErinnern' ? Number(t.value) || 0 : t.value; saveUi();
-    if (k === 'ruhig') darst_(); else if (k === 'wVoll' && view() === 'woche') renderWoche(); else if (k === 'bkErinnern') renderEinst();
+  if (ev.target.dataset?.uiopt) { const t = ev.target, k = t.dataset.uiopt; ui[k] = t.type === 'checkbox' ? t.checked : ['bkErinnern', 'bkAuto', 'bkBehalten'].includes(k) ? Number(t.value) || 0 : t.value; saveUi();
+    if (k === 'ruhig') darst_(); else if (k === 'wVoll' && view() === 'woche') renderWoche(); else if (k === 'bkErinnern' || k === 'bkAuto') renderEinst(); else if (k === 'bkBehalten') sbAufraeumen();
     toast(k === 'start' ? 'Gilt beim nächsten Öffnen.' : 'Gespeichert.'); return; }
   if (ev.target.dataset?.plchg) { platform.aktion(ev.target.dataset.plchg, {toast, neu: () => { $('platOpt').innerHTML = platform.einstellungenHtml(); }}); return; }
   if (ev.target.dataset?.ui === 'kiAuto') { ui.kiAuto = ev.target.checked; saveUi(); document.querySelectorAll('[data-ui=kiAuto]').forEach(x => x.checked = ev.target.checked); return; }
@@ -2010,8 +2186,9 @@ document.addEventListener('change', async ev => {
 });
 window.addEventListener('hashchange', () => { menusZu(); render(); });
 $('dlg').addEventListener('close', () => render());
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape') menusZu(); if ((ev.metaKey || ev.ctrlKey) && ev.key === ',') { ev.preventDefault(); $('einst').open ? $('einst').close() : einstAuf(); } });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') menusZu(); });
 $('einst').addEventListener('click', ev => { if (ev.target === $('einst')) $('einst').close(); }); /* Klick neben das Menü schließt es */
+$('hilfe').addEventListener('click', ev => { if (ev.target === $('hilfe')) $('hilfe').close(); });
 $('einst').addEventListener('close', () => { saveUi(); render(); });
 
 /* ---------- Start ---------- */
@@ -2021,7 +2198,7 @@ render();
   const {store: db, ai: sm, files: dl} = await platform.init();
   ki = sm || null; downloads = dl || null;
   let timer;
-  const onChange = () => { if (loaded.size === COLL.length) { clearTimeout(timer); $('state').textContent = 'Synchronisiert'; $('state').title = 'Mit der Datenbank synchronisiert'; $('state').className = 'state ok'; } if (!$('dlg').open && !drag) render(); };
+  const onChange = () => { if (loaded.size === COLL.length) { clearTimeout(timer); if (!sbGestartet) setTimeout(sbStart, 1500); $('state').textContent = 'Synchronisiert'; $('state').title = 'Mit der Datenbank synchronisiert'; $('state').className = 'state ok'; } if (!$('dlg').open && !drag) render(); };
   if (db) {
     store = dbStore(db, onChange, e => { clearTimeout(timer); $('state').textContent = 'Datenbank nicht erreichbar (' + (e?.code || 'Fehler') + ')'; $('state').className = 'state err'; });
     timer = setTimeout(() => { $('state').textContent = 'Datenbank antwortet noch nicht'; }, 10000);

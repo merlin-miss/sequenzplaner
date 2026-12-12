@@ -35,6 +35,16 @@ const ki = kiBereich({
 /* Update-Zustand: null = noch nicht geprüft, false = aktuell, Objekt = verfügbares Update */
 let update = null, updStatus = '';
 
+/* Sicherungsstände im Datenordner unter sicherungen/ (Rust legt beim Start selbst einen an) */
+export const sicherungen = {
+  ort: 'desktop',
+  beimStartSchon: true,
+  liste: async () => (await invoke('sicherungen_liste')).slice().reverse(),
+  anlegen: (art, _daten, {immer = false} = {}) => invoke('sicherung_anlegen', {art, immer}),
+  lesen: name => invoke('sicherung_lesen', {name}),
+  loeschen: name => invoke('sicherung_loeschen', {name}),
+};
+
 export async function init() {
   const [start, ai] = await Promise.all([invoke('daten_laden'), ki.init().catch(() => null)]);
   ordner = await invoke('ordner_info').catch(() => '');
@@ -58,7 +68,7 @@ export function einstellungenHtml() {
     : `<button class="btn" data-act="pl:updCheck">Nach Updates suchen</button>`;
   return `<h3>Desktop-App${version ? ' · Version ' + esc(version) : ''}</h3>
     <div class="row first" style="gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px">${upd}<span class="hint" id="plUpd">${esc(updStatus)}</span></div>
-    <p class="hint" style="margin-top:-4px">Deine Daten liegen auf diesem Rechner in <code>${esc(ordner)}</code>. Bei jedem Start wird ein Sicherungsstand angelegt (die letzten 10 bleiben).</p>
+    <p class="hint" style="margin-top:-4px">Deine Daten liegen auf diesem Rechner in <code>${esc(ordner)}</code>. Sicherungsstände liegen dort im Ordner <code>sicherungen</code>, einstellbar unter Datensicherung.</p>
     ${ki.html()}`;
 }
 

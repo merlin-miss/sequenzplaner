@@ -3,12 +3,15 @@
    KI mit eigenem Schlüssel (Anthropic, OpenAI, Gemini, Mistral oder eigener Server), der nur in diesem Browser gespeichert wird. */
 import {kiBereich} from './ki-anbieter.js';
 import {kartenSpeicher} from './kartenspeicher.js';
+import {stempel} from '../core/sicherung.js';
 
 const DB_NAME = 'sequenzplaner', DB_STORE = 'sammlungen', KEY_NAME = 'sequenzplaner-ki-schluessel';
 
-function oeffnen() {
+/* Sicherungsstände in einer eigenen Datenbank, damit die Daten-Datenbank ihre Version behält */
+const SB_NAME = 'sequenzplaner-sicherungen';
+function oeffnen(name = DB_NAME) {
   return new Promise((res, rej) => {
-    const r = indexedDB.open(DB_NAME, 1);
+    const r = indexedDB.open(name, 1);
     r.onupgradeneeded = () => r.result.createObjectStore(DB_STORE);
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
@@ -78,6 +81,22 @@ export async function init() {
   }
 }
 
+/* Sicherungsstände: Schlüssel = Name (siehe core/sicherung.js), Wert = {sammlungen} */
+let sbDb = null;
+const sbOffen = async () => (sbDb ||= await oeffnen(SB_NAME));
+export const sicherungen = {
+  ort: 'browser',
+  verfuegbar: () => !!db,
+  liste: async () => (await vorgang(await sbOffen(), 'readonly', s => s.getAllKeys())).map(String).sort().reverse(),
+  async anlegen(art, daten) {
+    const name = stempel(new Date(), art);
+    await vorgang(await sbOffen(), 'readwrite', s => s.put({sammlungen: daten}, name));
+    return name;
+  },
+  async lesen(name) { const v = await vorgang(await sbOffen(), 'readonly', s => s.get(name)); if (!v) throw new Error('Stand nicht gefunden'); return v.sammlungen; },
+  loeschen: async name => vorgang(await sbOffen(), 'readwrite', s => s.delete(name)),
+};
+
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
 /* Zusatzbereich im Einstellungen-Menü (Zahnrad) › App und KI */
@@ -87,7 +106,7 @@ export function einstellungenHtml() {
   const install = installiert ? '' : '<p class="hint" style="margin-top:-4px"><b>Als App installieren:</b> auf dem iPhone in Safari über Teilen › „Zum Home-Bildschirm“, in Chrome über das Menü › „App installieren“. Danach startet der Sequenzplaner wie eine App und funktioniert auch ohne Internet.</p>';
   return `<h3>Web-App auf diesem Gerät</h3>
     <p class="hint" style="margin-top:-4px">${esc(ort + schutz)}</p>${install}
-    <p class="hint">Stand vom Rechner übernehmen: dort unter Datensicherung „Herunterladen“, die Datei aufs Handy schicken (z. B. AirDrop oder iCloud Drive) und hier unten wiederherstellen. Wiederherstellen ergänzt nur. Für einen sauberen Neustart vorher die Daten auf diesem Gerät löschen.</p>
+    <p class="hint">Stand vom Rechner übernehmen: dort unter Datensicherung „Herunterladen“, die Datei aufs Handy schicken (z. B. AirDrop oder iCloud Drive) und hier unten wiederherstellen. Wiederherstellen ergänzt nur. Für einen sauberen Neustart vorher die Daten auf diesem Gerät löschen (das entfernt auch die automatischen Sicherungsstände).</p>
     ${db ? '<div class="row first" style="gap:8px;flex-wrap:wrap;margin:0 0 10px"><button class="btn" data-act="pl:allesLoeschen">Daten auf diesem Gerät löschen</button></div>' : ''}
     ${ki.html()}`;
 }
@@ -100,6 +119,7 @@ export async function aktion(act, {toast, neu}) {
       const b = document.querySelector('[data-act="pl:allesLoeschen"]');
       if (b && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Wirklich alles auf diesem Gerät löschen?'; return; }
       await vorgang(db, 'readwrite', s => s.clear());
+      await vorgang(await sbOffen(), 'readwrite', s => s.clear()).catch(() => {});
       location.reload();
     }
   } catch (e) {

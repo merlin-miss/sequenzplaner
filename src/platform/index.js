@@ -7,6 +7,8 @@
    - files: Dateien mit save({filename, data: Blob}); null = Text-zum-Kopieren-Dialog
    Optional: einstellungenHtml() und aktion(act, {toast, neu}) für den Bereich „App und KI“ im Einstellungen-Menü,
    start({toast}) nach dem Laden (z. B. Update-Prüfung).
+   Optional: sicherungen {liste() → Namen neueste zuerst, anlegen(art, sammlungen, {immer}) → Name|null, lesen(name) → sammlungen,
+   loeschen(name), ort, beimStartSchon, verfuegbar()} für automatische Sicherungsstände (Namen siehe core/sicherung.js).
    Umsetzungen: tauri (Desktop-App), claude (Artifact), browser (Web-App/PWA mit IndexedDB). */
 import * as tauri from './tauri.js';
 import * as claude from './claude.js';
@@ -21,4 +23,5 @@ export const platform = {
   einstellungenHtml: () => umsetzung.einstellungenHtml?.() || '',
   aktion: (act, hilfe) => umsetzung.aktion?.(act, hilfe),
   start: hilfe => umsetzung.start?.(hilfe),
+  get sicherungen() { const s = umsetzung.sicherungen; return s && (!s.verfuegbar || s.verfuegbar()) ? s : null; },
 };
