@@ -54,8 +54,13 @@ for (const v of ['woche', 'kalender', 'einrichtung']) {
   pruefe((await p.innerText('main')).length > 200, `Ansicht ${v}`);
 }
 
+await einst('darst'); await p.click('#akzFach [data-f=WR][data-v=koralle]'); await einstZu(); await p.waitForTimeout(150);
 await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(300);
 await p.click('#kChips [data-v=k9a]'); await p.waitForTimeout(300);
+pruefe(await p.evaluate(() => document.documentElement.dataset.akzent) === 'koralle', 'Fach-Akzentfarbe (WR) in der Planung');
+await p.evaluate(() => location.hash = '#einrichtung'); await p.waitForTimeout(300);
+pruefe(await p.evaluate(() => document.documentElement.dataset.akzent) === 'petrol', 'geteilte Akzentfarbe in der Einrichtung');
+await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(300);
 for (const v of ['pdf', 'xlsx', 'doc', 'csv', 'json']) {
   const m = p.locator('main details.menu:has(summary:text("Exportieren"))').first();
   await m.locator('summary').click();

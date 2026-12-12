@@ -1,5 +1,5 @@
 /* Einstellungen, die nur dieses Gerät betreffen (liegen in localStorage unter „sp-ui“, nicht in der Datenbank):
-   Farbmodus, Akzentfarbe, Schriftgröße, Bewegungen, Startansicht und Erinnerung an die Datensicherung.
+   Farbmodus, Akzentfarbe (geteilt und je Fach), Schriftgröße, Bewegungen, Startansicht und Erinnerung an die Datensicherung.
    Reine Funktionen, damit sie ohne Browser testbar sind. */
 
 export const THEMEN = [['light', 'Hell'], ['dark', 'Dunkel'], ['', 'Automatisch']];
@@ -30,11 +30,20 @@ export function sicherungFaellig(ui, heute) {
   return ms / 864e5 >= tage;
 }
 
-/* Darstellung auf das Wurzelelement übertragen (data-sp, data-akzent, data-ruhig, --zoom) */
-export function anwenden(ui, root) {
+/* Akzentfarbe: eigene Farbe des Fachs (falls gewählt), sonst die für geteilte Bereiche */
+const gueltig = a => AKZENTE.some(([x]) => x && x === a);
+export function akzentFuer(ui, fach) {
+  const f = fach && ui?.akzFach?.[fach];
+  if (f === 'standard') return ''; /* Fach ausdrücklich in der Grundfarbe */
+  return gueltig(f) ? f : gueltig(ui?.akzent) ? ui.akzent : '';
+}
+
+/* Darstellung auf das Wurzelelement übertragen (data-sp, data-akzent, data-ruhig, --zoom).
+   fach = Fach der gerade gezeigten Klasse, leer in fachübergreifenden Ansichten */
+export function anwenden(ui, root, fach = '') {
   const set = (k, v) => { if (v) root.dataset[k] = v; else delete root.dataset[k]; };
   set('sp', ui.theme || '');
-  set('akzent', AKZENTE.some(([a]) => a && a === ui.akzent) ? ui.akzent : '');
+  set('akzent', akzentFuer(ui, fach));
   set('ruhig', ui.ruhig ? '1' : '');
   root.style.setProperty('--zoom', String(groesse(ui.zoom)));
 }

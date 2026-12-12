@@ -77,6 +77,7 @@ function view() {
 function render() {
   if (!ui.sj || !sjListe().includes(ui.sj)) ui.sj = sjAktuell();
   const v = view(), ks = klassenSj(ui.sj);
+  anwenden(ui, document.documentElement, aktFach(v));
   for (const n of VIEWS) $('v-' + n).classList.toggle('on', n === v);
   ui.letzte = v;
   document.querySelectorAll('.nav a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
@@ -92,10 +93,18 @@ function render() {
   saveUi();
 }
 const THEMES = [['light', 'Hell', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'], ['dark', 'Dunkel', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'], ['', 'Automatisch (wie System bzw. Claude)', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>']];
+/* Fach der gerade gezeigten Klasse (für die Fach-Akzentfarbe); leer = geteilter Bereich */
+function aktFach(v = view()) {
+  const k = v === 'planung' ? pk() : v === 'woche' || v === 'kalender' ? klassenSj(ui.sj).find(x => x.id === ui.klasse) : null;
+  return k?.fach || '';
+}
+const akzKnoepfe = (wert, f) => AKZENTE.map(([v, n]) => (v = !v && f ? 'standard' : v, `<button data-act="${f ? 'akzFach' : 'akzent'}"${f ? ` data-f="${esc(f)}"` : ''} data-v="${v}" data-akz="${!v || v === 'standard' ? 'blau' : v}" aria-pressed="${(wert || '') === v}" title="${esc(n)}" aria-label="Akzentfarbe ${esc(n)}"><i></i><span>${esc(n)}</span></button>`)).join('');
 function darst_() {
-  anwenden(ui, document.documentElement);
+  anwenden(ui, document.documentElement, $('einst').open ? '' : aktFach());
   $('thm').innerHTML = THEMES.map(([v, n, i]) => `<button data-act="theme" data-v="${v}" aria-pressed="${(ui.theme || '') === v}" title="${n}">${i}<span>${esc(THEMEN.find(t => t[0] === v)[1])}</span></button>`).join('');
-  $('akz').innerHTML = AKZENTE.map(([v, n]) => `<button data-act="akzent" data-v="${v}" data-akz="${v || 'blau'}" aria-pressed="${(ui.akzent || '') === v}" title="${esc(n)}" aria-label="Akzentfarbe ${esc(n)}"><i></i><span>${esc(n)}</span></button>`).join('');
+  $('akz').innerHTML = akzKnoepfe(ui.akzent, '');
+  const af = ui.akzFach || {};
+  $('akzFach').innerHTML = listen().faecher.map(f => `<div class="akzf"><span class="lbl">${esc(f.n)}</span><div class="akz" role="group" aria-label="Akzentfarbe ${esc(f.n)}"><button data-act="akzFach" data-f="${esc(f.k)}" data-v="" data-akz="wie" aria-pressed="${!af[f.k]}" title="wie geteilte Bereiche"><i></i><span>wie geteilte Bereiche</span></button>${akzKnoepfe(af[f.k], f.k)}</div></div>`).join('');
   $('zoomSeg').innerHTML = GROESSEN.map(([v, n]) => `<button data-act="zoom" data-v="${v}" aria-pressed="${groesse(ui.zoom) === v}"><span style="font-size:${Math.round(13 * v)}px">${esc(n)}</span></button>`).join('');
   $('darstOpt').innerHTML = `<label class="sw" style="align-items:flex-start"><input type="checkbox" data-uiopt="ruhig" ${ui.ruhig ? 'checked' : ''}><span>Bewegungen reduzieren<br><span class="hint">keine Animationen und Übergänge</span></span></label>`;
 }
@@ -1882,6 +1891,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'cfgOpen') cfgOpen(pk());
   else if (act === 'theme') { ui.theme = v; saveUi(); darst_(); }
   else if (act === 'akzent') { ui.akzent = v; saveUi(); darst_(); }
+  else if (act === 'akzFach') { ui.akzFach = {...(ui.akzFach || {}), [b.dataset.f]: v}; if (!v) delete ui.akzFach[b.dataset.f]; saveUi(); darst_(); anwenden(ui, document.documentElement, b.dataset.f); /* Vorschau */ }
   else if (act === 'zoom') { ui.zoom = groesse(v); saveUi(); darst_(); hoehe(); }
   else if (act === 'einst') einstAuf(v);
   else if (act === 'einstZu') $('einst').close();

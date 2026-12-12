@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {startAnsicht, groesse, sicherungFaellig, anwenden} from '../../src/core/einstellungen.js';
+import {startAnsicht, groesse, sicherungFaellig, anwenden, akzentFuer} from '../../src/core/einstellungen.js';
 
 const wurzel = () => { const props = {}; return {dataset: {}, props, style: {setProperty: (k, v) => { props[k] = v; }}}; };
 
@@ -58,5 +58,22 @@ describe('Darstellung anwenden', () => {
     anwenden({akzent: 'pink', zoom: 9}, r);
     expect(r.dataset).toEqual({});
     expect(r.props['--zoom']).toBe('1');
+  });
+});
+
+describe('Akzentfarbe je Fach', () => {
+  const ui = {akzent: 'violett', akzFach: {WR: 'petrol', INF: '', MA: 'pink'}};
+  it('Fachfarbe, wenn gewählt', () => { expect(akzentFuer(ui, 'WR')).toBe('petrol'); });
+  it('Fach ausdrücklich in Grundfarbe', () => { expect(akzentFuer({akzent: 'gruen', akzFach: {WR: 'standard'}}, 'WR')).toBe(''); });
+  it('sonst Farbe der geteilten Bereiche', () => {
+    expect(akzentFuer(ui, 'INF')).toBe('violett');
+    expect(akzentFuer(ui, 'MA')).toBe('violett'); /* unbekannte Farbe */
+    expect(akzentFuer(ui, '')).toBe('violett');
+    expect(akzentFuer({}, 'WR')).toBe('');
+  });
+  it('anwenden mit Fach', () => {
+    const r = wurzel();
+    anwenden(ui, r, 'WR'); expect(r.dataset.akzent).toBe('petrol');
+    anwenden(ui, r); expect(r.dataset.akzent).toBe('violett');
   });
 });
