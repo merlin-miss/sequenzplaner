@@ -1,7 +1,7 @@
 import {describe, it, expect, beforeEach} from 'vitest';
 import {S} from '../../src/core/zustand.js';
 import {sjInfo, tage} from '../../src/core/schuljahr.js';
-import {themenFuer, stdVorschlag, lnStandard, regelFuer, erzeugen, zuordnen, verschieben, sperrTage, pruef} from '../../src/core/sequenz.js';
+import {themenFuer, stdVorschlag, lnStandard, regelFuer, erzeugen, pufferVerteilen, zuordnen, verschieben, sperrTage, pruef} from '../../src/core/sequenz.js';
 import {key} from '../../src/core/datum.js';
 import {laden, klasse} from './helfer.js';
 
@@ -75,6 +75,21 @@ describe('Sequenz erzeugen', () => {
     const stoff = pruef(rows, i);
     expect(stoff.von).toBe(0);
     expect(stoff.map(x => x.id)).toContain('wr-09-wwg-1');
+  });
+  it('Puffer sind über das Jahr verteilt, nicht gebündelt', () => {
+    const {k, p} = neuerPlan('k9a');
+    const folge = zuordnen(k, p).rows.map(r => r.it.typ === 'puffer' ? 'p' : 'x').join('');
+    expect(folge).not.toMatch(/ppp/);
+    expect(p.items.some(x => /Puffer vor der \d\. Schulaufgabe/.test(x.titel))).toBe(true);
+  });
+  it('Puffer bevorzugen Themengrenzen und Leistungsnachweise', () => {
+    const it = (th, n) => Array.from({length: n}, (_, i) => ({id: th + i, typ: 'stoff', themaId: th, titel: th}));
+    const q = pufferVerteilen([...it('a', 6), ...it('b', 6)], 1);
+    expect(q.findIndex(x => x.typ === 'puffer')).toBe(6);
+    const q2 = pufferVerteilen([...it('a', 12)], 1, {ferien: [], ln: [{slot: 8, titel: 'Puffer vor der 1. Kurzarbeit'}]});
+    expect(q2[8].titel).toBe('Puffer vor der 1. Kurzarbeit');
+    const q3 = pufferVerteilen([...it('a', 10), ...it('b', 2)], 6);
+    expect(q3.map(x => x.typ[0]).join('')).not.toMatch(/pp/);
   });
   it('Gesamtbild bleibt stabil (Typfolge)', () => {
     const {k, p} = neuerPlan('k9a');

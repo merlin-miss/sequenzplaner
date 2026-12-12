@@ -63,6 +63,50 @@ export function stoffItems(t, n) {
   }
   return out;
 }
+/* Feste Ankerpunkte für Puffer, gezählt in freien Einheiten (ohne Leistungsnachweise):
+   letzte Einheit vor Ferien und Halbjahr, letzte freie Einheit vor jeder Schulaufgabe bzw. Kurzarbeit */
+export function pufferAnker(sj, L, fixed) {
+  const freiIdx = L.map((_, i) => i).filter(i => !fixed.has(i)), vor = i => freiIdx.filter(j => j < i).length - 1;
+  const grenzen = [...sj.ferien.map(f => [f.von, 'Puffer vor den ' + f.n]), [add(sj.hj, 1), 'Puffer vor dem Halbjahr']].filter(([d]) => d > sj.start && d <= sj.ende).sort((a, b) => a[0].localeCompare(b[0]));
+  const ferien = [], ln = [];
+  for (const [d, t] of grenzen) { const c = freiIdx.filter(i => L[i].d < d).length - 1; if (c >= 0 && !ferien.some(x => x.slot === c)) ferien.push({slot: c, titel: t}); }
+  let saNr = 0, kaNr = 0;
+  for (const i of [...fixed.keys()].sort((a, b) => a - b)) { const f = fixed.get(i);
+    if (f.typ === 'sa') ln.push({slot: vor(i), titel: `Puffer vor der ${++saNr}. Schulaufgabe`});
+    else if (f.typ === 'ka') ln.push({slot: vor(i), titel: `Puffer vor der ${++kaNr}. Kurzarbeit`}); }
+  return {ferien, ln: ln.filter(x => x.slot >= 0)};
+}
+/* Puffer über das Jahr streuen statt sie zu bündeln: zuerst je einer vor Ferien und Halbjahr,
+   die übrigen jeweils dort, wo sie am weitesten von anderen Puffern entfernt sind. Bevorzugt werden
+   Stellen vor Leistungsnachweisen und an Themengrenzen; zwei Puffer direkt hintereinander nur, wenn es nicht anders geht. */
+export function pufferVerteilen(inhalt, puffer, anker = {ferien: [], ln: []}) {
+  const M = inhalt.length + puffer, P = new Map();
+  const pItem = t => ({id: newId('i'), typ: 'puffer', titel: t, inhalte: [], notiz: ''});
+  for (const a of anker.ferien) { if (P.size >= puffer) break; if (a.slot < M) P.set(a.slot, a.titel); }
+  const lnSlot = new Map(anker.ln.filter(a => a.slot < M).map(a => [a.slot, a.titel]));
+  const abst = Math.max(2, M / (puffer + 1));
+  while (P.size < puffer) {
+    /* Themengrenzen im aktuellen Stand: die Einheit, auf der gerade das erste Stück eines neuen Themas liegt */
+    const grenze = new Set(); let ci = 0, vorher = null;
+    for (let s = 0; s < M && ci <= inhalt.length; s++) { if (P.has(s)) continue; const it = inhalt[ci++]; if (vorher && (!it || it.themaId !== vorher.themaId)) grenze.add(s); vorher = it; if (!it) break; }
+    const belegt = [...P.keys()];
+    let best = -1, bestW = -Infinity;
+    for (let s = 1; s < M; s++) {
+      if (P.has(s)) continue;
+      const d = Math.min(s, M - s, ...belegt.map(b => Math.abs(b - s)));
+      const w = Math.min(d, abst) + (d > 1 ? 0 : -abst * 2) + (lnSlot.has(s) ? 0.6 * abst : grenze.has(s) ? 0.4 * abst : 0) + d / (100 * M);
+      if (w > bestW) { bestW = w; best = s; }
+    }
+    if (best < 0) best = [...Array(M).keys()].find(s => !P.has(s));
+    P.set(best, lnSlot.get(best) || null);
+  }
+  const q = []; let ci = 0;
+  for (let s = 0; s < M; s++) {
+    if (P.has(s)) q.push(pItem(P.get(s) || (ci >= inhalt.length ? 'Puffer / Wiederholung am Schuljahresende' : 'Puffer / Vertiefung')));
+    else q.push(inhalt[ci++]);
+  }
+  return q;
+}
 export function erzeugen(k, cfg) {
   const sj = sjInfo(k.sj), T = tage(sj), r = regelFuer(k), sper = sperrTage(sj, T, k), warn = [];
   const L = stunden(k, sj, T).filter(s => !s.grund), N = L.length, fixed = new Map(), ln = [];
@@ -105,18 +149,9 @@ export function erzeugen(k, cfg) {
     H = sel.reduce((a, x) => a + x.std, 0);
   }
   let puffer = Math.max(0, F - H - (ueb ? sel.length : 0));
-  const q = [], ende = [];
-  for (const x of sel) { q.push(...stoffItems(x.t, x.std)); if (ueb) q.push({id: newId('i'), typ: 'uebung', themaId: x.t.id, titel: 'Übung und Sicherung: ' + x.t.titel, inhalte: [], notiz: ''}); ende.push(q.length); }
-  const pItem = t => ({id: newId('i'), typ: 'puffer', titel: t, inhalte: [], notiz: ''});
-  /* Puffer jeweils als letzte Stunde vor Ferien und Halbjahr */
-  const freiIdx = L.map((_, i) => i).filter(i => !fixed.has(i));
-  const grenzen = [...sj.ferien.map(f => [f.von, 'Puffer vor den ' + f.n]), [add(sj.hj, 1), 'Puffer vor dem Halbjahr']].filter(([d]) => d > sj.start && d <= sj.ende).sort((a, b) => a[0].localeCompare(b[0]));
-  const ins = [];
-  for (const [d, t] of grenzen) { const c = freiIdx.filter(i => L[i].d < d).length; if (c > 0 && !ins.some(x => x[0] === c)) ins.push([c, t]); }
-  for (const [c, t] of ins.slice(0, puffer).sort((a, b) => a[0] - b[0])) { if (c - 1 > q.length) continue; q.splice(c - 1, 0, pItem(t)); puffer--; }
-  const endIds = ende.slice(0, -1).map(i => q[i - 1].id); let ri = 0;
-  while (puffer > 0 && endIds.length && ri < 200) { const pos = q.findIndex(x => x.id === endIds[ri % endIds.length]); q.splice(pos + 1, 0, pItem('Puffer / Vertiefung')); puffer--; ri++; }
-  while (puffer-- > 0) q.push(pItem('Puffer / Wiederholung am Schuljahresende'));
+  const inhalt = [];
+  for (const x of sel) { inhalt.push(...stoffItems(x.t, x.std)); if (ueb) inhalt.push({id: newId('i'), typ: 'uebung', themaId: x.t.id, titel: 'Übung und Sicherung: ' + x.t.titel, inhalte: [], notiz: ''}); }
+  const q = pufferVerteilen(inhalt, puffer, pufferAnker(sj, L, fixed));
   /* fixe Termine einsortieren */
   const items = []; let qi = 0;
   L.forEach((s, i) => { const f = fixed.get(i); if (f) items.push({id: newId('i'), inhalte: [], notiz: '', ...f, fix: key(s)}); else if (qi < q.length) items.push(q[qi++]); });
