@@ -24,5 +24,7 @@ export const platform = {
   einstellungenHtml: () => umsetzung.einstellungenHtml?.() || '',
   aktion: (act, hilfe) => umsetzung.aktion?.(act, hilfe),
   start: hilfe => umsetzung.start?.(hilfe),
+  /* Abruf aus dem Internet (Ferien-Abgleich): in der Desktop-App über das HTTP-Plugin, sonst fetch des Browsers */
+  abrufen: (url, o) => (umsetzung.abrufen || ((...a) => window.fetch(...a)))(url, o),
   get sicherungen() { const s = umsetzung.sicherungen; return s && (!s.verfuegbar || s.verfuegbar()) ? s : null; },
 };

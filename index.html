@@ -94,8 +94,9 @@
         </div>
         <span class="lbl">Ferien (erster und letzter freier Tag)</span>
         <div id="ferList"></div>
-        <button class="btn sm" data-act="ferNeu">Ferienzeitraum hinzufügen</button>
-        <p class="src">Ferientermine laut <a href="https://www.km.bayern.de/termine/ferien-und-feiertage" target="_blank" rel="noopener">Kultusministerium Bayern</a> und <a href="https://www.verkuendung-bayern.de/files/baymbl/2022/747/baymbl-2022-747.pdf" target="_blank" rel="noopener">BayMBl. 2022 Nr. 747</a> (bis 2029/30), Zwischenzeugnis 2026/27 laut <a href="https://www.km.bayern.de/termine/pruefungen-und-zeugnisse" target="_blank" rel="noopener">KM Zeugnistermine</a>. Stand: Dezember 2026.</p>
+        <div class="acts"><button class="btn sm" data-act="ferNeu">Ferienzeitraum hinzufügen</button><button class="btn sm" data-act="ferOH" id="ferOH" title="Ferientermine Bayern bei OpenHolidays abrufen und mit diesem Schuljahr vergleichen">Mit OpenHolidays abgleichen</button></div>
+        <p class="hint" id="ferOHInfo" style="margin:6px 0 0"></p>
+        <p class="src">Ferientermine laut <a href="https://www.km.bayern.de/termine/ferien-und-feiertage" target="_blank" rel="noopener">Kultusministerium Bayern</a> und <a href="https://www.verkuendung-bayern.de/files/baymbl/2022/747/baymbl-2022-747.pdf" target="_blank" rel="noopener">BayMBl. 2022 Nr. 747</a> (bis 2029/30), spätere Schuljahre über <a href="https://www.openholidaysapi.org" target="_blank" rel="noopener">OpenHolidays</a>, Zwischenzeugnis 2026/27 laut <a href="https://www.km.bayern.de/termine/pruefungen-und-zeugnisse" target="_blank" rel="noopener">KM Zeugnistermine</a>. Stand: Dezember 2026.</p>
       </div>
       <div class="panel"><h3>Feiertage und unterrichtsfreie Tage</h3>
         <p class="hint" style="margin-top:-4px">Werden für jedes Jahr berechnet. Abwählen, falls ein Tag an deiner Schule nicht frei ist.</p>
