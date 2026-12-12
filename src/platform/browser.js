@@ -1,7 +1,7 @@
 /* Browser und Web-App (PWA, z. B. auf dem Handy):
    Daten in IndexedDB auf diesem Gerät, Exporte als Download bzw. über das Teilen-Menü,
-   KI mit eigenem Anthropic-Schlüssel, der nur in diesem Browser gespeichert wird. */
-import {erzeugeKi} from './ki-anthropic.js';
+   KI mit eigenem Schlüssel (Anthropic, OpenAI, Gemini, Mistral oder eigener Server), der nur in diesem Browser gespeichert wird. */
+import {kiBereich} from './ki-anbieter.js';
 import {kartenSpeicher} from './kartenspeicher.js';
 
 const DB_NAME = 'sequenzplaner', DB_STORE = 'sammlungen', KEY_NAME = 'sequenzplaner-ki-schluessel';
@@ -48,12 +48,22 @@ const dateien = {
   },
 };
 
-let db = null, dauerhaft = null, installiert = false, schluessel = '';
+let db = null, dauerhaft = null, installiert = false;
+/* Anthropic behält den bisherigen Speicherplatz, andere Anbieter bekommen einen eigenen */
+const keyName = anbieter => anbieter === 'anthropic' ? KEY_NAME : KEY_NAME + '-' + anbieter;
+const ki = kiBereich({
+  speicher: {
+    async lesen(anbieter) { try { return localStorage.getItem(keyName(anbieter)) || null; } catch { return null; } },
+    async setzen(anbieter, wert) { localStorage.setItem(keyName(anbieter), wert); },
+    async loeschen(anbieter) { localStorage.removeItem(keyName(anbieter)); },
+  },
+  ort: 'nur in diesem Browser auf diesem Gerät',
+  web: true,
+});
 
 export async function init() {
   installiert = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  try { schluessel = localStorage.getItem(KEY_NAME) || ''; } catch { schluessel = ''; }
-  const ai = schluessel ? erzeugeKi(schluessel) : null;
+  const ai = await ki.init().catch(() => null);
   if (typeof indexedDB === 'undefined') return {store: null, ai, files: dateien};
   try {
     db = await oeffnen();
@@ -79,23 +89,13 @@ export function einstellungenHtml() {
     <p class="hint" style="margin-top:-4px">${esc(ort + schutz)}</p>${install}
     <p class="hint">Stand vom Rechner übernehmen: dort unter Datensicherung „Herunterladen“, die Datei aufs Handy schicken (z. B. AirDrop oder iCloud Drive) und hier unten wiederherstellen. Wiederherstellen ergänzt nur. Für einen sauberen Neustart vorher die Daten auf diesem Gerät löschen.</p>
     ${db ? '<div class="row first" style="gap:8px;flex-wrap:wrap;margin:0 0 10px"><button class="btn" data-act="pl:allesLoeschen">Daten auf diesem Gerät löschen</button></div>' : ''}
-    <h3 style="margin-top:18px">KI-Funktionen</h3>
-    <p class="hint" style="margin-top:-4px">${schluessel ? 'Ein Anthropic-API-Schlüssel ist in diesem Browser gespeichert. KI-Funktionen sind aktiv.' : 'Für Stundentitel, Lernziele und das Stundenplan-Foto braucht die App einen eigenen Anthropic-API-Schlüssel (console.anthropic.com › API Keys). Er wird nur in diesem Browser gespeichert, nicht im Schlüsselbund. Abgerechnet wird nach Verbrauch über dein Anthropic-Konto.'}</p>
-    <div class="row first" style="gap:8px;flex-wrap:wrap"><input type="password" id="plKey" autocomplete="off" placeholder="${schluessel ? 'Neuen Schlüssel eingeben' : 'sk-ant-…'}" aria-label="Anthropic-API-Schlüssel" style="flex:1;min-width:220px">
-    <button class="btn pri" data-act="pl:keySet">Speichern</button>${schluessel ? '<button class="btn" data-act="pl:keyDel">Schlüssel entfernen</button>' : ''}</div>`;
+    ${ki.html()}`;
 }
 
-export async function aktion(act, {toast}) {
+export async function aktion(act, {toast, neu}) {
+  if (ki.behandelt(act)) return ki.aktion(act, {toast, neu});
   try {
-    if (act === 'pl:keySet') {
-      const v = document.getElementById('plKey')?.value.trim();
-      if (!v) { toast('Bitte zuerst einen Schlüssel eingeben.'); return; }
-      localStorage.setItem(KEY_NAME, v);
-      location.reload();
-    } else if (act === 'pl:keyDel') {
-      localStorage.removeItem(KEY_NAME);
-      location.reload();
-    } else if (act === 'pl:allesLoeschen' && db) {
+    if (act === 'pl:allesLoeschen' && db) {
       /* zweimal tippen wie überall in der App */
       const b = document.querySelector('[data-act="pl:allesLoeschen"]');
       if (b && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Wirklich alles auf diesem Gerät löschen?'; return; }

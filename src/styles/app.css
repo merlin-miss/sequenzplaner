@@ -62,7 +62,7 @@ a{color:var(--blue)}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 15px;min-height:42px;font-weight:600}
 .chip:hover{border-color:var(--blue)}
 .chip[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
-select,input[type=text],input[type=number],input[type=date],input[type=search],textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px}
+select,input[type=text],input[type=url],input[type=password],input[type=number],input[type=date],input[type=search],textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px}
 select:focus,input:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 16%,transparent)}
 textarea{min-height:80px;resize:vertical}
 input[type=checkbox]{accent-color:var(--blue);width:18px;height:18px}

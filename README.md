@@ -30,7 +30,7 @@ Details: [docs/plan.md](docs/plan.md)
 3. `.dmg` öffnen, den Sequenzplaner in „Programme“ ziehen.
 4. Beim ersten Start: Rechtsklick auf die App › **Öffnen** › **Öffnen** (die App ist nicht von Apple notarisiert).
 5. In der App unter **Einrichtung › Allgemein › Datensicherung** die Gesamtsicherung aus dem Claude-Artifact einspielen.
-6. Für KI-Funktionen dort einen eigenen Anthropic-API-Schlüssel eintragen (console.anthropic.com › API Keys).
+6. Für KI-Funktionen unter **Einstellungen (Zahnrad) › App und KI** einen Anbieter wählen und den eigenen API-Schlüssel eintragen: Anthropic (Standard), OpenAI, Google Gemini, Mistral oder ein eigener OpenAI-kompatibler Server wie Ollama oder LM Studio (ohne Schlüssel, lokal). Die Schlüssel liegen im Schlüsselbund, je Anbieter ein Eintrag.
 
 Daten liegen in `~/Library/Application Support/app.sequenzplaner.desktop/daten/` (eine JSON-Datei je Bereich),
 bei jedem Start entsteht ein Sicherungsstand in `sicherungen/` (die letzten 10 bleiben).
@@ -76,7 +76,7 @@ Den Rauchtest braucht einmalig `npx playwright install chromium`.
   - `zustand.js` gemeinsamer Datenzustand `S` (vom Speicher befüllt) und Grundeinstellungen
 - `src/data/ferien-by.js` – amtliche Ferien Bayern bis 2029/30
 - `src/styles/app.css` – Stil
-- `src/platform/` – Adapter zur Umgebung: `store` (Daten), `ai` (KI), `files` (Speichern); Umsetzungen für Desktop (`tauri.js`), Claude-Artifact (`claude.js`) und Web-App (`browser.js`, IndexedDB); gemeinsam: `kartenspeicher.js`, `ki-anthropic.js`
+- `src/platform/` – Adapter zur Umgebung: `store` (Daten), `ai` (KI), `files` (Speichern); Umsetzungen für Desktop (`tauri.js`), Claude-Artifact (`claude.js`) und Web-App (`browser.js`, IndexedDB); gemeinsam: `kartenspeicher.js` und die KI-Anbieter (`ki-anbieter.js` mit Auswahl und Einstellungen, `ki-anthropic.js`, `ki-openai.js` für OpenAI/Mistral/eigene Server, `ki-gemini.js`, gemeinsamer Systemtext in `ki-gemeinsam.js`)
 - `src-tauri/` – Desktop-Hülle (Rust): Dateien lesen/schreiben, Sicherungen, Schlüsselbund
 - `src/lib/` – Export-Bibliotheken (npm) bzw. CDN-Variante für das Artifact
 - `tests/unit/` – Unit-Tests · `tests/smoke*.mjs` – Rauchtests im Browser (Web, nachgebildete Desktop-Umgebung, Web-App mit Service Worker) · `tests/fixtures/` – erfundene Testdaten

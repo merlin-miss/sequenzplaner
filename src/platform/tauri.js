@@ -1,11 +1,13 @@
 /* Desktop-App (Tauri): Daten als JSON-Dateien im App-Datenordner, Exporte über den Speichern-Dialog,
-   KI mit eigenem Anthropic-Schlüssel aus dem Schlüsselbund. */
+   KI mit eigenem Schlüssel (Anthropic, OpenAI, Gemini, Mistral oder eigener Server) aus dem Schlüsselbund.
+   Anfragen an andere Anbieter laufen über das HTTP-Plugin von Tauri, damit Browser-Sperren (CORS) nicht greifen. */
 import {invoke} from '@tauri-apps/api/core';
 import {save} from '@tauri-apps/plugin-dialog';
 import {getVersion} from '@tauri-apps/api/app';
 import {check} from '@tauri-apps/plugin-updater';
 import {relaunch} from '@tauri-apps/plugin-process';
-import {erzeugeKi} from './ki-anthropic.js';
+import {fetch as tauriFetch} from '@tauri-apps/plugin-http';
+import {kiBereich} from './ki-anbieter.js';
 import {kartenSpeicher} from './kartenspeicher.js';
 
 export const verfuegbar = () => typeof window.__TAURI_INTERNALS__ !== 'undefined';
@@ -20,16 +22,24 @@ const dateien = {
   },
 };
 
-let ordner = '', hatSchluessel = false, version = '';
+let ordner = '', version = '';
+const ki = kiBereich({
+  speicher: {
+    lesen: anbieter => invoke('ki_schluessel_lesen', {anbieter}),
+    setzen: (anbieter, schluessel) => invoke('ki_schluessel_setzen', {anbieter, schluessel}),
+    loeschen: anbieter => invoke('ki_schluessel_loeschen', {anbieter}),
+  },
+  ort: 'im Schlüsselbund dieses Rechners',
+  fetch: (...a) => tauriFetch(...a),
+});
 /* Update-Zustand: null = noch nicht geprüft, false = aktuell, Objekt = verfügbares Update */
 let update = null, updStatus = '';
 
 export async function init() {
-  const [start, schluessel] = await Promise.all([invoke('daten_laden'), invoke('ki_schluessel_lesen').catch(() => null)]);
+  const [start, ai] = await Promise.all([invoke('daten_laden'), ki.init().catch(() => null)]);
   ordner = await invoke('ordner_info').catch(() => '');
   version = await getVersion().catch(() => '');
-  hatSchluessel = !!schluessel;
-  return {store: kartenSpeicher(start, (sammlung, inhalt) => invoke('daten_speichern', {sammlung, inhalt})), ai: schluessel ? erzeugeKi(schluessel) : null, files: dateien};
+  return {store: kartenSpeicher(start, (sammlung, inhalt) => invoke('daten_speichern', {sammlung, inhalt})), ai, files: dateien};
 }
 
 /* nach dem Start einmal still nach Updates suchen */
@@ -49,13 +59,11 @@ export function einstellungenHtml() {
   return `<h3>Desktop-App${version ? ' · Version ' + esc(version) : ''}</h3>
     <div class="row first" style="gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px">${upd}<span class="hint" id="plUpd">${esc(updStatus)}</span></div>
     <p class="hint" style="margin-top:-4px">Deine Daten liegen auf diesem Rechner in <code>${esc(ordner)}</code>. Bei jedem Start wird ein Sicherungsstand angelegt (die letzten 10 bleiben).</p>
-    <h3 style="margin-top:18px">KI-Funktionen</h3>
-    <p class="hint" style="margin-top:-4px">${hatSchluessel ? 'Ein Anthropic-API-Schlüssel ist im Schlüsselbund hinterlegt. KI-Funktionen sind aktiv.' : 'Für Stundentitel, Lernziele und das Stundenplan-Foto braucht die App einen eigenen Anthropic-API-Schlüssel (anlegen unter console.anthropic.com › API Keys). Abgerechnet wird nach Verbrauch über dein Anthropic-Konto.'}</p>
-    <div class="row first" style="gap:8px;flex-wrap:wrap"><input type="password" id="plKey" autocomplete="off" placeholder="${hatSchluessel ? 'Neuen Schlüssel eingeben' : 'sk-ant-…'}" aria-label="Anthropic-API-Schlüssel" style="flex:1;min-width:220px">
-    <button class="btn pri" data-act="pl:keySet">Speichern</button>${hatSchluessel ? '<button class="btn" data-act="pl:keyDel">Schlüssel entfernen</button>' : ''}</div>`;
+    ${ki.html()}`;
 }
 
 export async function aktion(act, {toast, neu}) {
+  if (ki.behandelt(act)) return ki.aktion(act, {toast, neu});
   try {
     if (act === 'pl:updCheck') {
       updStatus = 'Suche …'; neu?.();
@@ -73,17 +81,8 @@ export async function aktion(act, {toast, neu}) {
       await relaunch();
       return;
     }
-    if (act === 'pl:keySet') {
-      const v = document.getElementById('plKey')?.value.trim();
-      if (!v) { toast('Bitte zuerst einen Schlüssel eingeben.'); return; }
-      await invoke('ki_schluessel_setzen', {schluessel: v});
-      location.reload();
-    } else if (act === 'pl:keyDel') {
-      await invoke('ki_schluessel_loeschen');
-      location.reload();
-    }
   } catch (e) {
     if (act.startsWith('pl:upd')) { updStatus = 'Update nicht möglich: ' + (e?.message || e); neu?.(); return; }
-    toast('Schlüsselbund: ' + (e?.message || e));
+    toast('Nicht möglich: ' + (e?.message || e));
   }
 }
