@@ -34,3 +34,17 @@ jobs:
         with:
           name: sequenzplaner-artifact-html
           path: dist-artifact/index.html
+
+  apple-ki:
+    # Hilfsprogramm für Apples lokales Sprachmodell (Swift) bauen und einmal den Status abfragen
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hilfsprogramm bauen
+        run: sh src-tauri/apple-ki/bauen.sh
+      - name: Universal-Binary und Statusabfrage prüfen
+        run: |
+          B=src-tauri/binaries/sequenzplaner-apple-ki-universal-apple-darwin
+          lipo -archs "$B"
+          echo '{"modus":"status"}' | "$B" | tee status.json
+          grep -q '"status"' status.json

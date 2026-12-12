@@ -10,6 +10,7 @@ import {THEMEN, AKZENTE, GROESSEN, STARTS, ERINNERN, startAnsicht, groesse, sich
 import {AUTO, BEHALTEN, TAGE as SB_TAGE, ARTEN as SB_ARTEN, autoMinuten, behalten, fingerabdruck, autoFaellig, ausStempel, aufraeumen} from './core/sicherung.js';
 import {TASTEN, tasteText, aktionFuer} from './core/tasten.js';
 import {HILFE} from './hilfe.js';
+import {ANLEITUNG, anleitungHtml} from './platform/ki-anleitungen.js';
 import {zuordnen, themenFuer, stdVorschlag, hjsVon, lnStandard, regelFuer, erzeugen, pin, pruef, verschieben, diffVerschieben} from './core/sequenz.js';
 
 /* ================================================================
@@ -791,11 +792,18 @@ async function kiTitel(k, p, alle, nurTh) {
   const lenId = new Map(zuordnen(k, p).rows.filter(r => r.it).map(r => [r.it.id, r.len || 1]));
   const dauer = x => (lenId.get(x.id) || 1) > 1 ? 'Doppelstunde (90 min)' : 'Einzelstunde (45 min)';
   ctl = new AbortController(); busy('KI startet …');
+  /* kleine Modelle (z. B. Apple Intelligence) bekommen große Themen in Teilen */
+  const maxE = ki.limits ? Number((await ki.limits().catch(() => null))?.maxEinheiten) || 0 : 0;
   let items = p.items.map(x => ({...x})), ok = 0;
-  for (const [gi, tid] of gruppen.entries()) {
+  themen: for (const [gi, tid] of gruppen.entries()) {
     if (ctl.signal.aborted) break;
-    const t = thema(tid), st = items.filter(x => (x.typ === 'stoff' || x.typ === 'uebung') && x.themaId === tid);
-    busy(`Thema ${gi + 1} von ${gruppen.length}: ${t.titel} …`);
+    const t = thema(tid), alleSt = items.filter(x => (x.typ === 'stoff' || x.typ === 'uebung') && x.themaId === tid);
+    const teile = maxE && alleSt.length > maxE ? Array.from({length: Math.ceil(alleSt.length / maxE)}, (_, i) => alleSt.slice(i * maxE, (i + 1) * maxE)) : [alleSt];
+    const hinwTeile = []; let teilOk = false;
+    for (const [ti, st] of teile.entries()) {
+    if (ctl.signal.aborted) break;
+    const teilInfo = teile.length > 1 ? `\nDas Thema hat insgesamt ${alleSt.length} Unterrichtseinheiten. Hier geht es nur um die Einheiten ${ti * maxE + 1} bis ${ti * maxE + st.length} (Teil ${ti + 1} von ${teile.length}).${ti ? ' Die Einheiten davor sind schon geplant: ' + items.filter(x => alleSt.slice(0, ti * maxE).some(y => y.id === x.id)).map(x => x.titel).filter(Boolean).join('; ') + '. Wiederhole sie nicht.' : ''} Verteile die Lehrplaninhalte so, dass über alle Teile hinweg alles behandelt wird.` : '';
+    busy(`Thema ${gi + 1} von ${gruppen.length}: ${t.titel}${teile.length > 1 ? ` (Teil ${ti + 1} von ${teile.length})` : ''} …`);
     const ri = reihe.indexOf(tid), vorher = reihe[ri - 1] ? thema(reihe[ri - 1])?.titel : '', danach = reihe[ri + 1] ? thema(reihe[ri + 1])?.titel : '';
     const prompt = `Du bist erfahrene Lehrkraft für ${fachName(k.fach)} an einem bayerischen Gymnasium (LehrplanPLUS) und planst eine Unterrichtssequenz für die Jahrgangsstufe ${k.jgst}${k.kurs ? ' (' + kursName(k.kurs) + ')' : ''}.
 Thema: ${t.titel} (${t.lernbereich})${vorher ? '\nDavor behandelt: ' + vorher : ''}${danach ? '\nDanach folgt: ' + danach : ''}
@@ -804,7 +812,7 @@ ${(t.kompetenzen || []).map(x => '- ' + x).join('\n')}
 Inhalte laut Lehrplan:
 ${(t.inhalte || []).map(x => '- ' + x).join('\n')}
 
-Für dieses Thema stehen ${st.length} Unterrichtseinheiten zur Verfügung, in dieser Reihenfolge:
+Für dieses Thema stehen ${st.length} Unterrichtseinheiten zur Verfügung, in dieser Reihenfolge:${teilInfo}
 ${st.map((x, i) => `${i + 1}. ${dauer(x)}, ${x.typ === 'uebung' ? 'Übung und Sicherung' : 'Erarbeitung'}${(x.inhalte || []).length ? ' (bisher: ' + x.inhalte.join('; ') + ')' : ''}${x.vorjahr ? ' [Rückmeldung aus dem Vorjahr: ' + [FB[x.vorjahr.fb], x.vorjahr.notiz].filter(Boolean).join(', ') + ']' : ''}`).join('\n')}
 
 Plane die Stunden in sinnvoller didaktischer Reihenfolge vom Einfachen zum Komplexen. Übungs- und Sicherungsstunden bleiben an ihrer Stelle und wiederholen, üben und sichern das Thema.
@@ -824,11 +832,14 @@ Antworte nur mit JSON: {"stunden":[genau ${st.length} Einträge {"titel":"…","
       const arr = Array.isArray(res) ? res : (res?.stunden || []);
       st.forEach((x, i) => { const r = arr[i]; if (!r || !r.titel) return; const j = items.findIndex(y => y.id === x.id);
         items[j] = {...items[j], titel: kurzT(r.titel, 90), ziele: (Array.isArray(r.lernziele) ? r.lernziele : []).map(String).filter(Boolean).slice(0, (lenId.get(x.id) || 1) > 1 ? 3 : 2), inhalte: Array.isArray(r.inhalte) && r.inhalte.length ? r.inhalte.map(String) : items[j].inhalte, ki: true}; });
-      ok++;
+      teilOk = true;
       const cur = plan(k.id), byId = new Map(items.map(y => [y.id, y])); items = cur.items.map(x => byId.get(x.id)?.ki ? {...x, ...pick(byId.get(x.id))} : x);
-      const hinw = {...(cur.kiHinweis || {})}; if (!Array.isArray(res) && typeof res?.hinweis === 'string' && res.hinweis.trim()) hinw[tid] = res.hinweis.trim().slice(0, 400); else delete hinw[tid];
+      if (!Array.isArray(res) && typeof res?.hinweis === 'string' && res.hinweis.trim()) hinwTeile.push(res.hinweis.trim());
+      const hinw = {...(cur.kiHinweis || {})}; if (hinwTeile.length) hinw[tid] = hinwTeile.join(' ').slice(0, 400); else delete hinw[tid];
       await put('plaene', {...cur, items, kiHinweis: hinw});
-    } catch (e) { if (e?.code === 'cancelled' || e?.name === 'AbortError') break; toast(e?.code === 'rate_limited' ? 'Nutzungslimit erreicht, bitte später erneut versuchen.' : e?.code === 'not_granted' ? 'Die KI wurde nicht freigegeben' + (e?.message ? ': ' + e.message : '.') : 'KI-Anfrage fehlgeschlagen' + (e?.message ? ': ' + e.message : '.')); if (e?.code === 'rate_limited' || e?.code === 'not_granted') break; }
+    } catch (e) { if (e?.code === 'cancelled' || e?.name === 'AbortError') break themen; toast(e?.code === 'rate_limited' ? 'Nutzungslimit erreicht, bitte später erneut versuchen.' : e?.code === 'not_granted' ? 'Die KI wurde nicht freigegeben' + (e?.message ? ': ' + e.message : '.') : 'KI-Anfrage fehlgeschlagen' + (e?.message ? ': ' + e.message : '.')); if (e?.code === 'rate_limited' || e?.code === 'not_granted') break themen; }
+    }
+    if (teilOk) ok++;
   }
   ctl = null; busy('');
   toast(ok + ' von ' + gruppen.length + ' Themen ausformuliert.');
@@ -1932,6 +1943,37 @@ async function sbDl(name) {
 }
 
 /* ---------- Hilfe ---------- */
+/* Anleitungen aller KI-Anbieter, die es auf diesem Gerät gibt (Apple nur in der Mac-App) */
+const KI_NAMEN = {anthropic: 'Anthropic (Claude)', openai: 'OpenAI (GPT)', gemini: 'Google Gemini', mistral: 'Mistral (Europa)', eigener: 'Eigener Server (Ollama, LM Studio)', apple: 'Apple Intelligence (lokal auf dem Mac)'};
+function hilfeKi() {
+  const web = platform.name === 'browser';
+  return Object.keys(ANLEITUNG).filter(id => id !== 'apple' || platform.appleKi)
+    .map(id => `<details class="anl-box"><summary>${esc(KI_NAMEN[id] || id)}</summary>${anleitungHtml(id, {web, origin: location.origin})}</details>`).join('');
+}
+/* Wege wie „Einrichtung › Klassen“ oder „Einstellungen › App und KI“ in der Hilfe → Sprungziel */
+const ANSICHTEN = {Woche: 'woche', Planung: 'planung', Kalender: 'kalender', Einrichtung: 'einrichtung'};
+function hilfeZiel(text) {
+  const teile = text.replace(/\s*\(Zahnrad\)/, '').split('›').map(x => x.trim()).filter(Boolean);
+  if (!teile.length) return null;
+  if (teile[0] === 'Einstellungen') { const b = teile[1] && ES.find(([, n]) => n === teile[1]); return b ? 'es:' + b[0] : teile.length === 1 ? 'es:' : null; }
+  const v = ANSICHTEN[teile[0]];
+  if (!v) return null;
+  if (v === 'einrichtung' && teile[1]) { const e = EIN.find(([, n]) => n === teile[1]); return e ? 'v:einrichtung:' + e[0] : null; }
+  return 'v:' + v;
+}
+function hilfeLinks(el) {
+  for (const i of el.querySelectorAll('i')) {
+    const z = hilfeZiel(i.textContent);
+    if (z) i.outerHTML = `<a href="#" class="hlink" data-act="hilfeGeh" data-v="${esc(z)}" title="Direkt dorthin">${i.innerHTML}</a>`;
+  }
+}
+function hilfeGeh(z) {
+  $('hilfe').close();
+  const [art, a, b] = z.split(':');
+  if (art === 'es') { einstAuf(a || undefined); return; }
+  if (b) ui.ein = b;
+  geh(a);
+}
 function tastenTabelle() {
   let g = '', h = '';
   for (const x of TASTEN) {
@@ -1955,8 +1997,11 @@ function hilfeAuf(thema) {
   $('hilfeNav').innerHTML = HILFE.map(([k, n]) => `<button type="button" data-act="hilfeT" data-v="${k}" ${ui.hilfe === k ? 'aria-current="true"' : ''}>${esc(n)}</button>`).join('');
   const [, titel, html] = HILFE.find(([k]) => k === ui.hilfe);
   $('hilfeText').innerHTML = `<h4 class="eh" style="font-size:18px">${esc(titel)}</h4>${html}`;
-  const ziel = $('hilfeText').querySelector('[data-hilfe]');
-  if (ziel) ziel.outerHTML = ziel.dataset.hilfe === 'tasten' ? `<p class="hint" style="margin-top:-4px">${MAC ? '⌘ ist die Befehlstaste.' : 'Strg ist die Steuerungstaste.'} Kürzel ohne Zusatztaste lassen sich unter Einstellungen › Tastenkürzel abschalten.</p>${tastenTabelle()}` : hilfeSicherung();
+  for (const ziel of $('hilfeText').querySelectorAll('[data-hilfe]')) {
+    const art = ziel.dataset.hilfe;
+    ziel.outerHTML = art === 'tasten' ? `<p class="hint" style="margin-top:-4px">${MAC ? '⌘ ist die Befehlstaste.' : 'Strg ist die Steuerungstaste.'} Kürzel ohne Zusatztaste lassen sich unter <i>Einstellungen › Tastenkürzel</i> abschalten.</p>${tastenTabelle()}` : art === 'ki' ? hilfeKi() : hilfeSicherung();
+  }
+  hilfeLinks($('hilfeText'));
   $('hilfeText').scrollTop = 0;
   const d = $('hilfe'); if (!d.open) { d.showModal(); d.querySelector('.einst-n [aria-current]')?.focus(); }
 }
@@ -2137,6 +2182,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'sbDl') sbDl(v);
   else if (act === 'hilfe') $('hilfe').open ? $('hilfe').close() : hilfeAuf(v);
   else if (act === 'hilfeT') hilfeAuf(v);
+  else if (act === 'hilfeGeh') { ev.preventDefault(); hilfeGeh(v); }
   else if (act === 'hilfeZu') $('hilfe').close();
   else if (act === 'bkRestore') bkRestore(b);
   else if (act === 'tag') editTermin(null, {von: v, art: 'tag'});

@@ -203,6 +203,44 @@ fn ki_schluessel_loeschen(anbieter: Option<String>) -> Result<(), String> {
     }
 }
 
+/// Apples lokales Sprachmodell über das Hilfsprogramm `sequenzplaner-apple-ki` (liegt neben der App).
+/// Eingabe und Ausgabe sind JSON (siehe apple-ki/main.swift). Startet das Hilfsprogramm nicht
+/// (z. B. macOS zu alt), lautet die Antwort {"status":"system"}.
+#[tauri::command]
+async fn apple_ki(eingabe: Value) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || apple_ki_lauf(&eingabe)).await.map_err(fehler)?
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn apple_ki_antwort(stdout: &[u8]) -> Value {
+    serde_json::from_slice::<Value>(stdout)
+        .ok()
+        .filter(|v| v.is_object())
+        .unwrap_or_else(|| serde_json::json!({"status": "system"}))
+}
+
+#[cfg(target_os = "macos")]
+fn apple_ki_lauf(eingabe: &Value) -> Result<Value, String> {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let Some(pfad) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("sequenzplaner-apple-ki"))).filter(|p| p.exists()) else {
+        return Ok(serde_json::json!({"status": "fehlt"}));
+    };
+    let Ok(mut kind) = Command::new(pfad).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else {
+        return Ok(serde_json::json!({"status": "system"}));
+    };
+    if let Some(mut ein) = kind.stdin.take() {
+        let _ = ein.write_all(serde_json::to_string(eingabe).map_err(fehler)?.as_bytes());
+    }
+    let aus = kind.wait_with_output().map_err(fehler)?;
+    Ok(apple_ki_antwort(&aus.stdout))
+}
+
+#[cfg(not(target_os = "macos"))]
+fn apple_ki_lauf(_eingabe: &Value) -> Result<Value, String> {
+    Ok(serde_json::json!({"status": "system"}))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -217,7 +255,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             daten_laden, daten_speichern, datei_schreiben, ordner_info,
             sicherung_anlegen, sicherungen_liste, sicherung_lesen, sicherung_loeschen,
-            ki_schluessel_lesen, ki_schluessel_setzen, ki_schluessel_loeschen
+            ki_schluessel_lesen, ki_schluessel_setzen, ki_schluessel_loeschen, apple_ki
         ])
         .run(tauri::generate_context!())
         .expect("Sequenzplaner konnte nicht gestartet werden");
@@ -225,7 +263,7 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{pruefe_stand, schluessel_konto};
+    use super::{apple_ki_antwort, pruefe_stand, schluessel_konto};
 
     #[test]
     fn stand_namen() {
@@ -242,5 +280,13 @@ mod tests {
         assert_eq!(schluessel_konto(Some("anthropic")).unwrap(), "anthropic-api-key");
         assert_eq!(schluessel_konto(Some("gemini")).unwrap(), "gemini-api-key");
         assert!(schluessel_konto(Some("../x")).is_err());
+        assert!(schluessel_konto(Some("apple")).is_err());
+    }
+
+    #[test]
+    fn apple_ki_antworten() {
+        assert_eq!(apple_ki_antwort(br#"{"text":"{}"}"#)["text"], "{}");
+        assert_eq!(apple_ki_antwort(b"")["status"], "system");
+        assert_eq!(apple_ki_antwort(b"[1]")["status"], "system");
     }
 }

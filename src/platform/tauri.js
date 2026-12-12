@@ -1,5 +1,6 @@
 /* Desktop-App (Tauri): Daten als JSON-Dateien im App-Datenordner, Exporte über den Speichern-Dialog,
-   KI mit eigenem Schlüssel (Anthropic, OpenAI, Gemini, Mistral oder eigener Server) aus dem Schlüsselbund.
+   KI mit eigenem Schlüssel (Anthropic, OpenAI, Gemini, Mistral oder eigener Server) aus dem Schlüsselbund,
+   auf dem Mac auch Apples lokales Modell (Apple Intelligence).
    Anfragen an andere Anbieter laufen über das HTTP-Plugin von Tauri, damit Browser-Sperren (CORS) nicht greifen. */
 import {invoke} from '@tauri-apps/api/core';
 import {save} from '@tauri-apps/plugin-dialog';
@@ -23,6 +24,8 @@ const dateien = {
 };
 
 let ordner = '', version = '';
+/* Apples lokales Modell nur auf dem Mac (Hilfsprogramm neben der App, siehe src-tauri/apple-ki) */
+export const appleKi = /Macintosh|Mac OS X/.test(navigator.userAgent);
 const ki = kiBereich({
   speicher: {
     lesen: anbieter => invoke('ki_schluessel_lesen', {anbieter}),
@@ -31,6 +34,7 @@ const ki = kiBereich({
   },
   ort: 'im Schlüsselbund dieses Rechners',
   fetch: (...a) => tauriFetch(...a),
+  apple: appleKi ? eingabe => invoke('apple_ki', {eingabe}) : undefined,
 });
 /* Update-Zustand: null = noch nicht geprüft, false = aktuell, Objekt = verfügbares Update */
 let update = null, updStatus = '';

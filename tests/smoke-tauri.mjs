@@ -10,7 +10,8 @@ const fehler = [];
 const pruefe = (ok, was) => { if (!ok) fehler.push(was); console.log((ok ? '✓ ' : '✗ ') + 'Desktop: ' + was); };
 
 const b = await chromium.launch();
-const ctx = await b.newContext({viewport: {width: 1300, height: 900}});
+/* wie auf dem Mac (Apple Intelligence wird nur dort angeboten) */
+const ctx = await b.newContext({viewport: {width: 1300, height: 900}, userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)'});
 /* Nachbildung von window.__TAURI_INTERNALS__; Dateien bleiben über Neuladen erhalten (sessionStorage) */
 await ctx.addInitScript(() => {
   const ls = k => JSON.parse(sessionStorage.getItem(k) || 'null');
@@ -35,6 +36,7 @@ await ctx.addInitScript(() => {
       if (cmd === 'sicherung_anlegen') { const n = '2026-12-1' + Object.keys(sich).length + '_120000-' + args.art; sich[n] = JSON.parse(JSON.stringify(f)); ss('sicherungen', sich); return n; }
       if (cmd === 'sicherung_lesen') return Object.fromEntries(S.map(s => [s, sich[args.name]?.[s] || []]));
       if (cmd === 'sicherung_loeschen') { delete sich[args.name]; ss('sicherungen', sich); return null; }
+      if (cmd === 'apple_ki') { const st = ls('appleStatus') || 'bereit'; if (st !== 'bereit' || args.eingabe?.modus === 'status') return {status: st}; ss('appleAnfrage', args.eingabe); return {text: '{"ok": true}'}; }
       if (cmd === 'plugin:app|version') return '0.1.0';
       if (cmd === 'plugin:updater|check') return ls('update') ? {rid: 1, currentVersion: '0.1.0', version: '0.2.0', date: null, body: 'Neue Funktionen', rawJson: {}} : null;
       if (cmd === 'plugin:dialog|save') return '/Users/test/Desktop/' + (args.options?.defaultPath || 'export');
@@ -106,12 +108,39 @@ await p.selectOption('#plAnbieter', 'anthropic'); await p.waitForTimeout(200);
 await Promise.all([p.waitForEvent('load'), p.click('[data-act="pl:keySet"]')]); await p.waitForTimeout(900);
 await einst('app');
 pruefe(/aktiv mit Anthropic/.test(await p.textContent('#platOpt')), 'zurück zu Anthropic ohne neuen Schlüssel');
+
 pruefe(/Version 0\.1\.0/.test(await p.textContent('#platOpt')), 'zeigt die installierte Version');
 await p.click('[data-act="pl:updCheck"]'); await p.waitForTimeout(400);
 pruefe(/neueste Version/.test(await p.textContent('#platOpt')), 'Update-Suche: aktuell');
 await p.evaluate(() => sessionStorage.setItem('update', 'true'));
 await p.click('[data-act="pl:updCheck"]'); await p.waitForTimeout(400);
 pruefe(/Version 0\.2\.0 ist verfügbar/.test(await p.textContent('#platOpt')) && await p.locator('[data-act="pl:updInst"]').count() === 1, 'Update-Suche: neue Version wird angeboten');
+/* Apple Intelligence: erst ausgeschaltet, dann bereit */
+await p.evaluate(() => sessionStorage.setItem('appleStatus', JSON.stringify('aus')));
+await p.selectOption('#plAnbieter', 'apple'); await p.waitForTimeout(300);
+pruefe(/Apple Intelligence ist ausgeschaltet/.test(await p.textContent('#platOpt')) && await p.locator('#plKey').count() === 0 && await p.locator('#plModell').count() === 0, 'Apple: Status „ausgeschaltet“, kein Schlüssel- und Modellfeld');
+pruefe(/Apple Intelligence & Siri/.test(await p.textContent('#platOpt .anl-box')), 'Apple: Anleitung in den Einstellungen');
+await p.click('[data-act="pl:keySet"]'); await p.waitForTimeout(300);
+pruefe(/ausgeschaltet/.test(await p.textContent('#toast')) && /anthropic/.test(await p.evaluate(() => localStorage.getItem('sequenzplaner-ki'))), 'Apple: nicht bereit wird nicht übernommen');
+await p.evaluate(() => sessionStorage.setItem('appleStatus', JSON.stringify('bereit')));
+await p.click('[data-act="pl:kiTest"]'); await p.waitForTimeout(400);
+const appleAnfrage = await p.evaluate(() => JSON.parse(sessionStorage.getItem('appleAnfrage')));
+pruefe(/Verbindung klappt/.test(await p.textContent('#plKiStatus')) && /JSON/.test(appleAnfrage?.system || ''), 'Apple: Verbindung testen mit Systemtext');
+await Promise.all([p.waitForEvent('load'), p.click('[data-act="pl:keySet"]')]); await p.waitForTimeout(900);
+await einst('app');
+pruefe(/aktiv mit Apple Intelligence/.test(await p.textContent('#platOpt')), 'Apple: nach dem Speichern aktiv');
+await einstZu();
+
+/* Hilfe: Anleitungen und Sprunglinks */
+await p.click('header [data-act=hilfe], .hilfeb'); await p.waitForTimeout(200);
+await p.click('#hilfeNav [data-v=ki]'); await p.waitForTimeout(200);
+pruefe(await p.locator('#hilfeText .anl-box').count() === 6, 'Hilfe: Anleitungen für alle sechs Anbieter (Mac)');
+await p.click('#hilfeText a.hlink:text("Einstellungen › App und KI")'); await p.waitForTimeout(300);
+pruefe(!await p.locator('#hilfe').evaluate(d => d.open) && await p.locator('#einst').evaluate(d => d.open) && await p.getAttribute('#einstNav [aria-current]', 'data-v') === 'app', 'Hilfe: Link springt zu Einstellungen › App und KI');
+await einstZu();
+await p.click('.hilfeb'); await p.click('#hilfeNav [data-v=start]'); await p.waitForTimeout(200);
+await p.click('#hilfeText a.hlink:text("Einrichtung › Klassen")'); await p.waitForTimeout(400);
+pruefe(/#einrichtung$/.test(p.url()) && !await p.locator('#hilfe').evaluate(d => d.open), 'Hilfe: Link springt zu Einrichtung › Klassen');
 pruefe(!jsFehler.length, 'keine JavaScript-Fehler' + (jsFehler.length ? ': ' + jsFehler.join(' | ') : ''));
 
 await b.close();
