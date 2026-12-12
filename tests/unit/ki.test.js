@@ -160,3 +160,52 @@ describe('Anbieter-Auswahl', () => {
     expect(koerper(f).model).toBe('mistral-large-latest');
   });
 });
+
+import * as apple from '../../src/platform/ki-apple.js';
+import {ANLEITUNG, anleitungHtml} from '../../src/platform/ki-anleitungen.js';
+
+describe('Apple Intelligence (lokal)', () => {
+  it('Text wird als JSON gelesen, Systemtext geht mit', async () => {
+    const aufruf = vi.fn(async () => ({text: '```json\n{"stunden":[]}\n```'}));
+    expect(await apple.erzeugeKi({aufruf}).json('P')).toEqual({stunden: []});
+    expect(aufruf.mock.calls[0][0]).toMatchObject({system: SYSTEM, prompt: 'P'});
+  });
+  it('kleines Modell: keine Bilder, große Themen in Teilen', async () => expect(await apple.erzeugeKi({aufruf: async () => ({})}).limits()).toEqual({images: false, klein: true, maxEinheiten: apple.MAX_EINHEITEN}));
+  it('nicht bereit → not_granted mit Erklärung', () => expect(() => apple.antwortLesen({status: 'aus'})).toThrow(expect.objectContaining({code: 'not_granted', message: expect.stringMatching(/Systemeinstellungen/)})));
+  it('zu lang, abgelehnt, beschäftigt', () => {
+    expect(() => apple.antwortLesen({fehler: 'zu_lang'})).toThrow(expect.objectContaining({code: 'api_error', message: expect.stringMatching(/zu umfangreich/)}));
+    expect(() => apple.antwortLesen({fehler: 'abgelehnt'})).toThrow(expect.objectContaining({code: 'refused'}));
+    expect(() => apple.antwortLesen({fehler: 'beschaeftigt'})).toThrow(expect.objectContaining({code: 'rate_limited'}));
+  });
+  it('Abbrechen wartet nicht auf das Modell', async () => {
+    const ctl = new AbortController();
+    const p = apple.erzeugeKi({aufruf: () => new Promise(() => {})}).json('P', {signal: ctl.signal});
+    ctl.abort();
+    await expect(p).rejects.toMatchObject({code: 'cancelled'});
+  });
+  it('Status: Fehler beim Aufruf heißt Hilfsprogramm fehlt', async () => {
+    expect(await apple.status(async () => ({status: 'bereit'}))).toBe('bereit');
+    expect(await apple.status(async () => { throw new Error('unbekannter Befehl'); })).toBe('fehlt');
+  });
+  it('jeder Status hat einen Text', () => { for (const s of ['bereit', 'aus', 'laedt', 'geraet', 'system', 'fehlt', 'xyz']) expect(apple.statusText(s)).toBeTruthy(); });
+  it('Anbieter-Auswahl: Apple nur mit Aufruf', () => {
+    expect(kiErzeugen({anbieter: 'apple'})).toBeNull();
+    expect(kiErzeugen({anbieter: 'apple', apple: async () => ({})})).not.toBeNull();
+    expect(anbieter('apple').nurMac).toBe(true);
+  });
+});
+
+describe('Einrichtungsanleitungen', () => {
+  it('für jeden Anbieter eine Anleitung mit mehreren Schritten', () => {
+    for (const a of ANBIETER) {
+      expect(ANLEITUNG[a.id], a.id).toBeTruthy();
+      expect(ANLEITUNG[a.id].schritte.length, a.id).toBeGreaterThanOrEqual(3);
+      expect(anleitungHtml(a.id)).toMatch(/<ol class="anl">/);
+    }
+  });
+  it('Verweis auf die Einstellungen als Sprungweg', () => expect(anleitungHtml('anthropic')).toMatch(/<i>Einstellungen › App und KI<\/i>/));
+  it('Web-App: Ollama-Hinweis mit der eigenen Adresse', () => {
+    expect(anleitungHtml('eigener', {web: true, origin: 'https://beispiel.de'})).toMatch(/OLLAMA_ORIGINS "https:\/\/beispiel.de"/);
+    expect(anleitungHtml('eigener')).not.toMatch(/OLLAMA_ORIGINS/);
+  });
+});

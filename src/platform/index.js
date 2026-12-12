@@ -19,6 +19,7 @@ export const name = umsetzung === tauri ? 'tauri' : umsetzung === claude ? 'clau
 
 export const platform = {
   name,
+  appleKi: !!umsetzung.appleKi,
   init: () => umsetzung.init(),
   einstellungenHtml: () => umsetzung.einstellungenHtml?.() || '',
   aktion: (act, hilfe) => umsetzung.aktion?.(act, hilfe),

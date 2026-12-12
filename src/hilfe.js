@@ -38,7 +38,9 @@ export const HILFE = [
     <p class="hint">In der Desktop-App fragt ein Speichern-Dialog nach dem Ort, auf dem Handy öffnet sich das Teilen-Menü.</p>`],
   ['sicherung', 'Datensicherung', `<div data-hilfe="sicherung"></div>`],
   ['ki', 'KI-Unterstützung', `
-    <p>Mit einem eigenen Schlüssel (Anthropic, OpenAI, Gemini, Mistral oder eigener Server) formuliert die KI Stundenthemen und Lernziele, plant Stundenverläufe mit Tafelbild und liest Stundenpläne aus Fotos. Den Schlüssel trägst du unter <i>Einstellungen › App und KI</i> ein.</p>
-    <p>Die KI sieht nur, was für die jeweilige Aufgabe nötig ist (Thema, Jahrgangsstufe, Lehrplaninhalte), keine Namen von Schülerinnen und Schülern. Ohne Schlüssel funktioniert alles andere genauso.</p>`],
+    <p>Mit einem KI-Dienst formuliert die App Stundenthemen und Lernziele, plant Stundenverläufe mit Tafelbild und liest Stundenpläne aus Fotos. Den Anbieter wählst du unter <i>Einstellungen › App und KI</i>. Ohne KI funktioniert alles andere genauso.</p>
+    <p>Die KI sieht nur, was für die jeweilige Aufgabe nötig ist (Thema, Jahrgangsstufe, Lehrplaninhalte), keine Namen von Schülerinnen und Schülern.</p>
+    <h4 class="eh" style="font-size:14px">Anbieter einrichten, Schritt für Schritt</h4>
+    <div data-hilfe="ki"></div>`],
   ['tasten', 'Tastenkürzel', `<div data-hilfe="tasten"></div>`],
 ];

@@ -9,3 +9,5 @@ src-tauri/target/
 dist-artifact/
 src-tauri/gen/schemas/
 dist-pwa/
+src-tauri/binaries/
+src-tauri/apple-ki/bau/
