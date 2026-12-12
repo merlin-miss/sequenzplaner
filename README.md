@@ -29,12 +29,14 @@ Details: [docs/plan.md](docs/plan.md)
 2. (Neue Versionen veröffentlichen: siehe [docs/releases.md](docs/releases.md).)
 3. `.dmg` öffnen, den Sequenzplaner in „Programme“ ziehen.
 4. Beim ersten Start: Rechtsklick auf die App › **Öffnen** › **Öffnen** (die App ist nicht von Apple notarisiert).
-5. In der App unter **Einrichtung › Allgemein › Datensicherung** die Gesamtsicherung aus dem Claude-Artifact einspielen.
+5. In der App unter **Einstellungen (Zahnrad) › Datensicherung** die Gesamtsicherung aus dem Claude-Artifact einspielen.
 6. Für KI-Funktionen unter **Einstellungen (Zahnrad) › App und KI** einen Anbieter wählen und den eigenen API-Schlüssel eintragen: Anthropic (Standard), OpenAI, Google Gemini, Mistral oder ein eigener OpenAI-kompatibler Server wie Ollama oder LM Studio (ohne Schlüssel, lokal). Die Schlüssel liegen im Schlüsselbund, je Anbieter ein Eintrag.
 
 Daten liegen in `~/Library/Application Support/app.sequenzplaner.desktop/daten/` (eine JSON-Datei je Bereich),
-bei jedem Start entsteht ein Sicherungsstand in `sicherungen/` (die letzten 10 bleiben).
-Neue Versionen bietet die App selbst an (Einrichtung › Allgemein › Nach Updates suchen).
+Sicherungsstände liegen in `sicherungen/`: beim Start, regelmäßig während der Arbeit (Standard: stündlich) und mit ⌘S,
+jeweils nur bei Änderungen. Es bleiben die 10 neuesten (einstellbar) und je einer für die letzten 14 Tage; zurückholen unter
+**Einstellungen › Datensicherung**. Neue Versionen bietet die App selbst an (Einstellungen › App und KI › Nach Updates suchen).
+Die Hilfe (Fragezeichen oben rechts oder Taste `?`) erklärt die Ansichten und listet alle Tastenkürzel.
 
 ## Auf dem Handy nutzen
 
@@ -43,10 +45,10 @@ Die Web-App liegt nach dem ersten Lauf des Workflows „Web-App (GitHub Pages)�
 GitHub Pages gibt es kostenlos nur für öffentliche Repos).
 
 1. Die Adresse in Safari öffnen, dann Teilen › **Zum Home-Bildschirm**. Danach startet der Sequenzplaner wie eine App und läuft auch ohne Internet.
-2. Am Rechner unter **Einrichtung › Allgemein › Datensicherung** „Herunterladen“, die Datei aufs Handy schicken (AirDrop, iCloud Drive).
-3. Auf dem Handy unter **Einrichtung › Allgemein** die Sicherung wiederherstellen. Für einen sauberen Neustart vorher „Daten auf diesem Gerät löschen“.
+2. Am Rechner unter **Einstellungen (Zahnrad) › Datensicherung** „Herunterladen“, die Datei aufs Handy schicken (AirDrop, iCloud Drive).
+3. Auf dem Handy unter **Einstellungen › Datensicherung** die Sicherung wiederherstellen. Für einen sauberen Neustart vorher „Daten auf diesem Gerät löschen“.
 
-Die Daten liegen nur in diesem Browser auf dem Handy (IndexedDB). Es gibt keinen automatischen Abgleich mit dem Rechner;
+Die Daten liegen nur in diesem Browser auf dem Handy (IndexedDB), dazu automatische Sicherungsstände in einer eigenen Datenbank. Es gibt keinen automatischen Abgleich mit dem Rechner;
 der Rechner bleibt das Hauptgerät. Neue Versionen lädt die Web-App im Hintergrund und nutzt sie ab dem nächsten Start.
 
 ## Entwickeln

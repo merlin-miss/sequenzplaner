@@ -30,6 +30,11 @@ await ctx.addInitScript(() => {
       if (cmd === 'ki_schluessel_lesen') return sb[konto] ?? null;
       if (cmd === 'ki_schluessel_setzen') { sb[konto] = args.schluessel; ss('schluessel', sb); return null; }
       if (cmd === 'ki_schluessel_loeschen') { delete sb[konto]; ss('schluessel', sb); return null; }
+      const sich = ls('sicherungen') || {};
+      if (cmd === 'sicherungen_liste') return Object.keys(sich).sort();
+      if (cmd === 'sicherung_anlegen') { const n = '2026-12-1' + Object.keys(sich).length + '_120000-' + args.art; sich[n] = JSON.parse(JSON.stringify(f)); ss('sicherungen', sich); return n; }
+      if (cmd === 'sicherung_lesen') return Object.fromEntries(S.map(s => [s, sich[args.name]?.[s] || []]));
+      if (cmd === 'sicherung_loeschen') { delete sich[args.name]; ss('sicherungen', sich); return null; }
       if (cmd === 'plugin:app|version') return '0.1.0';
       if (cmd === 'plugin:updater|check') return ls('update') ? {rid: 1, currentVersion: '0.1.0', version: '0.2.0', date: null, body: 'Neue Funktionen', rawJson: {}} : null;
       if (cmd === 'plugin:dialog|save') return '/Users/test/Desktop/' + (args.options?.defaultPath || 'export');
@@ -58,6 +63,12 @@ await p.click('#kChips [data-v=k9a]'); await p.waitForTimeout(300);
 await p.locator('main [data-act=sqGen]').first().click(); await p.waitForTimeout(900);
 dateien = await p.evaluate(() => JSON.parse(sessionStorage.getItem('dateien')));
 pruefe(dateien?.plaene?.[0]?.items?.length > 50, 'erzeugte Sequenz wird gespeichert');
+await p.keyboard.press('Control+s'); await p.waitForTimeout(400);
+let sich = await p.evaluate(() => JSON.parse(sessionStorage.getItem('sicherungen')) || {});
+pruefe(Object.keys(sich).some(n => n.endsWith('-hand')), 'Strg/⌘+S legt einen Sicherungsstand an');
+await einst('daten');
+pruefe(/von Hand/.test(await p.innerText('#sbOpt')) && /Datenordner/.test(await p.innerText('#sbOpt')), 'Sicherungsstände in den Einstellungen');
+await einstZu();
 
 await p.reload(); await p.waitForTimeout(900);
 await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(400);

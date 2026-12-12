@@ -29,7 +29,7 @@ await p.goto(BASE + '#einrichtung'); await p.waitForTimeout(800);
 pruefe(!(await p.locator('#einTabs').innerText()).includes('Allgemein') && await p.locator('#einTabs [data-v=lehrplan]').count() === 1, 'Einrichtung ohne „Allgemein“, mit „Fächer und Lehrplan“');
 await p.click('header [data-act=einst]'); await p.waitForTimeout(200);
 pruefe(await p.locator('#einst').evaluate(d => d.open), 'Zahnrad öffnet die Einstellungen');
-pruefe(await p.locator('#einstNav button').count() === 5, 'fünf Bereiche (ohne „App und KI“ im Artifact-Modus)');
+pruefe(await p.locator('#einstNav button').count() === 6, 'sechs Bereiche (ohne „App und KI“ im Artifact-Modus)');
 await p.click('#thm [data-v=dark]'); await p.click('#akz [data-v=petrol]'); await p.click('#zoomSeg [data-v="1.1"]');
 const wurzel = await p.evaluate(() => [document.documentElement.dataset.sp, document.documentElement.dataset.akzent, getComputedStyle(document.body).zoom]);
 pruefe(wurzel[0] === 'dark' && wurzel[1] === 'petrol' && Number(wurzel[2]) === 1.1, `Farbmodus, Akzentfarbe, Schriftgröße greifen (${wurzel.join(', ')})`);
@@ -73,6 +73,28 @@ for (const v of ['pdf', 'xlsx', 'doc', 'csv', 'json']) {
 }
 const saved = await p.evaluate(() => window.__saved);
 for (const ext of ['pdf', 'xlsx', 'doc', 'csv', 'json']) pruefe(saved.some(([n, s]) => n.endsWith('.' + ext) && s > 1000), `Export ${ext}`);
+/* Tastenkürzel und Hilfe */
+await p.keyboard.press('k'); await p.waitForTimeout(250);
+pruefe(await p.evaluate(() => location.hash) === '#kalender', 'Taste K öffnet den Kalender');
+await p.keyboard.press('w'); await p.waitForTimeout(250);
+const kw0 = await p.textContent('#wTitel');
+await p.keyboard.press('ArrowRight'); await p.waitForTimeout(250);
+pruefe(await p.evaluate(() => location.hash) === '#woche' && await p.textContent('#wTitel') !== kw0, 'Taste W und Pfeil rechts: nächste Woche');
+await p.keyboard.press('t'); await p.waitForTimeout(250);
+pruefe(await p.textContent('#wTitel') === kw0, 'Taste T: zurück zu heute');
+await p.keyboard.press('2'); await p.waitForTimeout(250);
+pruefe(await p.locator('#kChips [data-v=k10b][aria-pressed=true], #kChips [data-v=k10b].on').count() === 1, 'Taste 2 wählt die zweite Klasse');
+await p.keyboard.press('Shift+?'); await p.waitForTimeout(250);
+pruefe(await p.locator('#hilfe').evaluate(d => d.open) && /Erste Schritte/.test(await p.innerText('#hilfe')), 'Fragezeichen öffnet die Hilfe');
+await p.click('#hilfeNav [data-v=tasten]'); await p.waitForTimeout(150);
+pruefe(await p.locator('#hilfeText table.tasten tr').count() >= 12, 'Hilfe zeigt die Tastenkürzel');
+await p.keyboard.press('p'); await p.waitForTimeout(150);
+pruefe(await p.evaluate(() => location.hash) === '#woche', 'in der Hilfe springen Buchstaben nicht');
+await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+await einst('tasten'); await p.uncheck('[data-uiopt=tasten]'); await einstZu();
+await p.keyboard.press('k'); await p.waitForTimeout(250);
+pruefe(await p.evaluate(() => location.hash) === '#woche', 'Kürzel ohne Zusatztaste abschaltbar');
+await einst('tasten'); await p.check('[data-uiopt=tasten]'); await einstZu();
 await p.evaluate(() => location.hash = '#einrichtung'); await p.waitForTimeout(300);
 await p.click('#einTabs [data-v=lehrplan]'); await p.waitForTimeout(200);
 pruefe(await p.locator('#drop').isVisible() && /Themen vorhanden/.test(await p.textContent('#thInfo')), 'Werkstatt-Import unter Einrichtung › Fächer und Lehrplan');
