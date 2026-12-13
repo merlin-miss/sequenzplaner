@@ -18,6 +18,7 @@ import {initKi1, kiTitel, verlaufDlg, verlaufErzeugen, verlaufText} from './ui/k
 import {ankText, ergebnisDlg, initLn1, lnAuto, lnBau, lnDlgRender, lnPdf, lnSpeichern, lnText} from './ui/ln.js';
 import {matById, matWahl, matZeig} from './ui/material.js';
 import {abdeckung, cfgEdit, cfgFuer, cfgOpen, offen, renderSequenz, zeiten} from './ui/planung.js';
+import {abglAnwenden, abglExport, abglPruefen} from './ui/abgleich.js';
 import {bkExport, bkPruefen, bkRestore, sbAufraeumen, sbDl, sbGestartet, sbHol, sbHolOk, sbJetzt, sbStart} from './ui/sicherung.js';
 import {dbStore, del, memStore, put} from './ui/speicher.js';
 import {cmdkAuf, initSuche1} from './ui/suche.js';
@@ -122,6 +123,9 @@ document.addEventListener('click', async ev => {
   else if (act === 'hilfeGeh') { ev.preventDefault(); hilfeGeh(v); }
   else if (act === 'hilfeZu') $('hilfe').close();
   else if (act === 'bkRestore') bkRestore(b);
+  else if (act === 'abglAnwenden') abglAnwenden(true);
+  else if (act === 'abglNurHier') abglAnwenden(false);
+  else if (act === 'abglExport') abglExport();
   else if (act === 'tag') editTermin(null, {von: v, art: 'tag'});
   else if (act === 'klNeu') editKlasse(null);
   else if (act === 'klEdit') editKlasse(S.klassen.find(k => k.id === v));
@@ -154,6 +158,7 @@ document.addEventListener('change', async ev => {
   if (ev.target.closest?.('#macForm')) { macInfo(); return; }
   const t = ev.target;
   if (t.id === 'thFile' && t.files[0]) { themenImport(await t.files[0].text()); t.value = ''; }
+  if (t.id === 'abglFile' && t.files[0]) { abglPruefen(await t.files[0].text()); t.value = ''; }
   if (t.id === 'bkFile' && t.files[0]) { bkPruefen(await t.files[0].text()); t.value = ''; }
   if (t.id === 'selSj') { ui.sj = t.value; ui.klasse = ''; t.blur(); render(); }
   if (t.id === 'tmArt') { ui.tmArt = t.value; renderTermine(); }

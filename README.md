@@ -48,7 +48,7 @@ GitHub Pages gibt es kostenlos nur für öffentliche Repos).
 2. Am Rechner unter **Einstellungen (Zahnrad) › Datensicherung** „Herunterladen“, die Datei aufs Handy schicken (AirDrop, iCloud Drive).
 3. Auf dem Handy unter **Einstellungen › Datensicherung** die Sicherung wiederherstellen. Für einen sauberen Neustart vorher „Daten auf diesem Gerät löschen“.
 
-Die Daten liegen nur in diesem Browser auf dem Handy (IndexedDB), dazu automatische Sicherungsstände in einer eigenen Datenbank. Es gibt keinen automatischen Abgleich mit dem Rechner;
+Die Daten liegen nur in diesem Browser auf dem Handy (IndexedDB), dazu automatische Sicherungsstände in einer eigenen Datenbank. Ein Abgleich mit dem Rechner läuft über eine Datei in iCloud Drive (**Einstellungen › Datensicherung › Mit Datei abgleichen**; je Eintrag gilt der neuere Stand, auch Löschungen kommen an), aber nicht automatisch im Hintergrund;
 der Rechner bleibt das Hauptgerät. Neue Versionen lädt die Web-App im Hintergrund und nutzt sie ab dem nächsten Start.
 
 ## Entwickeln

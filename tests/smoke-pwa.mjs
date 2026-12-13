@@ -39,6 +39,18 @@ pruefe(await zahl(p, /(\d+) Klassen/) === 2, 'Sicherung eingespielt');
 await p.reload(); await p.waitForTimeout(800);
 await einst('daten');
 pruefe(await zahl(p, /(\d+) Klassen/) === 2, 'Daten nach Neuladen noch da');
+
+/* Abgleich mit einer Datei vom anderen Gerät: neuere und neue Einträge kommen an */
+{
+  const o = JSON.parse(daten.toString()), k0 = o.sammlungen.klassen[0];
+  o.sammlungen.klassen.push({...k0, id: 'abgl-neu', name: 'Neu vom Mac', _g: Date.now() + 5000});
+  await p.setInputFiles('#abglFile', {name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(o))}); await p.waitForTimeout(400);
+  pruefe(/Aus der Datei übernommen/.test(await p.innerText('#dlg')), 'Abgleich: Vorschau zeigt Änderungen');
+  await p.click('[data-act=abglNurHier]'); await p.waitForTimeout(700);
+  await einst('daten');
+  pruefe(await zahl(p, /(\d+) Klassen/) === 3, 'Abgleich: neue Klasse übernommen');
+  pruefe(/Zuletzt abgeglichen/.test(await p.textContent('#abglInfo')), 'Abgleich: Datum vermerkt');
+}
 await p.waitForTimeout(2200); await einst('daten');
 pruefe(/beim Start/.test(await p.innerText('#sbOpt')), 'Sicherungsstand beim Öffnen angelegt');
 await einstZu();

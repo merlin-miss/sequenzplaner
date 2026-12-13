@@ -5,8 +5,7 @@ Vollständiger Plan (mit Vergleich der Optionen): Claude-Doc „Sequenzplaner al
 ## Entscheidungen (11.12.2026)
 
 - Eine Web-Codebasis (Vite), Desktop mit **Tauri 2**, Handy als **PWA** auf GitHub Pages. Kein Electron.
-- **Synchronisation:** zunächst keine. Desktop ist das Hauptgerät; das Handy liest eine exportierte Sicherung.
-  Später Abgleich über eine Datei in iCloud Drive.
+- **Synchronisation:** Abgleich über eine Datei in iCloud Drive (Einstellungen › Datensicherung › Abgleich mit anderem Gerät), je Eintrag gilt der neuere Stand. Kein Abgleich im Hintergrund; auf dem Handy wählt man die Datei von Hand.
 - **KI:** bleibt, mit eigenem Anthropic-API-Schlüssel (macOS-Schlüsselbund), abschaltbar. Ohne Schlüssel
   werden KI-Knöpfe ausgeblendet.
 - **Apple-Entwicklerkonto:** vorerst nicht. Beim ersten Start „Rechtsklick › Öffnen“.

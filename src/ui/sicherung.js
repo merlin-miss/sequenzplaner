@@ -14,8 +14,8 @@ import {MAC} from './suche.js';
 /* ---------- Gesamtsicherung (Umzug in die installierbare App) ---------- */
 export const BK_NAMEN = {klassen: 'Klassen', termine: 'Termine', regeln: 'Regeln', schuljahre: 'Schuljahre', einstellungen: 'Einstellungen', themen: 'Themen', plaene: 'Sequenzen', material: 'Material'};
 let bkWartet = null;
-const sammlungenJetzt = () => { const o = {}; for (const c of COLL) o[c] = JSON.parse(JSON.stringify(S[c])); return o; };
-const bkObjekt = (sammlungen, erstellt = new Date()) => ({format: 'sequenzplaner-backup', version: 1, schema: 1, erstellt: erstellt.toISOString(), quelle: platform.name === 'claude' ? 'claude-artifact' : platform.name, anzahl: Object.fromEntries(COLL.map(c => [c, (sammlungen[c] || []).length])), sammlungen});
+export const sammlungenJetzt = () => { const o = {}; for (const c of COLL) o[c] = JSON.parse(JSON.stringify(S[c])); return o; };
+export const bkObjekt = (sammlungen, erstellt = new Date()) => ({format: 'sequenzplaner-backup', version: 1, schema: 1, erstellt: erstellt.toISOString(), quelle: platform.name === 'claude' ? 'claude-artifact' : platform.name, anzahl: Object.fromEntries(COLL.map(c => [c, (sammlungen[c] || []).length])), sammlungen});
 export async function bkExport() {
   const o = bkObjekt(sammlungenJetzt());
   const t = JSON.stringify(o, null, 2), d = heute();
