@@ -141,6 +141,11 @@
       <section class="es" data-es="daten"><h4 class="eh">Datensicherung</h4><p class="hint" style="margin-top:-4px" id="bkInfo"></p>
       <div class="row first" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="bkExport">Gesamtsicherung herunterladen</button><label class="btn"><input type="file" id="bkFile" accept=".json,application/json" hidden>Sicherung wiederherstellen …</label></div>
       <p class="hint" style="margin:10px 0 0">Die Sicherung enthält alle Klassen, Termine, Regeln, Schuljahre, Einstellungen, Lehrplanthemen, Sequenzen und Material in einer Datei. Mit ihr bringst du deine Daten auf ein anderes Gerät, etwa vom Mac aufs Handy. Wiederherstellen ergänzt und überschreibt Einträge mit gleicher Kennung, löscht aber nichts.</p>
+        <h4 class="eh">Abgleich mit anderem Gerät</h4>
+        <p class="hint" style="margin-top:-4px">Hält Mac und Handy auf demselben Stand, über eine Datei in iCloud Drive. Je Eintrag gilt der neuere Stand, Löschungen werden mit übernommen.</p>
+        <div class="row first" style="gap:8px;flex-wrap:wrap"><label class="btn pri"><input type="file" id="abglFile" accept=".json,application/json" hidden>Mit Datei abgleichen …</label><button class="btn" data-act="abglExport">Abgleichsdatei speichern</button></div>
+        <p class="hint" style="margin:8px 0 0" id="abglInfo"></p>
+        <div id="abglAutoOpt"></div>
         <div id="sbOpt"></div>
         <h4 class="eh">An die Sicherung erinnern</h4><div id="bkErOpt"></div></section>
       <section class="es" data-es="tasten"><h4 class="eh">Tastenkürzel</h4><div id="tastenOpt"></div></section>

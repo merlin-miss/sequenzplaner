@@ -164,6 +164,42 @@ fn datei_schreiben(pfad: String, inhalt: Vec<u8>) -> Result<(), String> {
     fs::write(pfad, inhalt).map_err(fehler)
 }
 
+/// Abgleichsdatei (Einstellungen › Datensicherung): Ordner „Sequenzplaner“ in iCloud Drive, falls es iCloud Drive auf diesem Rechner gibt.
+fn icloud_ordner() -> Option<PathBuf> {
+    let home = std::env::var_os("HOME")?;
+    let basis = PathBuf::from(home).join("Library/Mobile Documents/com~apple~CloudDocs");
+    if basis.is_dir() { Some(basis.join("Sequenzplaner")) } else { None }
+}
+
+/// Nur .json-Dateien: die Oberfläche liest und schreibt nur die Abgleichsdatei.
+fn pruefe_abgleich_pfad(pfad: &str) -> Result<PathBuf, String> {
+    let p = PathBuf::from(pfad);
+    if p.extension().and_then(|e| e.to_str()) == Some("json") && p.is_absolute() { Ok(p) } else { Err(format!("Ungültiger Pfad für die Abgleichsdatei: {pfad}")) }
+}
+
+#[tauri::command]
+fn abgleich_standardordner() -> Option<String> {
+    icloud_ordner().map(|p| p.to_string_lossy().into_owned())
+}
+
+/// Inhalt der Abgleichsdatei; None, wenn es sie noch nicht gibt.
+#[tauri::command]
+fn abgleich_lesen(pfad: String) -> Result<Option<String>, String> {
+    let p = pruefe_abgleich_pfad(&pfad)?;
+    match fs::read_to_string(&p) {
+        Ok(t) => Ok(Some(t)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(fehler(e)),
+    }
+}
+
+#[tauri::command]
+fn abgleich_schreiben(pfad: String, inhalt: String) -> Result<(), String> {
+    let p = pruefe_abgleich_pfad(&pfad)?;
+    if let Some(dir) = p.parent() { fs::create_dir_all(dir).map_err(fehler)?; }
+    atomar_schreiben(&p, inhalt.as_bytes())
+}
+
 #[tauri::command]
 fn ordner_info(app: AppHandle) -> Result<String, String> {
     Ok(app_ordner(&app)?.to_string_lossy().into_owned())
@@ -254,6 +290,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             daten_laden, daten_speichern, datei_schreiben, ordner_info,
+            abgleich_standardordner, abgleich_lesen, abgleich_schreiben,
             sicherung_anlegen, sicherungen_liste, sicherung_lesen, sicherung_loeschen,
             ki_schluessel_lesen, ki_schluessel_setzen, ki_schluessel_loeschen, apple_ki
         ])
@@ -263,7 +300,7 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{apple_ki_antwort, pruefe_stand, schluessel_konto};
+    use super::{apple_ki_antwort, pruefe_abgleich_pfad, pruefe_stand, schluessel_konto};
 
     #[test]
     fn stand_namen() {
@@ -272,6 +309,13 @@ mod tests {
         assert!(pruefe_stand("../daten").is_err());
         assert!(pruefe_stand("2026-12-12_101500/../x").is_err());
         assert!(pruefe_stand("2026-12-12_101500-Auto").is_err());
+    }
+
+    #[test]
+    fn abgleich_pfade() {
+        assert!(pruefe_abgleich_pfad("/Users/x/Library/Mobile Documents/com~apple~CloudDocs/Sequenzplaner/a.json").is_ok());
+        assert!(pruefe_abgleich_pfad("/etc/passwd").is_err());
+        assert!(pruefe_abgleich_pfad("relativ/a.json").is_err());
     }
 
     #[test]

@@ -26,3 +26,9 @@ Jeder Eintrag einer Sammlung hat ein Feld `id`. Wiederherstellen ergänzt und ü
 - `themen` nutzt dieselben IDs wie die Aufgabenwerkstatt (z. B. `wr-12-ea-1-2`).
 
 Sicherungsdateien enthalten persönliche Planungsdaten und werden nicht eingecheckt (`.gitignore`).
+
+## Abgleich zwischen Geräten
+
+- Jeder beim Speichern geänderte Eintrag trägt `_g` (Zeitstempel in Millisekunden). Einträge ohne `_g` (ältere Daten) gelten als ältester Stand.
+- Löschungen stehen in `einstellungen` im Eintrag `geloescht`: `{"id": "geloescht", "items": {"klassen/abc": 1799999999999}}`, 180 Tage lang.
+- Der Abgleich (Einstellungen › Datensicherung) nimmt je Eintrag den neueren Stand; ein Eintrag, der nach seiner Löschung wieder bearbeitet wurde, bleibt erhalten. Die Abgleichsdatei hat das Format der Gesamtsicherung. Logik: `src/core/abgleich.js`.

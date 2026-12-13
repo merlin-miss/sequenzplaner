@@ -37,6 +37,9 @@ await ctx.addInitScript(() => {
       if (cmd === 'sicherung_lesen') return Object.fromEntries(S.map(s => [s, sich[args.name]?.[s] || []]));
       if (cmd === 'sicherung_loeschen') { delete sich[args.name]; ss('sicherungen', sich); return null; }
       if (cmd === 'apple_ki') { const st = ls('appleStatus') || 'bereit'; if (st !== 'bereit' || args.eingabe?.modus === 'status') return {status: st}; ss('appleAnfrage', args.eingabe); return {text: '{"ok": true}'}; }
+      if (cmd === 'abgleich_standardordner') return '/Users/test/iCloud/Sequenzplaner';
+      if (cmd === 'abgleich_lesen') return ls('abglDatei');
+      if (cmd === 'abgleich_schreiben') { ss('abglDatei', args.inhalt); return null; }
       if (cmd === 'plugin:app|version') return '0.1.0';
       if (cmd === 'plugin:updater|check') return ls('update') ? {rid: 1, currentVersion: '0.1.0', version: '0.2.0', date: null, body: 'Neue Funktionen', rawJson: {}} : null;
       if (cmd === 'plugin:dialog|save') return '/Users/test/Desktop/' + (args.options?.defaultPath || 'export');
@@ -141,6 +144,22 @@ await einstZu();
 await p.click('.hilfeb'); await p.click('#hilfeNav [data-v=start]'); await p.waitForTimeout(200);
 await p.click('#hilfeText a.hlink:text("Einrichtung › Klassen")'); await p.waitForTimeout(400);
 pruefe(/#einrichtung$/.test(p.url()) && !await p.locator('#hilfe').evaluate(d => d.open), 'Hilfe: Link springt zu Einrichtung › Klassen');
+
+/* Automatischer Abgleich mit der Datei in iCloud Drive */
+await p.evaluate(() => location.hash = '#einrichtung'); await p.waitForTimeout(300);
+await einst('daten');
+pruefe(/iCloud Drive/.test(await p.textContent('#abglAutoOpt')), 'Abgleich: Option und Ordner sichtbar (Desktop)');
+await p.check('[data-uiopt=abglAuto]'); await p.waitForTimeout(1500);
+let abgl = await p.evaluate(() => JSON.parse(sessionStorage.getItem('abglDatei') || 'null'));
+pruefe(abgl && JSON.parse(abgl).sammlungen.klassen.length === 2, 'Abgleich: Datei in iCloud geschrieben');
+const fremd = JSON.parse(abgl); fremd.sammlungen.klassen.push({...fremd.sammlungen.klassen[0], id: 'vom-handy', name: 'Vom Handy', _g: Date.now() + 9000});
+await p.evaluate(t => sessionStorage.setItem('abglDatei', JSON.stringify(t)), JSON.stringify(fremd));
+await p.evaluate(() => { Object.defineProperty(document, 'hidden', {value: false, configurable: true}); document.dispatchEvent(new Event('visibilitychange')); });
+await p.waitForTimeout(4000);
+dateien = await p.evaluate(() => JSON.parse(sessionStorage.getItem('dateien')));
+pruefe(dateien.klassen.some(k => k.id === 'vom-handy'), 'Abgleich: Änderung vom anderen Gerät übernommen');
+sich = await p.evaluate(() => JSON.parse(sessionStorage.getItem('sicherungen')) || {});
+pruefe(Object.keys(sich).some(n => n.endsWith('-vorher')), 'Abgleich: Stand vor dem Übernehmen gesichert');
 pruefe(!jsFehler.length, 'keine JavaScript-Fehler' + (jsFehler.length ? ': ' + jsFehler.join(' | ') : ''));
 
 await b.close();

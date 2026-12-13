@@ -48,7 +48,7 @@ GitHub Pages gibt es kostenlos nur für öffentliche Repos).
 2. Am Rechner unter **Einstellungen (Zahnrad) › Datensicherung** „Herunterladen“, die Datei aufs Handy schicken (AirDrop, iCloud Drive).
 3. Auf dem Handy unter **Einstellungen › Datensicherung** die Sicherung wiederherstellen. Für einen sauberen Neustart vorher „Daten auf diesem Gerät löschen“.
 
-Die Daten liegen nur in diesem Browser auf dem Handy (IndexedDB), dazu automatische Sicherungsstände in einer eigenen Datenbank. Es gibt keinen automatischen Abgleich mit dem Rechner;
+Die Daten liegen nur in diesem Browser auf dem Handy (IndexedDB), dazu automatische Sicherungsstände in einer eigenen Datenbank. Ein Abgleich mit dem Rechner läuft über eine Datei in iCloud Drive (**Einstellungen › Datensicherung › Mit Datei abgleichen**; je Eintrag gilt der neuere Stand, auch Löschungen kommen an), aber auf dem Handy nicht automatisch im Hintergrund (die Desktop-App kann es: Einstellungen › Datensicherung › Automatisch abgleichen);
 der Rechner bleibt das Hauptgerät. Neue Versionen lädt die Web-App im Hintergrund und nutzt sie ab dem nächsten Start.
 
 ## Entwickeln
@@ -71,7 +71,12 @@ Den Rauchtest braucht einmalig `npx playwright install chromium`.
 ## Ordner
 
 - `index.html` – Grundgerüst der Oberfläche
-- `src/app.js` – Oberfläche und Abläufe (Ansichten, Dialoge, Exporte, KI)
+- `src/app.js` – Einstieg: verbindet die Teile, registriert die zentralen Klick- und Änderungs-Verteiler, startet die App
+- `src/ui/` – Oberfläche, nach Bereichen getrennt (jedes Modul exportiert Funktionen; Ereignis-Listener stehen in `init…()`-Funktionen, die `app.js` aufruft):
+  - `helfer.js` gemeinsamer Zustand (`ui`, `app`) und kleine Hilfen · `speicher.js` Datenbank-Anbindung · `ansichten.js` Navigation
+  - `woche.js` Woche, Ist-Stand, Heute-Karte · `planung.js` Sequenzplanung · `verschieben.js` Drag & Drop, Rückgängig · `ln.js` Leistungsnachweise
+  - `einrichtung.js` Klassen, Termine, Regeln, Schuljahr, Ferienabgleich · `einstellungen.js` Zahnrad-Menü · `unterrichtshilfen.js` Vertretung, „Ich kann …“, Wiederholung
+  - `ki.js` KI-Funktionen · `export.js` Excel/PDF/CSV · `ical.js` Kalender-Export · `material.js` Aufgabenwerkstatt · `sicherung.js` Sicherungen · `suche.js` ⌘K · `hilfe-tasten.js` Hilfe und Tastenkürzel
 - `src/core/` – Rechenlogik ohne Oberfläche, mit Tests:
   - `datum.js` Datums- und Formathilfen · `feiertage.js` Feiertage Bayern · `schuljahr.js` Schuljahr und Tagesarten
   - `stunden.js` Unterrichtseinheiten mit Ausfällen · `sequenz.js` Sequenz erzeugen, zuordnen, verschieben
@@ -84,5 +89,5 @@ Den Rauchtest braucht einmalig `npx playwright install chromium`.
 - `src/lib/` – Export-Bibliotheken (npm) bzw. CDN-Variante für das Artifact
 - `tests/unit/` – Unit-Tests · `tests/smoke*.mjs` – Rauchtests im Browser (Web, nachgebildete Desktop-Umgebung, Web-App mit Service Worker) · `tests/fixtures/` – erfundene Testdaten
 - `assets/app-icon.png` – App-Symbol (daraus erzeugt `npx tauri icon` alle Größen) · `public/icons/` – Symbole der Web-App
-- `legacy/` – Artifact-Stand vor M1 und Redesign-Prototyp, nur zum Nachschlagen
+- `legacy/` – Artifact-Stand vor M1, nur zum Nachschlagen
 - `docs/` – Plan, Datenformat, Veröffentlichen neuer Versionen

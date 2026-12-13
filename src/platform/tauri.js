@@ -3,7 +3,7 @@
    auf dem Mac auch Apples lokales Modell (Apple Intelligence).
    Anfragen an andere Anbieter laufen über das HTTP-Plugin von Tauri, damit Browser-Sperren (CORS) nicht greifen. */
 import {invoke} from '@tauri-apps/api/core';
-import {save} from '@tauri-apps/plugin-dialog';
+import {open, save} from '@tauri-apps/plugin-dialog';
 import {getVersion} from '@tauri-apps/api/app';
 import {check} from '@tauri-apps/plugin-updater';
 import {relaunch} from '@tauri-apps/plugin-process';
@@ -25,6 +25,13 @@ const dateien = {
 
 let ordner = '', version = '';
 /* Apples lokales Modell nur auf dem Mac (Hilfsprogramm neben der App, siehe src-tauri/apple-ki) */
+/* Abgleichsdatei im Dateisystem (iCloud Drive): Ordner, lesen, schreiben */
+export const abgleichDatei = {
+  standardordner: () => invoke('abgleich_standardordner'),
+  lesen: pfad => invoke('abgleich_lesen', {pfad}),
+  schreiben: (pfad, inhalt) => invoke('abgleich_schreiben', {pfad, inhalt}),
+  waehleOrdner: () => open({directory: true, title: 'Ordner für die Abgleichsdatei (z. B. in iCloud Drive)'}),
+};
 export const appleKi = /Macintosh|Mac OS X/.test(navigator.userAgent);
 const ki = kiBereich({
   speicher: {
