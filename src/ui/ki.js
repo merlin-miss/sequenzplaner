@@ -59,7 +59,7 @@ Gib für jede Stunde an:
 - "inhalte": die behandelten Inhalte als kurze Stichpunkte
 Antworte nur mit JSON: {"stunden":[genau ${st.length} Einträge {"titel":"…","lernziele":["…"],"inhalte":["…"]}],"hinweis":"…"}`;
     try {
-      const res = await app.ki.json(prompt, {signal: app.ctl.signal, modelTier: 'default'});
+      const res = await app.ki.json(prompt, {signal: app.ctl.signal, modelTier: 'default', schema: 'stunden'});
       const arr = Array.isArray(res) ? res : (res?.stunden || []);
       st.forEach((x, i) => { const r = arr[i]; if (!r || !r.titel) return; const j = items.findIndex(y => y.id === x.id);
         items[j] = {...items[j], titel: kurzT(r.titel, 90), ziele: (Array.isArray(r.lernziele) ? r.lernziele : []).map(String).filter(Boolean).slice(0, (lenId.get(x.id) || 1) > 1 ? 3 : 2), inhalte: Array.isArray(r.inhalte) && r.inhalte.length ? r.inhalte.map(String) : items[j].inhalte, ki: true}; });
@@ -73,7 +73,7 @@ Antworte nur mit JSON: {"stunden":[genau ${st.length} Einträge {"titel":"…","
     if (teilOk) ok++;
   }
   app.ctl = null; busy('');
-  toast(ok + ' von ' + gruppen.length + ' Themen ausformuliert.');
+  toast(ok + ' von ' + gruppen.length + ' Themen ausformuliert.' + (ok < gruppen.length ? ' Fertige Stunden bleiben erhalten; zum Fortsetzen „Mit KI formulieren › Nur leere Stunden“ wählen.' : ''));
 }
 /* ---------- Stundenplan per Foto (KI) ---------- */
 async function bildKlein(file) {

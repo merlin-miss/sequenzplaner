@@ -38,13 +38,13 @@ export async function status(aufruf) {
 export function erzeugeKi({aufruf}) {
   return {
     async limits() { return {images: false, klein: true, maxEinheiten: MAX_EINHEITEN}; },
-    async json(prompt, {signal, modelTier = 'default'} = {}) {
+    async json(prompt, {signal, modelTier = 'default', schema} = {}) {
       if (signal?.aborted) throw {code: 'cancelled'};
       /* abbrechen: das Hilfsprogramm rechnet zu Ende, die App wartet aber nicht mehr */
       const abbruch = new Promise((_, rej) => signal?.addEventListener('abort', () => rej({code: 'cancelled'}), {once: true}));
       /* Das kleine Modell hält das JSON-Format nicht immer ein: bis zu zweimal mit Erinnerung wiederholen */
       for (let versuch = 0; ; versuch++) {
-        const anfrage = aufruf({system: SYSTEM, prompt: versuch ? prompt + '\n\nWICHTIG: Antworte ausschließlich mit dem JSON-Objekt. Das erste Zeichen ist { und das letzte }. Kein Text davor oder danach, kein Markdown.' : prompt, temperatur: versuch ? 0.1 : modelTier === 'quick' ? 0.2 : 0.4});
+        const anfrage = aufruf({system: SYSTEM, prompt: versuch ? prompt + '\n\nWICHTIG: Antworte ausschließlich mit dem JSON-Objekt. Das erste Zeichen ist { und das letzte }. Kein Text davor oder danach, kein Markdown.' : prompt, temperatur: versuch ? 0.1 : modelTier === 'quick' ? 0.2 : 0.4, ...(schema ? {schema} : {})});
         let res;
         try { res = await Promise.race([anfrage, abbruch]); }
         catch (e) { if (e?.code) throw e; throw {code: 'api_error', message: String(e?.message || e)}; }
