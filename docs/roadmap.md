@@ -25,13 +25,13 @@ Die Roadmap ist nach **Zuständigkeit** gegliedert: Zuerst das priorisierte Back
 
 Reihenfolge = empfohlene Abarbeitung. Aufwand: S = bis ca. 1 Stunde, M = einige Stunden, L = mehr als ein Tag. „Selbst prüfbar“ sagt, wie weit Claude ohne Merlin abnehmen kann.
 
-| Prio | ID | Aufgabe | Aufwand | Selbst prüfbar | Warum an dieser Stelle |
+| Prio (✅ = erledigt am 13.12.2026) | ID | Aufgabe | Aufwand | Selbst prüfbar | Warum an dieser Stelle |
 | --- | --- | --- | --- | --- | --- |
-| 1 | A1 | Lint-Warnungen beseitigen, Lint streng stellen | S | voll | Sauberer Ausgangspunkt, schnell |
-| 2 | A2 | Handy-Prüfung in der CI | M | voll | Fängt Fehler wie die festgepinnte Leiste künftig automatisch |
-| 3 | A3 | Ende-zu-Ende-Test „Neue Lehrkraft“ | S | voll | Schützt den Einstieg für alle Fächer gegen Rückschritte |
-| 4 | A4 | Version 0.5.0 vorbereiten | S | voll | Bringt die Änderungen dieser Session zu den Nutzern |
-| 5 | A5 | Apple-Hinweis und Modellempfehlung in den Einstellungen | S | voll | Billig, nimmt Frust bei Apple Intelligence |
+| ✅ 1 | A1 | Lint-Warnungen beseitigen, Lint streng stellen | S | voll | Sauberer Ausgangspunkt, schnell |
+| ✅ 2 | A2 | Handy-Prüfung in der CI | M | voll | Fängt Fehler wie die festgepinnte Leiste künftig automatisch |
+| ✅ 3 | A3 | Ende-zu-Ende-Test „Neue Lehrkraft“ | S | voll | Schützt den Einstieg für alle Fächer gegen Rückschritte |
+| ✅ 4 | A4 | Version 0.5.0 vorbereiten | S | voll | Bringt die Änderungen dieser Session zu den Nutzern |
+| ✅ 5 | A5 | Apple-Hinweis und Modellempfehlung in den Einstellungen | S | voll | Billig, nimmt Frust bei Apple Intelligence |
 | 6 | A6 | Ersteinrichtungs-Assistent | M | voll | Größter Hebel gegen Reibung für andere Fächer |
 | 7 | A7 | KI-Themenvorschläge | M | Logik voll, KI-Qualität nur mit Merlin | Der zweite große Hebel für andere Fächer |
 | 8 | A8 | Kursarten und Fachvorlagen bereinigen | S–M | Code voll, Inhalt nur mit Merlin | Entfernt letzte INF/WR-Prägung |
@@ -123,7 +123,7 @@ Reihenfolge nach Dringlichkeit. Claude kann hier nichts ersetzen, weil ein echte
 
 | ID | Aufgabe | Blockiert | Abnahme |
 | --- | --- | --- | --- |
-| B1 | Mac-App lokal bauen (`npm run app:build`), im Build-Log auf „Schema-Ausgabe nicht übersetzbar“ achten; bei dem Hinweis Log an Claude | A9 (Swift-Teil) | Kein Hinweis, oder Log liegt vor |
+| B1 | Mac-App lokal bauen (`npm run app:build`), im Build-Log auf „Schema-Ausgabe nicht übersetzbar“ achten; bei dem Hinweis Log an Claude. Die CI baut das Swift-Hilfsprogramm auf einem macOS-Runner (Job `apple-ki`): dort steht derselbe Hinweis im Log des Pull Requests | A9 (Swift-Teil) | Kein Hinweis, oder Log liegt vor |
 | B2 | KI-Stichproben: Stundenthemen mit Apple Intelligence (ein Thema, mindestens 5 Stunden, drei Läufe) und mit je einem lokalen und einem Cloud-Modell; Ergebnisse knapp notieren (kein `bad_json`, Qualität, Dauer) | A5 (Tabelle), A7, A9, A13 (Qualität) | Notizen in `docs/ki-tests.md` oder als Nachricht |
 | B3 | Neue Version veröffentlichen (Ablauf in [releases.md](releases.md)), Updater prüfen | Auslieferung von A1 bis A8 | Release 0.5.0 mit .dmg und .msi, Updater bietet sie an |
 | B4 | Regelvorlagen und Themenvorschläge mit einer Lehrkraft je Fachgruppe (Sprachen, MINT, Gesellschaft, Musisch/Sport/Religion) gegen GSO und Fachschaftsbeschlüsse prüfen; Korrekturen an Claude geben | A8 (Inhalt), A7 (Qualität) | Liste der Korrekturen |

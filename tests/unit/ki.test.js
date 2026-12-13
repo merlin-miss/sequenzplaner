@@ -170,6 +170,18 @@ describe('Apple Intelligence (lokal)', () => {
     expect(await apple.erzeugeKi({aufruf}).json('P')).toEqual({stunden: []});
     expect(aufruf.mock.calls[0][0]).toMatchObject({system: SYSTEM, prompt: 'P'});
   });
+  it('wiederholt bei ungültigem JSON und gibt das Schema weiter', async () => {
+    const aufruf = vi.fn().mockResolvedValueOnce({text: 'Gern! Hier ist nichts'}).mockResolvedValueOnce({text: '{"stunden":[{"titel":"A"}]}'});
+    expect(await apple.erzeugeKi({aufruf}).json('P', {schema: 'stunden'})).toEqual({stunden: [{titel: 'A'}]});
+    expect(aufruf).toHaveBeenCalledTimes(2);
+    expect(aufruf.mock.calls[0][0].schema).toBe('stunden');
+    expect(aufruf.mock.calls[1][0].prompt).toMatch(/WICHTIG/);
+  });
+  it('gibt nach drei Fehlversuchen eine verständliche Meldung', async () => {
+    const aufruf = vi.fn().mockResolvedValue({text: 'kein json'});
+    await expect(apple.erzeugeKi({aufruf}).json('P')).rejects.toMatchObject({code: 'bad_json', message: expect.stringMatching(/dreimal/)});
+    expect(aufruf).toHaveBeenCalledTimes(3);
+  });
   it('kleines Modell: keine Bilder, große Themen in Teilen', async () => expect(await apple.erzeugeKi({aufruf: async () => ({})}).limits()).toEqual({images: false, klein: true, maxEinheiten: apple.MAX_EINHEITEN}));
   it('nicht bereit → not_granted mit Erklärung', () => expect(() => apple.antwortLesen({status: 'aus'})).toThrow(expect.objectContaining({code: 'not_granted', message: expect.stringMatching(/Systemeinstellungen/)})));
   it('zu lang, abgelehnt, beschäftigt', () => {
