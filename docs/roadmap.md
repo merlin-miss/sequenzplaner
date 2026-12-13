@@ -1,169 +1,171 @@
 # Roadmap und Entwicklungsplan
 
 Stand: 13.12.2026, nach Version 0.4.0 und der Ablösung der Artifact-Fassung (M5, siehe [plan.md](plan.md)).
-Diese Datei ist die Arbeitsgrundlage für die nächsten Versionen: erst die Reihenfolge und Ziele, dann je Phase die genauen Aufgaben mit Dateien und Abnahmekriterien.
+
+Die Roadmap ist nach **Zuständigkeit** gegliedert: Zuerst das priorisierte Backlog, das Claude ohne weitere Hilfe abarbeiten kann (Abschnitt A), dann was nur Merlin tun kann (Abschnitt B), dann die Zuordnung zu Versionen (Abschnitt C).
 
 ## Leitlinien
 
-1. **Alle Fächer gleichberechtigt.** Kein Fach (auch nicht WR/Inf) bekommt Sonderwege in der Oberfläche. Fachwissen steckt in Vorlagen (`src/core/fachvorlagen.js`), nicht im Code.
-2. **Ohne Reibung starten.** Eine neue Lehrkraft soll in unter fünf Minuten von der leeren App zur ersten Sequenz kommen, ohne Werkstatt und ohne KI.
-3. **KI ist Zugabe, nie Voraussetzung.** Alles muss auch ohne KI funktionieren; KI-Fehler dürfen nie Daten kosten.
-4. **Daten sind heilig.** Jede Änderung am Datenformat bekommt eine Migration, einen Test und eine Sicherung vorher.
-5. **Mac und Handy gleich gut.** Jede neue Ansicht wird bei 390 px Breite geprüft (ab Phase 1 automatisch).
+1. **Alle Fächer gleichberechtigt.** Kein Fach bekommt Sonderwege in der Oberfläche. Fachwissen steckt in Vorlagen (`src/core/fachvorlagen.js`), nicht im Code.
+2. **Ohne Reibung starten.** Von der leeren App zur ersten Sequenz in unter fünf Minuten, ohne Werkstatt und ohne KI.
+3. **KI ist Zugabe, nie Voraussetzung.** KI-Fehler dürfen nie Daten kosten.
+4. **Daten sind heilig.** Jede Änderung am Datenformat bekommt Migration, Test und Eintrag in [datenformat.md](datenformat.md).
+5. **Mac und Handy gleich gut.** Jede neue Ansicht wird bei 390 px Breite geprüft (ab A2 automatisch).
 
-## Überblick
+## So arbeitet Claude die Aufgaben ab
 
-| Phase | Version | Thema | Aufwand | Abhängigkeit |
-| --- | --- | --- | --- | --- |
-| 0 | 0.5.0 | Auslieferung und Verifikation des aktuellen Stands | S | Mac-Test durch Merlin |
-| 1 | 0.5.x | Qualitätsnetz: Handy-Prüfung und Ende-zu-Ende-Tests in der CI | M | – |
-| 2 | 0.6 | Fachunabhängigkeit vertiefen: Einstieg, KI-Themenvorschläge, Vorlagen | M–L | Phase 0 |
-| 3 | 0.7 | KI-Komfort: Schemas für alle Aufrufe, Streaming, Modellwahl | M–L | Phase 0 |
-| 4 | 0.8 | Zusammenarbeit in der Fachschaft: Austausch von Sequenzen und Themen | M | Phase 2 |
-| 5 | 1.0 | Weitere Bundesländer | L | Entscheidung, ob nötig |
-| – | laufend | Technische Schulden, Barrierefreiheit, Distribution | S je Punkt | – |
-
-Phasen 2 und 3 sind unabhängig und können parallel oder in beliebiger Reihenfolge laufen.
+- Eine Aufgabe = ein oder mehrere Commits auf dem Entwicklungsbranch, jeweils mit `npm run check` grün (Lint, Unit-Tests, Artifact-Build, Rauchtest). Neue Logik bekommt Unit-Tests, neue Oberfläche einen Eintrag im Rauchtest.
+- Nach jeder Aufgabe ein kurzer Bericht: was geändert, was geprüft, was **nicht** prüfbar war (z. B. Swift, echtes iPhone, echte KI-Anbieter).
+- Pull Requests legt Claude nur auf Wunsch an. Releases veröffentlicht Merlin (B3).
+- Was Claude nicht selbst prüfen kann, steht im Bericht und in Abschnitt B als Testauftrag.
 
 ---
 
-## Phase 0: Auslieferung und Verifikation (0.5.0)
+# A. Backlog für Claude (priorisiert)
 
-**Ziel:** Was in dieser Session gebaut wurde, kommt sicher bei den Nutzern an.
+Reihenfolge = empfohlene Abarbeitung. Aufwand: S = bis ca. 1 Stunde, M = einige Stunden, L = mehr als ein Tag. „Selbst prüfbar“ sagt, wie weit Claude ohne Merlin abnehmen kann.
 
-| # | Aufgabe | Wer | Abnahme |
-| --- | --- | --- | --- |
-| 0.1 | Mac-App lokal bauen (`npm run app:build`), im Build-Log auf „Schema-Ausgabe nicht übersetzbar“ achten | Merlin | Entweder kein Hinweis (Schema aktiv) oder Log an Claude zur Korrektur |
-| 0.2 | Stundenthemen mit Apple Intelligence erzeugen (ein Thema, mind. 5 Stunden) | Merlin | Kein „Antwort war kein JSON“ in drei Läufen; sonst Phase 3.1 vorziehen |
-| 0.3 | Pull Request für die Doku-Änderung (M5) mergen | Merlin | `main` enthält M5 als erledigt |
-| 0.4 | Version auf 0.5.0 heben (`package.json`, `src-tauri/tauri.conf.json`, `Cargo.toml`), Release-Workflow starten ([releases.md](releases.md)) | Claude + Merlin | Release mit .dmg und .msi unter Releases; Updater bietet 0.5.0 an |
-| 0.5 | Pages-Quelle „GitHub Actions“ prüfen, Handy-App einmal neu laden | Merlin | https://merlin-miss.github.io/sequenzplaner/ zeigt den neuen Stand |
-| 0.6 | Hinweis „zieht um“ im alten Artifact | Merlin | Link zur neuen Adresse im Artifact |
+| Prio | ID | Aufgabe | Aufwand | Selbst prüfbar | Warum an dieser Stelle |
+| --- | --- | --- | --- | --- | --- |
+| 1 | A1 | Lint-Warnungen beseitigen, Lint streng stellen | S | voll | Sauberer Ausgangspunkt, schnell |
+| 2 | A2 | Handy-Prüfung in der CI | M | voll | Fängt Fehler wie die festgepinnte Leiste künftig automatisch |
+| 3 | A3 | Ende-zu-Ende-Test „Neue Lehrkraft“ | S | voll | Schützt den Einstieg für alle Fächer gegen Rückschritte |
+| 4 | A4 | Version 0.5.0 vorbereiten | S | voll | Bringt die Änderungen dieser Session zu den Nutzern |
+| 5 | A5 | Apple-Hinweis und Modellempfehlung in den Einstellungen | S | voll | Billig, nimmt Frust bei Apple Intelligence |
+| 6 | A6 | Ersteinrichtungs-Assistent | M | voll | Größter Hebel gegen Reibung für andere Fächer |
+| 7 | A7 | KI-Themenvorschläge | M | Logik voll, KI-Qualität nur mit Merlin | Der zweite große Hebel für andere Fächer |
+| 8 | A8 | Kursarten und Fachvorlagen bereinigen | S–M | Code voll, Inhalt nur mit Merlin | Entfernt letzte INF/WR-Prägung |
+| 9 | A9 | Schemas für alle KI-Aufrufe | M | JS voll, Swift nur mit Merlin | Macht Apple-KI breit nutzbar |
+| 10 | A10 | Themenpakete (Export und Import) | M | voll | Basis für Austausch in der Fachschaft |
+| 11 | A11 | Sequenz als Vorlage weitergeben | M | voll | Baut auf A10 auf |
+| 12 | A12 | Assistent „Neues Schuljahr“ | M | voll | Spart jedes Jahr Zeit, baut auf vorhandener Übernahme auf |
+| 13 | A13 | Streaming und „Fortsetzen“-Knopf | L | Logik mit gefälschter KI, echte Anbieter nur mit Merlin | Wertvoll bei langsamen lokalen Modellen, aber aufwendig |
+| 14 | A14 | Bundesländer | L | Logik voll, Rechtsangaben nur mit Quellen | Erst nach Entscheidung B6 |
 
----
+## A1 Lint-Warnungen beseitigen
+- **Was:** Die 7 bestehenden `no-unused-vars`-Warnungen in `src/ui/planung.js`, `src/ui/woche.js`, `src/ui/unterrichtshilfen.js` u. a. entfernen. In `package.json` `lint` auf `eslint src --max-warnings 0` stellen.
+- **Abnahme:** `npm run lint` ohne Ausgabe; `npm run check` grün; Verhalten unverändert (Tests und Rauchtest bleiben grün).
 
-## Phase 1: Qualitätsnetz (0.5.x)
+## A2 Handy-Prüfung in der CI
+- **Was:** Rauchtest mit Viewport 390×844 (iPhone 13) für Woche, Kalender, Planung, Einrichtung (alle Unterbereiche), Dialoge „Klasse anlegen“ und „Themen hinzufügen“, mit Testdaten eines Nicht-WR/Inf-Fachs.
+- **Prüft:** (a) kein seitliches Überlaufen (`scrollWidth <= innerWidth`); (b) kein festgepinntes Element höher als 30 % des Viewports; (c) Tabellen der Klasse `.stack` füllen ihren Container; (d) keine JavaScript-Fehler.
+- **Dateien:** `tests/smoke.mjs` oder neu `tests/smoke-mobil.mjs`, `tests/run-smoke.mjs`, `tests/fixtures/testdaten.json`, `.github/workflows/ci.yml`.
+- **Abnahme:** Test wird rot, wenn man die Regeln `.dndbar{position:static}` bzw. `.stack{display:block;width:100%}` testweise entfernt (einmal bewusst ausprobieren, dann zurücksetzen).
 
-**Ziel:** Fehler wie die festgepinnte Leiste und die schmale Tabelle am Handy fallen in der CI auf, nicht erst beim Benutzen.
+## A3 Ende-zu-Ende-Test „Neue Lehrkraft“
+- **Was:** Leere App, Klasse „8a“ im Fach Deutsch mit Stundenplan und Themenliste anlegen (Regeln werden mit angelegt), Sequenz erzeugen, Woche zeigt die erste Stunde. Das Skript aus dieser Session wird zum festen Test.
+- **Dateien:** `tests/smoke.mjs`.
+- **Abnahme:** läuft in `npm run check` und in der CI.
 
-### 1.1 Handy-Prüfung automatisieren
-- **Was:** Neuer Rauchtest-Abschnitt in `tests/smoke.mjs` (oder `tests/smoke-mobil.mjs`): Viewport 390×844 (iPhone 13), Testdaten laden, Ansichten Woche, Kalender, Planung, Einrichtung (alle Unterbereiche), Dialoge „Klasse anlegen“ und „Themen hinzufügen“ öffnen.
-- **Prüft je Ansicht:** (a) `document.documentElement.scrollWidth <= innerWidth`; (b) kein Element mit `position: sticky/fixed`, das höher als 30 % des Viewports ist; (c) keine JavaScript-Fehler; (d) Tabellen der Klasse `.stack` haben die Breite ihres Containers.
-- **Dateien:** `tests/smoke.mjs`, `tests/run-smoke.mjs`, ggf. `tests/fixtures/testdaten.json` um ein Nicht-WR/Inf-Fach erweitern.
-- **Abnahme:** Test schlägt fehl, wenn man `.dndbar{position:static}` oder die Breitenregel für `.stack` entfernt (einmal bewusst ausprobieren). Aufwand: M.
+## A4 Version 0.5.0 vorbereiten
+- **Was:** Version in `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` anheben; kurze Änderungsliste (`CHANGELOG.md` oder Release-Text-Entwurf in `docs/releases.md`) mit allem seit 0.4.0.
+- **Abnahme:** Versionsnummern überall gleich; `npm run check` grün. Veröffentlichen macht Merlin (B3).
 
-### 1.2 Ende-zu-Ende-Test für den Einstieg
-- **Was:** Test „Neue Lehrkraft“: leere App, Klasse Deutsch 8a mit Themenliste anlegen, Regeln werden vorgeschlagen, Sequenz erzeugen, Woche zeigt die erste Stunde. Das Skript aus dieser Session (`e2e`) wird zum festen Test.
-- **Abnahme:** läuft in `npm run check` und in `ci.yml`. Aufwand: S.
+## A5 Apple-Hinweis und Modellempfehlung
+- **Was:** In Einstellungen › App und KI beim Anbieter „Apple Intelligence“ einen Hinweis: kleines Modell, für lange Themen Ollama oder Cloud-Anbieter nehmen, mit Verweis auf die Anleitung. In der Hilfe eine kleine Tabelle „Modell, Arbeitsspeicher, zu erwartende Qualität“ (zunächst mit den Angaben aus `ki-anleitungen.js`, später durch Testläufe B2 ergänzt).
+- **Dateien:** `src/platform/ki-anbieter.js`, `src/platform/ki-anleitungen.js`, `src/hilfe.js`.
+- **Abnahme:** Rauchtest findet den Hinweis bei gewähltem Apple-Anbieter (Anbieter-Auswahl wird dort schon geprüft).
 
-### 1.3 Aufräumen
-- Die 7 bestehenden Lint-Warnungen (`no-unused-vars` in `planung.js`, `woche.js`, `unterrichtshilfen.js` u. a.) beseitigen und `eslint` in der CI auf `--max-warnings 0` stellen. Aufwand: S.
-- `src/app.js` (zentraler Klick-Verteiler) in Gruppen aufteilen, wenn er weiter wächst; nur bei Bedarf, nicht auf Vorrat.
-
----
-
-## Phase 2: Fachunabhängigkeit vertiefen (0.6)
-
-**Ziel:** Eine Lehrkraft beliebigen Fachs richtet sich in unter fünf Minuten ein und hat realistische Vorschläge.
-
-### 2.1 Ersteinrichtung als Assistent
+## A6 Ersteinrichtungs-Assistent
 - **Stand:** „Klasse anlegen“ kann bereits Regeln und Themen mitanlegen.
-- **Neu:** Beim allerersten Start (keine Klassen, keine Einstellungen) ein kurzer Assistent: 1) Fach(er) wählen oder eigenes anlegen, 2) Klasse mit Stundenplan, 3) Themen (Text, Datei, später KI), 4) Sequenz erzeugen. Überspringbar, jederzeit über die Hilfe erneut startbar.
-- **Dateien:** neues `src/ui/start.js`, Einbindung in `src/app.js` und `src/ui/planung.js` (Startseite), Texte in `src/hilfe.js`.
-- **Abnahme:** E2E-Test 1.2 deckt den Assistenten ab; ein Testlauf mit einer Kollegin oder einem Kollegen anderer Fächer (Zeit bis zur ersten Sequenz notieren, Ziel unter 5 Minuten). Aufwand: M.
+- **Neu:** Beim ersten Start (keine Klassen) ein kurzer, überspringbarer Assistent: 1) Fach wählen oder eigenes anlegen, 2) Klasse mit Stundenplan, 3) Themen (Text, Datei, später KI aus A7), 4) Sequenz erzeugen. Über die Hilfe erneut startbar.
+- **Dateien:** neu `src/ui/start.js`; Einbindung in `src/app.js`, `src/ui/planung.js` (Startseite); Texte `src/hilfe.js`.
+- **Abnahme:** A3 deckt den Assistenten ab; Unit-Test für die Schrittlogik (welcher Schritt als Nächstes, wenn Daten fehlen); Handy-Prüfung A2 schließt ihn ein.
 
-### 2.2 KI-Themenvorschläge
-- **Was:** Knopf „Themen vorschlagen“ im Dialog „Themen hinzufügen“ und im Assistenten. Eingabe: Fach, Jahrgangsstufe, Wochenstunden (aus der Klasse), optional Stichworte. Ausgabe: Themenliste mit Stundenansatz, die in das Textfeld geschrieben wird und vor dem Speichern bearbeitet werden kann.
-- **Pflichtteil:** Sichtbarer Hinweis „Vorschlag der KI, bitte mit dem LehrplanPLUS abgleichen“. Die Themen werden als `eigen: true` ohne Lehrplanzitate gespeichert (keine erfundenen Kompetenzerwartungen).
-- **Technik:** Neue Funktion `kiThemen(k)` in `src/ui/ki.js`; Prompt nennt Fach, Jgst., Wochenstunden und das Stundenbudget (`stunden()`), Antwortformat `{"themen":[{"titel","std","gruppe"}]}`; Ergebnis über `jsonAusText` und `parseThemen`-ähnliche Prüfung (Stunden 1–40, Titel ≤ 90 Zeichen). Schema `themen` für Apple (siehe 3.1).
-- **Abnahme:** Unit-Test für Parsing und Begrenzung mit gefälschter KI (`ki.test.js`), manueller Test mit zwei Anbietern. Aufwand: M.
+## A7 KI-Themenvorschläge
+- **Was:** Knopf „Themen vorschlagen“ im Dialog „Themen hinzufügen“ und im Assistenten. Eingabe: Fach, Jahrgangsstufe, Wochenstunden, optional Stichworte. Ausgabe: Themenliste mit Stundenansatz im Textfeld, vor dem Speichern bearbeitbar.
+- **Pflicht:** Sichtbarer Hinweis „Vorschlag der KI, bitte mit dem LehrplanPLUS abgleichen“; keine erfundenen Kompetenzzitate, Themen bleiben `eigen: true`.
+- **Technik:** `kiThemen(k)` in `src/ui/ki.js`; Antwortformat `{"themen":[{"titel","std","gruppe"}]}`; Prüfung: Stunden 1–40, Titel höchstens 90 Zeichen, Summe der Stunden wird gegen die verfügbaren Stunden der Klasse (`stunden()`) gespiegelt und bei Überschreitung gewarnt.
+- **Abnahme:** Unit-Tests mit gefälschter KI (`tests/unit/ki.test.js`) für Parsen, Begrenzen und Warnung; Qualität der Vorschläge prüft Merlin (B2).
 
-### 2.3 Vorlagen und Fachdaten prüfen
-- Regelvorlagen (`regelVorlage`) sind Richtwerte. Aufgabe: Mit einer Lehrkraft je Fachgruppe (Sprachen, MINT, Gesellschaft, Musisch/Sport/Religion) gegen die GSO und Fachschaftsbeschlüsse prüfen und die Notizen korrigieren. Typ je Fach (`kern`/`neben`) um Sonderfälle ergänzen (Wahlfächer, Seminare, P-/W-Seminar).
-- Kursarten: Liste ist teils INF/NTG-geprägt (`spätbeginnend`, `NTG`). Aufgabe: Standard auf „regulärer Unterricht, gA, eA“ verkleinern, weitere (NTG, spätbeginnend) als „hinzufügbare Vorschläge“. Achtung: bestehende Klassen behalten ihre Kursart. Aufwand: S–M.
+## A8 Kursarten und Fachvorlagen bereinigen
+- **Was:** Standard-Kursarten auf „regulärer Unterricht, gA, eA“ verkleinern; „NTG“ und „spätbeginnend“ als hinzufügbare Vorschläge im Dialog „Kursart hinzufügen“. Bestehende Klassen behalten ihre Kursart (Migration: Kursarten, die von Klassen benutzt werden, bleiben in der Liste). Sinnvolle Standard-Akzentfarben je Fachgruppe. Hilfeabschnitt „So startest du mit deinem Fach“.
+- **Dateien:** `src/core/zustand.js`, `src/core/fachvorlagen.js`, `src/ui/einrichtung.js`, `src/ui/ansichten.js`, `src/hilfe.js`.
+- **Abnahme:** Unit-Test der Migration (Kursart in Benutzung bleibt erhalten); Rauchtest legt Klasse mit `NTG` über den Vorschlag an. Inhaltliche Richtigkeit der Regelnotizen prüft eine Lehrkraft (B4).
 
-### 2.4 Kleine Reibungspunkte
-- Akzentfarbe je Fach mit sinnvollen Standardfarben statt 21 leeren Einstellungen.
-- Fach-Kürzel in der Klassenkarte durch die Langbezeichnung ergänzen, wenn das Kürzel nicht selbsterklärend ist.
-- Hilfe: Abschnitt „So startest du mit deinem Fach“ mit Screenshots. Aufwand: S.
+## A9 Schemas für alle KI-Aufrufe
+- **Was:** Zu `stunden` die Schemas `punkte` (Lehrplan-Check), `phasen` (Verlaufsplan), `fragen` (Wiederholung) in `src-tauri/apple-ki/main.swift` ergänzen und in den Aufrufern mitgeben. Für OpenAI, Gemini und Mistral dieselben Formen als strukturierte Ausgabe nutzen, wo die Schnittstelle es erlaubt; sonst bleibt das tolerante Lesen.
+- **Dateien:** `src-tauri/apple-ki/main.swift`, `src/platform/ki-openai.js`, `ki-gemini.js`, `src/ui/ki.js`, `src/ui/planung.js`, `src/ui/unterrichtshilfen.js`.
+- **Abnahme:** JS-Teil per Unit-Tests mit gefälschten Antworten; Swift-Teil baut mit Rückfall (`OHNE_SCHEMA`) immer, ob das Schema aktiv ist, prüft Merlin (B1, B2).
 
----
+## A10 Themenpakete
+- **Was:** Export einer Themenliste (Fach, Jgst., Kursart, Themen, Stunden, Inhalte) als `.sqthemen.json`; Import mit Vorschau („12 neu, 3 vorhanden“) und Zuordnung zu einer Klasse. Grundlage: `themenImport` in `src/ui/hilfe-tasten.js`.
+- **Abnahme:** Roundtrip-Unit-Test (Export, Import ergibt gleiche Themen, IDs kollisionsfrei), Rauchtest für den Import.
 
-## Phase 3: KI-Komfort (0.7)
+## A11 Sequenz als Vorlage weitergeben
+- **Was:** Export einer Sequenz ohne persönliche Daten (keine Termine, keine abgehakten Stunden, keine Notizen); Import legt sie als Plan für eine gewählte Klasse an. Nutzt die vorhandene Funktion „Sequenz übernehmen“.
+- **Abnahme:** Unit-Test: Export enthält nachweislich keine Felder `gehalten`, `notiz`, Termine.
 
-### 3.1 Schemas für alle KI-Aufrufe
-- **Stand:** Nur Stundenthemen (`schema: 'stunden'`) nutzen die Schema-Ausgabe (Apple).
-- **Aufgabe:** Schemas für `punkte` (Lehrplan-Check), `phasen` (Verlaufsplan), `fragen` (Wiederholung) in `src-tauri/apple-ki/main.swift` ergänzen, in den Aufrufern `schema:` mitgeben. Für OpenAI/Gemini/Mistral dieselben Schemas als „structured output“/`response_format` nutzen, wo die Schnittstelle es kann; sonst bleibt das tolerante Lesen.
-- **Abnahme:** Kein `bad_json` in je zehn Läufen pro Anbieter (manuelle Stichprobe, Ergebnis in `docs/ki-tests.md` festhalten). Aufwand: M.
+## A12 Assistent „Neues Schuljahr“
+- **Was:** Klassen übernehmen (vorhanden), Jgst. erhöhen, Themen und Regeln mitnehmen, Sequenzen als Vorlage aus dem Vorjahr vorschlagen, Rückmeldungen aus dem Vorjahr (`vorjahr`) sichtbar machen.
+- **Dateien:** `src/ui/einrichtung.js` (`klassenKopieren`), `src/core/sequenz.js`.
+- **Abnahme:** Unit-Tests für Übernahme und Jahrgangserhöhung (Klassennamen wie „8a“ → „9a“, Q-Phase beachten); Rauchtest.
 
-### 3.2 Fortschritt und Fortsetzen
-- Fortschrittsbalken ist da. **Neu:** Streaming für Anbieter, die es bieten (Anthropic, OpenAI, Ollama): fertige Stunden erscheinen sofort in der Liste; Abbruch behält Teilergebnisse stundengenau (heute je Thema/Teil).
-- „Fortsetzen“ als eigener Knopf in der Fortschrittsleiste nach Abbruch oder Fehler, statt nur der Hinweis im Toast.
-- **Dateien:** `src/platform/ki-*.js` (Streaming-Variante `jsonStrom`), `src/ui/ki.js`, `src/ui/planung.js`. Aufwand: L.
+## A13 Streaming und „Fortsetzen“-Knopf
+- **Was:** Streaming für Anbieter, die es bieten (Anthropic, OpenAI, Ollama): fertige Stunden erscheinen sofort, Abbruch behält Teilergebnisse stundengenau. Dazu ein Knopf „Fortsetzen“ in der Fortschrittsleiste nach Abbruch oder Fehler.
+- **Dateien:** `src/platform/ki-*.js` (neue Variante `jsonStrom`), `src/ui/ki.js`, `src/ui/planung.js`.
+- **Abnahme:** Unit-Tests mit gefälschtem Datenstrom (Teilantworten, Abbruch mittendrin, defekte Stücke); echte Anbieter prüft Merlin (B2).
 
-### 3.3 Modellwahl und Hinweise
-- Beim Wählen von Apple Intelligence einen Hinweis zeigen: „kleines Modell, für lange Themen besser Ollama oder Cloud-Anbieter“, mit Direktlink zur Anleitung.
-- Empfehlungstabelle in der Hilfe (Modell, Arbeitsspeicher, erwartete Qualität), gepflegt aus den Testläufen von 3.1. Aufwand: S.
-
----
-
-## Phase 4: Zusammenarbeit in der Fachschaft (0.8)
-
-**Ziel:** Kolleginnen und Kollegen tauschen Themenlisten und Sequenzen, ohne Server.
-
-### 4.1 Themenpakete
-- Export einer Themenliste (Fach, Jgst., Themen, Stunden, Inhalte) als kleine JSON-Datei (`.sqthemen.json`) und Import mit Vorschau („12 neu, 3 bereits vorhanden“). Bestehende Werkstatt-Importlogik (`themenImport` in `src/ui/hilfe-tasten.js`) als Grundlage.
-- **Abnahme:** Roundtrip-Test (Export → Import ergibt gleiche Themen, IDs kollisionsfrei). Aufwand: M.
-
-### 4.2 Sequenz teilen
-- „Als Vorlage weitergeben“: Sequenz ohne persönliche Daten (keine Termine, keine abgehakten Stunden) exportieren; Import legt sie als Plan für eine gewählte Klasse an (nutzt die vorhandene Funktion „Sequenz übernehmen“).
-- **Abnahme:** Test, dass im Export keine Notizen/Termine/Gehalten-Stände enthalten sind. Aufwand: M.
-
-### 4.3 Schuljahreswechsel
-- Assistent „Neues Schuljahr“: Klassen übernehmen (gibt es), Jgst. erhöhen, Themen und Regeln mitnehmen, Sequenzen als Vorlage aus dem Vorjahr vorschlagen, Rückmeldungen aus dem Vorjahr (`vorjahr`) anzeigen. Aufwand: M.
-
----
-
-## Phase 5: Weitere Bundesländer (1.0)
-
-**Vorab entscheiden (Merlin):** Nutzen weitere Kolleginnen und Kollegen außerhalb Bayerns die App? Wenn nein, entfällt diese Phase; sie ist die größte Änderung am Datenmodell.
-
-| # | Aufgabe | Dateien | Hinweis |
-| --- | --- | --- | --- |
-| 5.1 | Einstellung „Bundesland“ (Standard Bayern), gespeichert in `einstellungen/allg` | `src/core/zustand.js`, `src/ui/einstellungen.js` | Migration: fehlendes Land = Bayern |
-| 5.2 | Feiertage je Land (gesetzlich, Sonderfälle wie Reformationstag, Fronleichnam, Buß- und Bettag) | `src/core/feiertage.js` | Tabellengetrieben, Test je Land für zwei Jahre gegen amtliche Listen |
-| 5.3 | Ferien je Land über OpenHolidays (Subdivision je Land) statt fest hinterlegter bayerischer Tabelle | `src/core/alltag.js`, `src/data/ferien-by.js` | Bayern behält die amtliche Tabelle als Rückfall offline |
-| 5.4 | Regelvorlagen je Land (Schulaufgaben, Klassenarbeiten, Begriffe wie Klassenarbeit/Klausur) | `src/core/fachvorlagen.js` | Ohne gesicherte Vorgaben nur leere Vorlagen mit Hinweis |
-| 5.5 | Texte und KI-Prompts neutralisieren („bayerisches Gymnasium, LehrplanPLUS“ → Land und Schulart aus Einstellung) | `src/platform/ki-gemeinsam.js`, `src/ui/ki.js`, `src/ui/planung.js`, `src/ui/unterrichtshilfen.js`, `index.html` | Schulart ebenfalls einstellbar |
-
-Risiko: Rechtliche Angaben (GSO-Paragraphen) dürfen nicht für andere Länder „geraten“ werden; ohne belegte Quelle bleibt das Feld leer.
-
----
-
-## Laufend: technische Schulden, Zugänglichkeit, Verteilung
-
-| Thema | Aufgabe | Aufwand |
+## A14 Bundesländer (erst nach Entscheidung B6)
+| Schritt | Inhalt | Dateien |
 | --- | --- | --- |
-| Notarisierung | Apple-Entwicklerkonto prüfen, damit „Rechtsklick › Öffnen“ beim ersten Start entfällt; Signatur in `desktop.yml` | M (kostet Geld, Entscheidung Merlin) |
-| Windows | Installer (.msi) auf einem echten Windows-Rechner testen, Updater prüfen | S |
-| Barrierefreiheit | Tastaturbedienung der Planung, Kontraste im Dunkelmodus, Screenreader-Labels der Fortschrittsanzeige (bereits `role=progressbar`) prüfen | M |
-| Datensicherheit | Wiederherstellungstest in `check` (Sicherung erzeugen, löschen, zurückholen) ausbauen; Datenformat in [datenformat.md](datenformat.md) bei jeder Änderung nachführen | S |
-| Handy-Hintergrundabgleich | Auf dem iPhone nicht möglich (Browser-Grenze); prüfen, ob ein Kurzbefehl oder eine Erinnerung „Abgleichen“ die Reibung senkt | S |
-| Dokumentation | README-Funktionsliste und Hilfe nach jeder Phase aktualisieren | S |
+| 14.1 | Einstellung „Bundesland“ und „Schulart“ (Standard Bayern, Gymnasium), Migration: fehlend = Bayern | `src/core/zustand.js`, `src/ui/einstellungen.js` |
+| 14.2 | Feiertage je Land, tabellengetrieben, Test je Land für zwei Jahre gegen amtliche Listen | `src/core/feiertage.js` |
+| 14.3 | Ferien je Land über OpenHolidays; Bayern behält die amtliche Tabelle als Offline-Rückfall | `src/core/alltag.js`, `src/data/ferien-by.js` |
+| 14.4 | Regelvorlagen je Land; ohne belegte Quelle nur leere Vorlage mit Hinweis, keine geratenen Paragraphen | `src/core/fachvorlagen.js` |
+| 14.5 | Texte und KI-Prompts neutralisieren („bayerisches Gymnasium, LehrplanPLUS“ wird aus den Einstellungen gebaut) | `src/platform/ki-gemeinsam.js`, `src/ui/ki.js`, `src/ui/planung.js`, `src/ui/unterrichtshilfen.js`, `index.html` |
 
 ---
+
+# B. Aufgaben, die nur Merlin erledigen kann
+
+Reihenfolge nach Dringlichkeit. Claude kann hier nichts ersetzen, weil ein echter Mac, ein echtes Handy, Konten oder fachliches Urteil nötig sind.
+
+| ID | Aufgabe | Blockiert | Abnahme |
+| --- | --- | --- | --- |
+| B1 | Mac-App lokal bauen (`npm run app:build`), im Build-Log auf „Schema-Ausgabe nicht übersetzbar“ achten; bei dem Hinweis Log an Claude | A9 (Swift-Teil) | Kein Hinweis, oder Log liegt vor |
+| B2 | KI-Stichproben: Stundenthemen mit Apple Intelligence (ein Thema, mindestens 5 Stunden, drei Läufe) und mit je einem lokalen und einem Cloud-Modell; Ergebnisse knapp notieren (kein `bad_json`, Qualität, Dauer) | A5 (Tabelle), A7, A9, A13 (Qualität) | Notizen in `docs/ki-tests.md` oder als Nachricht |
+| B3 | Neue Version veröffentlichen (Ablauf in [releases.md](releases.md)), Updater prüfen | Auslieferung von A1 bis A8 | Release 0.5.0 mit .dmg und .msi, Updater bietet sie an |
+| B4 | Regelvorlagen und Themenvorschläge mit einer Lehrkraft je Fachgruppe (Sprachen, MINT, Gesellschaft, Musisch/Sport/Religion) gegen GSO und Fachschaftsbeschlüsse prüfen; Korrekturen an Claude geben | A8 (Inhalt), A7 (Qualität) | Liste der Korrekturen |
+| B5 | Einstieg mit zwei Kolleginnen oder Kollegen anderer Fächer testen, Zeit bis zur ersten Sequenz notieren (Ziel unter fünf Minuten) | Bewertung von A6 | Notizen zu Stolpersteinen |
+| B6 | Entscheiden: Sollen Kolleginnen und Kollegen außerhalb Bayerns die App nutzen? | A14 | Ja oder Nein |
+| B7 | Entscheiden: Apple-Entwicklerkonto für Notarisierung (kostet Geld; dann entfällt „Rechtsklick › Öffnen“) | Signatur in `desktop.yml` | Ja oder Nein |
+| B8 | Pages-Quelle „GitHub Actions“ prüfen; Hinweis „zieht um“ im alten Artifact anbringen | Abschluss der Ablösung | Adresse öffnet auf dem Handy; Artifact verweist auf sie |
+| B9 | Windows: .msi auf einem echten Windows-Rechner installieren, Updater prüfen | Windows-Support | Installation und Update laufen |
+| B10 | Auf dem iPhone prüfen: Fortschrittsbalken, Planung, Einrichtung (Handy-Layout) | Bestätigung von A2 | Auffälligkeiten als Screenshot |
+
+---
+
+# C. Zuordnung zu Versionen
+
+| Version | Inhalt | Voraussetzung |
+| --- | --- | --- |
+| 0.5.0 | A1 bis A5 (Qualitätsnetz, Version, Apple-Hinweis) | B3 zum Veröffentlichen |
+| 0.6 | A6 bis A8 (Assistent, KI-Themenvorschläge, Vorlagen) | B4 und B5 für die Abnahme |
+| 0.7 | A9, A13 (Schemas, Streaming) | B1 und B2 für die Abnahme |
+| 0.8 | A10 bis A12 (Austausch in der Fachschaft, neues Schuljahr) | – |
+| 1.0 | A14 (Bundesländer) | B6 = Ja |
+
+## Laufende Themen (ohne feste Version)
+
+| Thema | Aufgabe | Zuständig |
+| --- | --- | --- |
+| Barrierefreiheit | Tastaturbedienung der Planung, Kontraste im Dunkelmodus, Screenreader-Labels prüfen | Claude (Prüfung per Playwright und Kontrastrechnung), Merlin (Test mit VoiceOver) |
+| Datensicherheit | Wiederherstellungstest (Sicherung erzeugen, Daten löschen, zurückholen) in `check` ausbauen; [datenformat.md](datenformat.md) pflegen | Claude |
+| Handy-Abgleich | Auf dem iPhone läuft der Abgleich nur von Hand über die Datei in iCloud Drive; prüfen, ob ein Kurzbefehl die Reibung senkt | Merlin entscheidet, Claude liefert Anleitung |
+| Dokumentation | README und Hilfe nach jeder Version aktualisieren | Claude |
 
 ## Risiken
 
 | Risiko | Folge | Gegenmaßnahme |
 | --- | --- | --- |
-| Apple-Modell bleibt zu klein/unzuverlässig | Stundenthemen mit Apple unzuverlässig | Schema (3.1), Hinweis und Ollama-Empfehlung (3.3), Teile-Logik beibehalten |
-| KI erfindet Lehrplaninhalte | Falsche Themenvorschläge im Unterricht | Pflichthinweis, keine Kompetenzzitate, Themen als „eigen“ markiert (2.2) |
-| Regelvorlagen weichen von GSO/Fachschaft ab | Falsche Anzahl Leistungsnachweise | Als Richtwert gekennzeichnet; Prüfung durch Lehrkräfte (2.3) |
+| Apple-Modell bleibt zu klein oder unzuverlässig | Stundenthemen mit Apple unzuverlässig | Schema (A9), Hinweis (A5), Teile-Logik, Ollama-Empfehlung |
+| KI erfindet Lehrplaninhalte | Falsche Themenvorschläge im Unterricht | Pflichthinweis, keine Kompetenzzitate, Themen als „eigen“ (A7) |
+| Regelvorlagen weichen von GSO oder Fachschaft ab | Falsche Anzahl Leistungsnachweise | Als Richtwert gekennzeichnet, Prüfung durch Lehrkräfte (B4) |
 | Datenformat-Änderung ohne Migration | Datenverlust beim Update | Sicherung vor Update (vorhanden), Migrationstest je Änderung |
-| Alleinentwicklung ohne Testgeräte | Fehler nur am echten iPhone/Windows sichtbar | Phase 1 (Mobile-CI), Testliste in 0.x und „Laufend“ |
+| Fehler nur am echten iPhone oder Windows sichtbar | Spätes Entdecken | A2 in der CI, Testaufträge B9 und B10 |
 
 ## Pflege dieser Datei
 
-- Nach jeder Phase: Status hier und in der README-Tabelle aktualisieren, abgeschlossene Aufgaben mit Datum abhaken.
-- Neue Wünsche zuerst hier einordnen (Phase, Aufwand, Abnahmekriterium), dann bauen.
+- Nach jeder erledigten Aufgabe hier das Datum eintragen (Spalte oder Zeile „erledigt am …“) und die README-Tabelle aktualisieren.
+- Neue Wünsche zuerst hier einordnen (Abschnitt A oder B, Aufwand, Abnahme), dann bauen.
