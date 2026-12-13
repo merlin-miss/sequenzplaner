@@ -23,12 +23,12 @@ async function svpPdf(ks) {
     const doc = new window.jspdf.jsPDF({orientation: 'landscape', unit: 'mm', format: 'a4'});
     ks.forEach((k, n) => {
       if (n) doc.addPage();
-      const p = plan(k.id), cfg = cfgFuer(k), rows = zuordnen(k, p).rows, sj = sjInfo(k.sj), wst = (k.slots || []).length;
+      const p = plan(k.id), cfg = cfgFuer(k), rows = zuordnen(k, p).rows, wst = (k.slots || []).length;
       doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(pdfT(`Stoffverteilungsplan ${fachName(k.fach)} · Klasse ${k.name}`), 14, 15);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(80);
       doc.text(pdfT(`Schuljahr ${sjLabel(k.sj)} · Jahrgangsstufe ${k.jgst}${k.kurs ? ' (' + kursName(k.kurs) + ')' : ''} · ${wst} Wochenstunden${k.wechsel ? ' (2. HJ: ' + (k.slots2 || []).length + ')' : ''} · Grundlage: LehrplanPLUS Gymnasium Bayern · Lehrkraft: ____________________`), 14, 21); doc.setTextColor(0);
       const ths = [], pos = new Map();
-      rows.forEach((r, j) => { const t = r.it?.typ === 'stoff' || r.it?.typ === 'uebung' ? r.it.themaId : null; if (!t || !thema(t)) return; if (!pos.has(t)) { pos.set(t, ths.length); ths.push({id: t, von: r.d, bis: r.d, std: 0}); } const e = ths[pos.get(t)]; e.bis = r.d; e.std += r.len || 1; });
+      rows.forEach(r => { const t = r.it?.typ === 'stoff' || r.it?.typ === 'uebung' ? r.it.themaId : null; if (!t || !thema(t)) return; if (!pos.has(t)) { pos.set(t, ths.length); ths.push({id: t, von: r.d, bis: r.d, std: 0}); } const e = ths[pos.get(t)]; e.bis = r.d; e.std += r.len || 1; });
       const lnL = rows.filter(r => r.it && (r.it.typ === 'sa' || r.it.typ === 'ka'));
       const lnTh = new Map(); for (const r of lnL) { const ids = (pruef(rows, rows.indexOf(r)) || []).map(g => g.id), kand = ths.filter(e => ids.includes(e.id) && e.von <= r.d).sort((x, y) => y.bis.localeCompare(x.bis)); const ziel = kand[0] || [...ths].filter(e => e.von <= r.d).pop(); if (ziel) (lnTh.get(ziel.id) || lnTh.set(ziel.id, []).get(ziel.id)).push(r); }
       const body = ths.map(e => { const t = thema(e.id), soll = Number(cfg.themen.find(x => x.id === e.id)?.std) || '', ln = lnTh.get(e.id) || [];

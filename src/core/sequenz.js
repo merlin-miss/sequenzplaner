@@ -160,7 +160,7 @@ export function erzeugen(k, cfg) {
   /* Stegreifaufgaben als Markierung in Unterrichtsstunden */
   const p = {id: k.id, klasseId: k.id, sj: k.sj, erzeugt: heute(), einheiten: allg().doppel !== false, cfg: {themen: cfg.themen, uebung: cfg.uebung, ln: lnPlan.map(x => ({...x}))}, items, warn: [...new Set(warn)]};
   const {rows} = zuordnen(k, p), lnD = rows.filter(x => x.it && (x.it.typ === 'sa' || x.it.typ === 'ka')).map(x => x.d);
-  for (const hj of [1, 2]) { const [s, e] = rng[hj]; for (const [x, target] of zielListe('ex', hj, 0.3)) {
+  for (const hj of [1, 2]) { const [s, e] = rng[hj]; for (const [, target] of zielListe('ex', hj, 0.3)) {
     let ok = false;
     for (let off = 0; off < e - s && !ok; off++) { const hitI = [target + off, target - off].find(i => i >= s + 1 && i < e && rows[i]?.it?.typ === 'stoff' && !rows[i].it.ex && rows[i - 1]?.it?.typ === 'stoff' && (rows[i - 1].len > 1 || rows[i - 2]?.it?.typ === 'stoff') && !sper.has(rows[i].d) && !lnD.some(d => Math.abs(tageZw(d, rows[i].d)) < 7)); if (hitI !== undefined) { rows[hitI].it.ex = true; lnD.push(rows[hitI].d); ok = true; } }
     if (!ok) warn.push(`Eine Stegreifaufgabe im ${hj}. Halbjahr fand keine passende Stunde.`);

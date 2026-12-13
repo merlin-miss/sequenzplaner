@@ -118,7 +118,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'kiThema') { const k = pk(); kiTitel(k, plan(k.id), true, v); }
   else if (act === 'kiTitel' || act === 'kiAlle') { const k = pk(); if (act === 'kiAlle' && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Wirklich alle überschreiben?'; return; } kiTitel(k, plan(k.id), act === 'kiAlle'); }
   else if (act === 'undo') rueckgaengig();
-  else if (act === 'abd') abdeckung(pk(), true);
+  else if (act === 'abd') abdeckung(pk());
   else if (act === 'kiStop') app.ctl?.abort();
   else if (act === 'thImport') themenImport($('thJson').value);
   else if (act.startsWith('pl:')) platform.aktion(act, {toast, neu: () => { $('platOpt').innerHTML = platform.einstellungenHtml(); }});

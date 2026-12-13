@@ -1,5 +1,5 @@
 /* Sequenzplaner – Vertretung, „Ich kann …“-Checkliste, Wiederholung zum Einstieg (aus app.js ausgelagert) */
-import {add, heute, key, kurzD, langD, stdLabel} from '../core/datum.js';
+import {add, key, kurzD, langD, stdLabel} from '../core/datum.js';
 import {sjInfo, tage} from '../core/schuljahr.js';
 import {zuordnen} from '../core/sequenz.js';
 import {klassenSj, stunden} from '../core/stunden.js';
@@ -17,7 +17,7 @@ import {stundeVon} from './woche.js';
 
 /* ---------- Vertretung bei eigener Abwesenheit ---------- */
 function vertretungStunden(tmId) {
-  const out = [], hd = heute();
+  const out = [];
   for (const k of klassenSj(ui.sj)) { const sj = sjInfo(k.sj), T = tage(sj), p = plan(k.id), rows = p ? zuordnen(k, p).rows : [];
     for (const s of stunden(k, sj, T).filter(s => s.tmId === tmId)) { const vor = rows.filter(r => r.it && r.d < s.d && r.it.typ !== 'puffer' && r.it.ist !== 'weg').pop(); out.push({k, s, vor: vor?.it || null, key: k.id + '|' + key(s)}); } }
   return out.sort((a, b) => key(a.s).localeCompare(key(b.s)));
