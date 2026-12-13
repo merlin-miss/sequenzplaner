@@ -18,7 +18,7 @@ import {initKi1, kiTitel, verlaufDlg, verlaufErzeugen, verlaufText} from './ui/k
 import {ankText, ergebnisDlg, initLn1, lnAuto, lnBau, lnDlgRender, lnPdf, lnSpeichern, lnText} from './ui/ln.js';
 import {matById, matWahl, matZeig} from './ui/material.js';
 import {abdeckung, cfgEdit, cfgFuer, cfgOpen, offen, renderSequenz, zeiten} from './ui/planung.js';
-import {abglAnwenden, abglExport, abglPruefen} from './ui/abgleich.js';
+import {abglAnwenden, abglAuto, abglExport, abglOrdnerWaehlen, abglPlan, abglPruefen, initAbgleich1} from './ui/abgleich.js';
 import {bkExport, bkPruefen, bkRestore, sbAufraeumen, sbDl, sbGestartet, sbHol, sbHolOk, sbJetzt, sbStart} from './ui/sicherung.js';
 import {dbStore, del, memStore, put} from './ui/speicher.js';
 import {cmdkAuf, initSuche1} from './ui/suche.js';
@@ -27,6 +27,7 @@ import {drag, initVerschieben1, merk, planSetzen, rueckgaengig} from './ui/versc
 import {alleAb, editItem, ist, kbText, kopieren, pufNutz, renderWoche, stundeVon, wocheStart, wocheText} from './ui/woche.js';
 
 initHelfer1();
+initAbgleich1();
 initAnsichten1();
 initVerschieben1();
 initLn1();
@@ -126,6 +127,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'abglAnwenden') abglAnwenden(true);
   else if (act === 'abglNurHier') abglAnwenden(false);
   else if (act === 'abglExport') abglExport();
+  else if (act === 'abglOrdner') abglOrdnerWaehlen();
   else if (act === 'tag') editTermin(null, {von: v, art: 'tag'});
   else if (act === 'klNeu') editKlasse(null);
   else if (act === 'klEdit') editKlasse(S.klassen.find(k => k.id === v));
@@ -151,7 +153,7 @@ document.addEventListener('change', async ev => {
   if (ev.target.dataset?.todo) { const id = 'todo-' + wocheStart(), d = S.einstellungen.find(x => x.id === id); if (d) await put('einstellungen', {...d, items: d.items.map(x => x.id === ev.target.dataset.todo ? {...x, done: ev.target.checked} : x)}); return; }
   if (ev.target.dataset?.todoAuto) { const d = S.einstellungen.find(x => x.id === 'todoAuto') || {id: 'todoAuto', done: {}}; await put('einstellungen', {...d, done: {...d.done, [ev.target.dataset.todoAuto]: ev.target.checked}}); return; }
   if (ev.target.dataset?.uiopt) { const t = ev.target, k = t.dataset.uiopt; ui[k] = t.type === 'checkbox' ? t.checked : ['bkErinnern', 'bkAuto', 'bkBehalten'].includes(k) ? Number(t.value) || 0 : t.value; saveUi();
-    if (k === 'ruhig') darst_(); else if (k === 'wVoll' && view() === 'woche') renderWoche(); else if (k === 'bkErinnern' || k === 'bkAuto') renderEinst(); else if (k === 'bkBehalten') sbAufraeumen();
+    if (k === 'ruhig') darst_(); else if (k === 'wVoll' && view() === 'woche') renderWoche(); else if (k === 'bkErinnern' || k === 'bkAuto') renderEinst(); else if (k === 'bkBehalten') sbAufraeumen(); else if (k === 'abglAuto') { renderEinst(); abglAuto(); }
     toast(k === 'start' ? 'Gilt beim nächsten Öffnen.' : 'Gespeichert.'); return; }
   if (ev.target.dataset?.plchg) { platform.aktion(ev.target.dataset.plchg, {toast, neu: () => { $('platOpt').innerHTML = platform.einstellungenHtml(); }}); return; }
   if (ev.target.dataset?.ui === 'kiAuto') { ui.kiAuto = ev.target.checked; saveUi(); document.querySelectorAll('[data-ui=kiAuto]').forEach(x => x.checked = ev.target.checked); return; }
@@ -173,12 +175,13 @@ document.addEventListener('change', async ev => {
 
 /* ---------- Start ---------- */
 render();
+let abglGestartet = false;
 (async () => {
   /* Plattform-Adapter: Claude-Artifact heute, später Tauri und Browser (PWA) */
   const {store: db, ai: sm, files: dl} = await platform.init();
   app.ki = sm || null; app.downloads = dl || null;
   let timer;
-  const onChange = () => { if (loaded.size === COLL.length) { clearTimeout(timer); if (!sbGestartet) setTimeout(sbStart, 1500); $('state').textContent = 'Synchronisiert'; $('state').title = 'Mit der Datenbank synchronisiert'; $('state').className = 'state ok'; } if (!$('dlg').open && !drag) render(); };
+  const onChange = () => { if (loaded.size === COLL.length) { clearTimeout(timer); if (!sbGestartet) setTimeout(sbStart, 1500); abglPlan(!abglGestartet); abglGestartet = true; $('state').textContent = 'Synchronisiert'; $('state').title = 'Mit der Datenbank synchronisiert'; $('state').className = 'state ok'; } if (!$('dlg').open && !drag) render(); };
   if (db) {
     app.store = dbStore(db, onChange, e => { clearTimeout(timer); $('state').textContent = 'Datenbank nicht erreichbar (' + (e?.code || 'Fehler') + ')'; $('state').className = 'state err'; });
     timer = setTimeout(() => { $('state').textContent = 'Datenbank antwortet noch nicht'; }, 10000);

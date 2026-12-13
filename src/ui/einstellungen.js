@@ -6,6 +6,7 @@ import {zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {ARTEN, COLL, S, allg, listen, plan} from '../core/zustand.js';
 import {platform} from '../platform/index.js';
+import {abglOrdnerNamen, abglStatus} from './abgleich.js';
 import {darst_} from './ansichten.js';
 import {renderTermine} from './einrichtung.js';
 import {$, ES, FUNKTIONEN, an, app, esc, kLabel, opts, ui} from './helfer.js';
@@ -36,7 +37,9 @@ export function renderEinst() {
   $('bkErOpt').innerHTML = `<select data-uiopt="bkErinnern" aria-label="An die Sicherung erinnern">${opts(ERINNERN, Number(ui.bkErinnern) || 0)}</select><p class="hint" style="margin:6px 0 0">${ui.bkLetzt ? 'Letzte heruntergeladene Sicherung von diesem Gerät: ' + esc(langD(ui.bkLetzt)) + '.' : 'Von diesem Gerät wurde noch keine Sicherung heruntergeladen.'} Die Erinnerung gilt der Datei zum Herunterladen, die automatischen Sicherungsstände oben laufen davon unabhängig.</p>`;
   sbRender();
   $('tastenOpt').innerHTML = `<label class="sw" style="align-items:flex-start"><input type="checkbox" data-uiopt="tasten" ${ui.tasten !== false ? 'checked' : ''}><span>Kürzel ohne Zusatztaste verwenden<br><span class="hint">W, P, K, E, Zahlen, Pfeiltasten, T, N und /. Aus, falls du oft versehentlich springst. Kürzel mit ${MAC ? '⌘' : 'Strg'} und ? gelten immer.</span></span></label>${tastenTabelle()}`;
-  $('abglInfo').textContent = ui.abglLetzt ? 'Zuletzt abgeglichen am ' + kurzD(ui.abglLetzt) + String(ui.abglLetzt).slice(2, 4) + '.' : 'Noch nie abgeglichen.';
+  $('abglInfo').textContent = abglStatus();
+  $('abglAutoOpt').innerHTML = platform.abgleichDatei ? `<label class="chk" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" data-uiopt="abglAuto" ${ui.abglAuto ? 'checked' : ''}><span>Automatisch abgleichen (beim Start, nach Änderungen und beim Zurückkehren zur App)</span></label>
+    <p class="hint" style="margin:6px 0 0">Ordner: ${esc(abglOrdnerNamen())} <button class="btn sm" type="button" data-act="abglOrdner">Ordner wählen …</button></p>` : '';
   $('bkInfo').textContent = 'Aktuell: ' + COLL.map(c => `${S[c].length} ${BK_NAMEN[c] || c}`).join(', ') + '.';
   $('planOpt').innerHTML = `<label class="sw"><input type="checkbox" data-ag="doppel" ${a.doppel !== false ? 'checked' : ''}> Doppelstunden als eine Einheit planen</label>
     <p class="hint" style="margin:0">Zwei direkt aufeinanderfolgende Stunden einer Klasse am selben Tag bekommen ein gemeinsames Stundenthema, werden zusammen verschoben und zählen als ein Termin. Bestehende Sequenzen danach neu erzeugen.</p>` +

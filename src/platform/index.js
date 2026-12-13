@@ -26,5 +26,6 @@ export const platform = {
   einstellungenHtml: () => umsetzung.einstellungenHtml?.() || '',
   aktion: (act, hilfe) => umsetzung.aktion?.(act, hilfe),
   start: hilfe => umsetzung.start?.(hilfe),
+  get abgleichDatei() { return umsetzung.abgleichDatei || null; },
   get sicherungen() { const s = umsetzung.sicherungen; return s && (!s.verfuegbar || s.verfuegbar()) ? s : null; },
 };
