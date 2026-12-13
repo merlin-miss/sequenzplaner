@@ -2,6 +2,7 @@
 import {OH_URL, angleichen, ferienAusOH, ferienUnterschiede, ohZeitraum, partner, sjAusFerien} from '../core/alltag.js';
 import {TAGE, add, heute, key, kurzD, langD, newId, sumL, tageZw} from '../core/datum.js';
 import {sjAktuell, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
+import {parseThemen} from '../core/fachvorlagen.js';
 import {zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {ARTEN, S, allg, listen, plan} from '../core/zustand.js';
@@ -136,7 +137,7 @@ export function klassenKopieren() {
 }
 export function lstEdit(art, i) {
   const L = listen(), arr = L[art].map(x => ({...x})), neu = i === null, x = neu ? {k: '', n: ''} : arr[i];
-  openForm((neu ? 'Neu: ' : 'Ändern: ') + (art === 'faecher' ? 'Fach' : 'Kursart'), [...(neu ? [{k: 'k', l: 'Kürzel (wie in der Aufgabenwerkstatt)'}] : []), {k: 'n', l: 'Bezeichnung'}], x, async v => {
+  openForm((neu ? 'Neu: ' : 'Ändern: ') + (art === 'faecher' ? 'Fach' : 'Kursart'), [...(neu ? [{k: 'k', l: art === 'faecher' ? 'Kürzel (z. B. D, Ph, Geo)' : 'Kürzel'}] : []), {k: 'n', l: 'Bezeichnung'}], x, async v => {
     const n = String(v.n || '').trim(), k = neu ? String(v.k || '').trim() : x.k;
     if (!n || !k) { toast('Bitte Kürzel und Bezeichnung angeben.'); return false; }
     if (neu && arr.some(y => y.k.toLowerCase() === k.toLowerCase())) { toast('Dieses Kürzel gibt es schon.'); return false; }
@@ -191,22 +192,14 @@ export function renderRegeln() {
     <td data-l="Gilt für"><strong>${esc(fachName(r.fach))}</strong><br><span class="hint">${r.jgst ? 'Jgst. ' + esc(r.jgst) : 'alle Jgst.'} · ${r.kurs ? esc(kursName(r.kurs)) : 'alle Kursarten'}</span></td>
     <td class="n" data-l="Schulaufgaben / Jahr">${esc(r.sa)}</td><td class="n" data-l="Dauer">${r.sa ? esc(r.saDauer) + ' min' : '–'}</td><td class="n" data-l="Kurzarbeiten / HJ">${esc(r.ka)}</td><td class="n" data-l="Stegreif / HJ">${esc(r.ex)}</td><td class="n" data-l="Mindestabstand">${esc(r.abstand)} Wo.</td>
     <td data-l="Notiz" class="hint">${esc(r.notiz)}</td><td><button class="btn sm" data-act="rgEdit" data-v="${esc(r.id)}">Bearbeiten</button></td></tr>`).join('') + '</tbody>'
-    : '<tbody><tr><td><div class="acts"><span class="hint">Noch keine Regeln.</span><button class="btn sm" data-act="rgStd">Vorschläge nach GSO anlegen</button></div></td></tr></tbody>';
+    : '<tbody><tr><td><div class="acts"><span class="hint">Noch keine Regeln.</span><button class="btn sm" data-act="rgStd">Vorschläge für meine Fächer anlegen</button></div></td></tr></tbody>';
+  const fehlt = listen().faecher.filter(f => S.klassen.some(k => k.fach === f.k) && !S.regeln.some(r => r.fach === f.k));
+  if (rs.length && fehlt.length) $('tRegeln').lastChild.insertAdjacentHTML('beforeend', `<tr><td colspan="8"><div class="acts"><span class="hint">Noch ohne Regel (dann keine Schulaufgaben, Kurzarbeiten oder Stegreifaufgaben): ${esc(fehlt.map(f => f.n).join(', '))}</span><button class="btn sm" data-act="rgStd">Vorschläge für diese Fächer anlegen</button></div></td></tr>`);
   const a = allg();
   const f = (k, l, h) => `<div><label class="lbl" for="ag-${k}">${esc(l)}</label><input type="number" min="0" id="ag-${k}" data-ag="${k}" value="${esc(a[k])}">${h ? `<p class="hint" style="margin:4px 0 0">${esc(h)}</p>` : ''}</div>`;
   $('allg').innerHTML = f('ankuendigung', 'Ankündigung großer Nachweise (Tage)', 'GSO: mindestens 7') + f('schonfrist', 'Schonfrist nach Ferien (Schultage)', 'Eigene Vorgabe: so lange kein angekündigter Nachweis') +
     f('maxTag', 'Große Nachweise pro Tag (Klasse)', 'GSO: höchstens 1') + f('maxWoche', 'Große Nachweise pro Woche (Klasse)', 'GSO: möglichst höchstens 2') + f('zeugnisPuffer', 'Puffer vor Zeugnissen (Schultage)', 'Eigene Vorgabe, 0 = keiner');
 }
-export const STD_REGELN = [
-  {fach: 'INF', jgst: '', kurs: 'NTG', sa: 0, saDauer: 45, ka: 1, ex: 1, abstand: 3, notiz: 'INF NTG 9–11: kein Kernfach, keine SA (§ 16 Abs. 2 GSO). Üblich je HJ 1 KA + 1–2 Ex + mündlich; praktische Prüfung am Computer möglich (StMUK 18.06.2026).'},
-  {fach: 'INF', jgst: 11, kurs: 'spätbeginnend', sa: 0, saDauer: 45, ka: 1, ex: 1, abstand: 3, notiz: 'Spätbeginnende Informatik 11: keine SA. Üblich je HJ 1 KA + 1 Ex + mündlich.'},
-  {fach: 'WR', jgst: '', kurs: '', sa: 0, saDauer: 45, ka: 1, ex: 1, abstand: 3, notiz: 'WR 10/11 (nicht WWG): kein Kernfach, keine SA (§ 16 Abs. 2, § 22 GSO). Üblich je HJ 1 KA + 1 Ex + mündlich. Am WWG Kernfach: mind. 2 SA/Jahr.'},
-  ...['INF', 'WR'].flatMap(fach => [
-    {fach, jgst: '', kurs: 'gA', sa: 2, saDauer: 90, ka: 0, ex: 1, abstand: 3, notiz: 'Q12/13 gA: je HJ 1 Klausur (max. 90 min) + mind. 2 kleine LN, davon mind. 1 mündlich (§ 21 Abs. 3, § 22 Abs. 3 GSO).'},
-    {fach, jgst: 13, kurs: 'gA', sa: 1, saDauer: 90, ka: 1, ex: 0, abstand: 3, notiz: 'Q13 gA: Klausur nur in 13/1; in 13/2 keine Klausur, mind. 1 schriftlicher + 1 mündlicher kleiner LN.'},
-    {fach, jgst: '', kurs: 'eA', sa: 2, saDauer: 90, ka: 0, ex: 1, abstand: 3, notiz: 'Q12/13 eA: je HJ 1 Klausur (max. 90 min), auch 13/2, + mind. 2 kleine LN, davon mind. 1 mündlich.'}
-  ])
-];
 export function editRegel(r) {
   const neu = !r, L = listen();
   r = r || {id: newId('r'), fach: L.faecher[0].k, jgst: '', kurs: '', sa: 2, saDauer: 45, ka: 0, ex: 2, abstand: 3, notiz: ''};
@@ -271,3 +264,26 @@ export async function ferienAuto() {
 }
 export async function sjSpeichern(patch) { const s = sjInfo(ui.sj); await put('schuljahre', {id: ui.sj, start: s.start, ende: s.ende, hj: s.hj, ferien: s.ferien, aus: s.aus, ...patch}); }
 
+
+/* ----- Eigene Lehrplanthemen (ohne Aufgabenwerkstatt, für jedes Fach) ----- */
+export const eigenThemen = k => S.themen.filter(t => t.eigen && t.fach === k.fach && Number(t.jgst) === Number(k.jgst) && (t.kurs || '') === (k.kurs || ''));
+export function themenAnlegen(k, danach) {
+  openForm('Themen hinzufügen · ' + fachName(k.fach) + ', Jgst. ' + k.jgst, [
+    {k: 'liste', l: 'Ein Thema pro Zeile, optional mit Stunden: „Bruchrechnen; 12“ oder „Bruchrechnen (12 Std.)“. Eine Zeile „## Gruppe“ fasst die folgenden Themen zusammen. Ohne Angabe sind es 6 Stunden.', t: 'area'}
+  ], {liste: ''}, async v => {
+    const neu = parseThemen(v.liste); if (!neu.length) { toast('Bitte mindestens ein Thema eintragen.'); return false; }
+    const basis = Date.now().toString(36); let n = 0;
+    for (const [i, t] of neu.entries()) if (await put('themen', {id: `eigen-${basis}-${String(i).padStart(3, '0')}`, eigen: true, fach: k.fach, jgst: Number(k.jgst) || '', kurs: k.kurs || '', lernbereich: t.lernbereich || 'Eigene Themen', titel: t.titel, std: t.std || 6, kompetenzen: [], inhalte: []})) n++;
+    toast(n + (n === 1 ? ' Thema' : ' Themen') + ' angelegt.');
+    danach?.();
+  });
+  const ta = $('dlg').querySelector('textarea'); if (ta) { ta.rows = 8; ta.placeholder = '## Zahlen\nBruchrechnen; 12\nProzentrechnung (8 Std.)'; }
+}
+export function themaBearbeiten(id, danach) {
+  const t = S.themen.find(x => x.id === id); if (!t) return;
+  openForm('Thema bearbeiten', [{k: 'titel', l: 'Thema'}, {k: 'std', l: 'Stunden (Vorschlag)', t: 'num'}, {k: 'lernbereich', l: 'Gruppe / Lernbereich'}, {k: 'inh', l: 'Inhalte, einer pro Zeile (für Lehrplan-Abdeckung und KI)', t: 'area'}],
+    {titel: t.titel, std: t.std || 6, lernbereich: t.lernbereich, inh: (t.inhalte || []).join('\n')}, async v => {
+      const titel = String(v.titel || '').trim(); if (!titel) { toast('Bitte einen Titel angeben.'); return false; }
+      await put('themen', {...t, titel, std: Number(v.std) || 6, lernbereich: String(v.lernbereich || '').trim() || 'Eigene Themen', inhalte: String(v.inh || '').split('\n').map(x => x.trim()).filter(Boolean)}); danach?.();
+    }, t.eigen ? async () => { await del('themen', t.id); danach?.(t.id); } : null);
+}
