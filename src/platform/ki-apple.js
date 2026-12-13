@@ -40,13 +40,17 @@ export function erzeugeKi({aufruf}) {
     async limits() { return {images: false, klein: true, maxEinheiten: MAX_EINHEITEN}; },
     async json(prompt, {signal, modelTier = 'default'} = {}) {
       if (signal?.aborted) throw {code: 'cancelled'};
-      const anfrage = aufruf({system: SYSTEM, prompt, temperatur: modelTier === 'quick' ? 0.2 : 0.4});
       /* abbrechen: das Hilfsprogramm rechnet zu Ende, die App wartet aber nicht mehr */
       const abbruch = new Promise((_, rej) => signal?.addEventListener('abort', () => rej({code: 'cancelled'}), {once: true}));
-      let res;
-      try { res = await Promise.race([anfrage, abbruch]); }
-      catch (e) { if (e?.code) throw e; throw {code: 'api_error', message: String(e?.message || e)}; }
-      return jsonAusText(antwortLesen(res));
+      /* Das kleine Modell hält das JSON-Format nicht immer ein: bis zu zweimal mit Erinnerung wiederholen */
+      for (let versuch = 0; ; versuch++) {
+        const anfrage = aufruf({system: SYSTEM, prompt: versuch ? prompt + '\n\nWICHTIG: Antworte ausschließlich mit dem JSON-Objekt. Das erste Zeichen ist { und das letzte }. Kein Text davor oder danach, kein Markdown.' : prompt, temperatur: versuch ? 0.1 : modelTier === 'quick' ? 0.2 : 0.4});
+        let res;
+        try { res = await Promise.race([anfrage, abbruch]); }
+        catch (e) { if (e?.code) throw e; throw {code: 'api_error', message: String(e?.message || e)}; }
+        try { return jsonAusText(antwortLesen(res)); }
+        catch (e) { if (e?.code !== 'bad_json' || versuch >= 2) throw e?.code === 'bad_json' ? {...e, message: 'Das Apple-Modell hat dreimal kein gültiges JSON geliefert. Es ist für lange Anfragen recht klein: bei Bedarf einzelne Themen neu versuchen oder einen anderen Anbieter wählen.'} : e; }
+      }
     },
   };
 }
