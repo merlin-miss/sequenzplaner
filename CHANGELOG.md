@@ -1,0 +1,23 @@
+# Änderungen
+
+Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (siehe [docs/releases.md](docs/releases.md)); die Versionsnummer trägt der Workflow ein. Den Text der jeweils neuesten Version hier als Release-Beschreibung verwenden.
+
+## 0.5.0 (in Vorbereitung)
+
+### Für alle Fächer
+- Der Sequenzplaner ist nicht mehr auf Wirtschaft und Recht sowie Informatik zugeschnitten: 21 Fächer des bayerischen Gymnasiums sind vorbelegt, eigene lassen sich hinzufügen.
+- Regelvorschläge für Leistungsnachweise gibt es für jedes Fach (Kernfächer mit Schulaufgaben, übrige Fächer mit Kurzarbeit und Stegreifaufgabe, dazu Q-Phase). Es sind Richtwerte, bitte mit der Fachschaft abgleichen.
+- Lehrplanthemen lassen sich selbst eintragen (ein Thema pro Zeile, optional mit Stunden und Gruppen), aus einer Textdatei oder CSV laden und später bearbeiten. Die Aufgabenwerkstatt ist nicht mehr nötig.
+- „Klasse anlegen“ legt auf Wunsch gleich die Regeln und Themen mit an.
+
+### KI
+- Fortschrittsbalken mit Schrittzähler, Laufzeit und Restzeit-Schätzung.
+- Apple Intelligence: Antworten werden toleranter gelesen und bei Fehlschlag bis zu zweimal neu angefragt; für Stundenthemen nutzt die Mac-App ein festes Antwortschema (sofern es sich bauen lässt).
+- Nach einem Abbruch bleiben fertige Stunden erhalten; „Mit KI formulieren › Nur leere Stunden“ setzt fort.
+
+### Handy und Qualität
+- Die Werkzeugleiste der Planung klebt am Handy nicht mehr über dem Inhalt; gestapelte Tabellen (u. a. die Stundenliste) nutzen die volle Breite.
+- Neuer automatischer Handy-Test (390 px) und Einstiegstest im Fach Deutsch; Lint läuft ohne Warnungen.
+
+## 0.4.0
+Siehe Release auf GitHub.

@@ -57,9 +57,9 @@ Reihenfolge = empfohlene Abarbeitung. Aufwand: S = bis ca. 1 Stunde, M = einige 
 - **Dateien:** `tests/smoke.mjs`.
 - **Abnahme:** läuft in `npm run check` und in der CI.
 
-## A4 Version 0.5.0 vorbereiten
-- **Was:** Version in `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` anheben; kurze Änderungsliste (`CHANGELOG.md` oder Release-Text-Entwurf in `docs/releases.md`) mit allem seit 0.4.0.
-- **Abnahme:** Versionsnummern überall gleich; `npm run check` grün. Veröffentlichen macht Merlin (B3).
+## A4 Version 0.5.0 vorbereiten (erledigt 13.12.2026)
+- **Was:** Änderungsliste in `CHANGELOG.md`. Die Versionsnummer wird beim Veröffentlichen vom Workflow „Desktop-App bauen“ gesetzt ([releases.md](releases.md)), eine manuelle Anhebung ist nicht nötig.
+- **Abnahme:** `CHANGELOG.md` enthält alles seit 0.4.0; Veröffentlichen macht Merlin (B3).
 
 ## A5 Apple-Hinweis und Modellempfehlung
 - **Was:** In Einstellungen › App und KI beim Anbieter „Apple Intelligence“ einen Hinweis: kleines Modell, für lange Themen Ollama oder Cloud-Anbieter nehmen, mit Verweis auf die Anleitung. In der Hilfe eine kleine Tabelle „Modell, Arbeitsspeicher, zu erwartende Qualität“ (zunächst mit den Angaben aus `ki-anleitungen.js`, später durch Testläufe B2 ergänzt).
