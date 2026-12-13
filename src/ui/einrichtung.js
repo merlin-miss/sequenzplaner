@@ -2,7 +2,7 @@
 import {OH_URL, angleichen, ferienAusOH, ferienUnterschiede, ohZeitraum, partner, sjAusFerien} from '../core/alltag.js';
 import {TAGE, add, heute, key, kurzD, langD, newId, sumL, tageZw} from '../core/datum.js';
 import {sjAktuell, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
-import {parseThemen} from '../core/fachvorlagen.js';
+import {parseThemen, stdRegeln} from '../core/fachvorlagen.js';
 import {zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {ARTEN, S, allg, listen, plan} from '../core/zustand.js';
@@ -43,12 +43,18 @@ export function editKlasse(k) {
     {k: 'slots', l: 'Stunden im Stundenplan (antippen)', t: 'plan'},
     {k: 'wechsel', l: 'Ab dem 2. Halbjahr gilt ein anderer Stundenplan', t: 'check', full: true},
     {k: 'slots2', l: 'Stundenplan ab dem 2. Halbjahr', t: 'plan', hide: !k.wechsel},
-    {k: 'notiz', l: 'Notiz (optional)', t: 'area'}
-  ], {...k, wechsel: !!k.wechsel, slots2: k.slots2 || k.slots || []}, async v => {
+    {k: 'notiz', l: 'Notiz (optional)', t: 'area'},
+    ...(neu ? [{k: 'regelnAnl', l: 'Regeln für Leistungsnachweise vorschlagen (nur wenn es für dieses Fach noch keine gibt)', t: 'check', full: true},
+      {k: 'themenText', l: 'Themen für diese Klasse (optional): ein Thema pro Zeile, wenn du magst mit Stunden, z. B. „Bruchrechnen; 12“. Geht auch später in der Planung.', t: 'area'}] : [])
+  ], {...k, wechsel: !!k.wechsel, slots2: k.slots2 || k.slots || [], regelnAnl: true, themenText: ''}, async v => {
     if (!v.name.trim()) { toast('Bitte einen Namen angeben.'); return false; }
     if (neu) ui.klasse = k.id;
-    await put('klassen', {...k, name: v.name.trim(), fach: v.fach, jgst: Number(v.jgst) || '', kurs: v.kurs, zeitraum: v.zeitraum, slots: v.slots, wechsel: v.wechsel && v.slots2.length > 0, slots2: v.wechsel ? v.slots2 : [], notiz: v.notiz.trim()});
+    const kl = {...k, name: v.name.trim(), fach: v.fach, jgst: Number(v.jgst) || '', kurs: v.kurs, zeitraum: v.zeitraum, slots: v.slots, wechsel: v.wechsel && v.slots2.length > 0, slots2: v.wechsel ? v.slots2 : [], notiz: v.notiz.trim()};
+    if (!await put('klassen', kl)) return;
+    if (neu && v.regelnAnl) for (const r of stdRegeln(L.faecher.filter(f => f.k === kl.fach), S.regeln)) await put('regeln', {id: newId('r'), ...r});
+    if (neu && String(v.themenText || '').trim()) await themenSpeichern(kl, v.themenText);
   }, neu ? null : async () => { await del('klassen', k.id); });
+  if (neu) dateiLaden($('dlg').querySelector('textarea[name=themenText]'));
 }
 /* Sequenz einer anderen Klasse (auch aus einem anderen Schuljahr) übernehmen */
 export function seqQuellen(k) {
@@ -267,17 +273,27 @@ export async function sjSpeichern(patch) { const s = sjInfo(ui.sj); await put('s
 
 /* ----- Eigene Lehrplanthemen (ohne Aufgabenwerkstatt, für jedes Fach) ----- */
 export const eigenThemen = k => S.themen.filter(t => t.eigen && t.fach === k.fach && Number(t.jgst) === Number(k.jgst) && (t.kurs || '') === (k.kurs || ''));
+export async function themenSpeichern(k, text) {
+  const neu = parseThemen(text), basis = Date.now().toString(36); let n = 0;
+  for (const [i, t] of neu.entries()) if (await put('themen', {id: `eigen-${basis}-${String(i).padStart(3, '0')}`, eigen: true, fach: k.fach, jgst: Number(k.jgst) || '', kurs: k.kurs || '', lernbereich: t.lernbereich || 'Eigene Themen', titel: t.titel, std: t.std || 6, kompetenzen: [], inhalte: []})) n++;
+  return n;
+}
+/* Textdatei (.txt, .csv) in ein Textfeld laden */
+export function dateiLaden(ta) {
+  if (!ta || ta.parentNode.querySelector('[data-datei]')) return;
+  const l = document.createElement('label'); l.className = 'btn sm'; l.style.marginTop = '6px'; l.innerHTML = 'Aus Datei laden (.txt, .csv)<input type="file" accept=".txt,.csv,text/plain,text/csv" data-datei hidden>';
+  l.querySelector('input').addEventListener('change', async ev => { const f = ev.target.files[0]; if (f) ta.value = (ta.value ? ta.value.trimEnd() + '\n' : '') + await f.text(); });
+  ta.after(l);
+}
 export function themenAnlegen(k, danach) {
   openForm('Themen hinzufügen · ' + fachName(k.fach) + ', Jgst. ' + k.jgst, [
     {k: 'liste', l: 'Ein Thema pro Zeile, optional mit Stunden: „Bruchrechnen; 12“ oder „Bruchrechnen (12 Std.)“. Eine Zeile „## Gruppe“ fasst die folgenden Themen zusammen. Ohne Angabe sind es 6 Stunden.', t: 'area'}
   ], {liste: ''}, async v => {
-    const neu = parseThemen(v.liste); if (!neu.length) { toast('Bitte mindestens ein Thema eintragen.'); return false; }
-    const basis = Date.now().toString(36); let n = 0;
-    for (const [i, t] of neu.entries()) if (await put('themen', {id: `eigen-${basis}-${String(i).padStart(3, '0')}`, eigen: true, fach: k.fach, jgst: Number(k.jgst) || '', kurs: k.kurs || '', lernbereich: t.lernbereich || 'Eigene Themen', titel: t.titel, std: t.std || 6, kompetenzen: [], inhalte: []})) n++;
+    const n = await themenSpeichern(k, v.liste); if (!n) { toast('Bitte mindestens ein Thema eintragen.'); return false; }
     toast(n + (n === 1 ? ' Thema' : ' Themen') + ' angelegt.');
     danach?.();
   });
-  const ta = $('dlg').querySelector('textarea'); if (ta) { ta.rows = 8; ta.placeholder = '## Zahlen\nBruchrechnen; 12\nProzentrechnung (8 Std.)'; }
+  const ta = $('dlg').querySelector('textarea'); dateiLaden(ta); if (ta) { ta.rows = 8; ta.placeholder = '## Zahlen\nBruchrechnen; 12\nProzentrechnung (8 Std.)'; }
 }
 export function themaBearbeiten(id, danach) {
   const t = S.themen.find(x => x.id === id); if (!t) return;

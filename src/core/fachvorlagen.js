@@ -48,8 +48,9 @@ export function parseThemen(text) {
     z = z.trim(); if (!z) continue;
     const g = z.match(/^#+\s*(.+)$/); if (g) { gruppe = g[1].trim(); continue; }
     let titel = z, std = 0, m;
-    if ((m = z.match(/^(.*?)\s*[;\t]\s*(\d{1,3})\s*(?:std\.?|stunden|h)?\s*$/i))) { titel = m[1]; std = Number(m[2]); }
+    if ((m = z.match(/^"?(.*?)"?\s*[;\t]\s*(\d{1,3})\s*(?:std\.?|stunden|h)?\s*$/i))) { titel = m[1]; std = Number(m[2]); }
     else if ((m = z.match(/^(.*?)\s*\(\s*(\d{1,3})\s*(?:std\.?|stunden|h)?\s*\)\s*$/i))) { titel = m[1]; std = Number(m[2]); }
+    else if ((m = z.match(/^(.*[^,\s]),\s*(\d{1,3})\s*(?:std\.?|stunden|h)?$/i))) { titel = m[1]; std = Number(m[2]); }
     else if ((m = z.match(/^(.*?)\s+(\d{1,3})\s*(?:std\.?|stunden|h)$/i))) { titel = m[1]; std = Number(m[2]); }
     titel = titel.replace(/^[-•*\d.)\s]+(?=\D)/, '').trim();
     if (titel) out.push({titel, std, lernbereich: gruppe});

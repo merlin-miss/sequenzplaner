@@ -23,5 +23,6 @@ describe('Fachvorlagen', () => {
       {titel: 'Gleichungen', std: 5, lernbereich: 'Zahlen'}, {titel: 'Geometrie', std: 0, lernbereich: 'Zahlen'}]);
     expect(parseThemen('  \n')).toEqual([]);
   });
+  it('CSV-Zeilen', () => { expect(parseThemen('"Bruch";4\nAlgebra,10')).toEqual([{titel: 'Bruch', std: 4, lernbereich: ''}, {titel: 'Algebra', std: 10, lernbereich: ''}]); });
   it('Eigene Stundenangabe gewinnt', () => { expect(stdVorschlag({std: 9, lernbereich: ''}, [])).toBe(9); expect(stdVorschlag({lernbereich: ''}, [])).toBe(6); });
 });
