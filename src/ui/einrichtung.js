@@ -1,0 +1,224 @@
+/* Sequenzplaner – Einrichtung: Klassen, Termine, Regeln, Schuljahr und Ferienabgleich (aus app.js ausgelagert) */
+import {TAGE, add, heute, key, kurzD, newId, sumL} from '../core/datum.js';
+import {ausApi, ferienUrl, hatAbweichung, uebernehmen, vergleiche} from '../core/ferienabgleich.js';
+import {sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
+import {zuordnen} from '../core/sequenz.js';
+import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
+import {ARTEN, S, allg, listen, plan} from '../core/zustand.js';
+import {platform} from '../platform/index.js';
+import {$, PRESETS, esc, fachName, kLabel, kursName, norm, opts, toast, ui} from './helfer.js';
+import {openForm} from './ical.js';
+import {cfgEdit} from './planung.js';
+import {del, put} from './speicher.js';
+import {merk} from './verschieben.js';
+
+/* ----- Klassen ----- */
+function miniPlan(k) {
+  const has = (t, s) => (k.slots || []).some(x => x.tag === t && x.std === s);
+  const maxS = Math.max(6, ...(k.slots || []).map(s => s.std));
+  let h = '<div class="mini"><b></b>' + [1, 2, 3, 4, 5].map(t => `<b>${TAGE[t]}</b>`).join('');
+  for (let s = 1; s <= maxS; s++) h += `<b>${s}.</b>` + [1, 2, 3, 4, 5].map(t => `<span class="${has(t, s) ? 'on' : ''}"></span>`).join('');
+  return h + '</div>';
+}
+export function renderKlassen() {
+  $('klTitel').textContent = 'Klassen und Kurse ' + sjLabel(ui.sj);
+  const ks = klassenSj(ui.sj), sj = sjInfo(ui.sj), T = tage(sj);
+  $('klList').innerHTML = ks.length ? ks.map(k => { const st = sumL(stunden(k, sj, T).filter(s => !s.grund)); return `<div class="panel kc">
+    <h3>${esc(k.name)} <span class="tag blue">${esc(k.fach)}</span><span class="tag">Jgst. ${esc(k.jgst)}${k.kurs ? ' · ' + esc(k.kurs) : ''}</span></h3>
+    <div class="hint">${esc(fachName(k.fach))} · ${(k.slots || []).length} Wochenstunden${k.wechsel ? ` (ab 2. HJ ${(k.slots2 || []).length})` : ''} · ${k.zeitraum === 'hj1' ? 'nur 1. Halbjahr' : k.zeitraum === 'hj2' ? 'nur 2. Halbjahr' : 'ganzes Schuljahr'} · <strong style="color:var(--ink)">${st} Stunden verfügbar</strong></div>
+    ${miniPlan(k)}${k.notiz ? `<div class="hint">${esc(k.notiz)}</div>` : ''}
+    <div class="acts"><button class="btn sm pri" data-act="klPlan" data-v="${esc(k.id)}">Planung öffnen</button><button class="btn sm" data-act="klEdit" data-v="${esc(k.id)}">Klasse bearbeiten</button><button class="btn sm" data-act="klKal" data-v="${esc(k.id)}">Kalender zeigen</button></div></div>`; }).join('')
+    : `<div class="empty">Für ${sjLabel(ui.sj)} sind noch keine Klassen angelegt.</div>`;
+}
+export function editKlasse(k) {
+  const neu = !k, L = listen();
+  k = k || {id: newId('k'), sj: ui.sj, name: '', fach: L.faecher[0].k, jgst: 9, kurs: L.kurse[0].k, zeitraum: 'jahr', slots: [], notiz: ''};
+  openForm(neu ? 'Klasse anlegen' : 'Klasse bearbeiten', [
+    {k: 'name', l: 'Klasse oder Kurs (z. B. 9a, Q12 inf1)'}, {k: 'fach', l: 'Fach', t: 'select', o: L.faecher.map(f => [f.k, f.n])},
+    {k: 'jgst', l: 'Jahrgangsstufe', t: 'num'}, {k: 'kurs', l: 'Kursart', t: 'select', o: L.kurse.map(f => [f.k, f.n])},
+    {k: 'zeitraum', l: 'Zeitraum', t: 'select', o: [['jahr', 'ganzes Schuljahr'], ['hj1', 'nur 1. Halbjahr'], ['hj2', 'nur 2. Halbjahr']], full: true},
+    {k: 'foto', t: 'foto', ziel: 'slots', l: 'Die KI liest deinen Stundenplan (Foto oder Screenshot) und kreuzt die Stunden dieser Klasse unten an.'},
+    {k: 'slots', l: 'Stunden im Stundenplan (antippen)', t: 'plan'},
+    {k: 'wechsel', l: 'Ab dem 2. Halbjahr gilt ein anderer Stundenplan', t: 'check', full: true},
+    {k: 'slots2', l: 'Stundenplan ab dem 2. Halbjahr', t: 'plan', hide: !k.wechsel},
+    {k: 'notiz', l: 'Notiz (optional)', t: 'area'}
+  ], {...k, wechsel: !!k.wechsel, slots2: k.slots2 || k.slots || []}, async v => {
+    if (!v.name.trim()) { toast('Bitte einen Namen angeben.'); return false; }
+    if (neu) ui.klasse = k.id;
+    await put('klassen', {...k, name: v.name.trim(), fach: v.fach, jgst: Number(v.jgst) || '', kurs: v.kurs, zeitraum: v.zeitraum, slots: v.slots, wechsel: v.wechsel && v.slots2.length > 0, slots2: v.wechsel ? v.slots2 : [], notiz: v.notiz.trim()});
+  }, neu ? null : async () => { await del('klassen', k.id); });
+}
+/* Sequenz einer anderen Klasse (auch aus einem anderen Schuljahr) übernehmen */
+export function seqQuellen(k) {
+  return S.plaene.map(p => ({p, q: S.klassen.find(x => x.id === p.id)})).filter(x => x.q && x.q.id !== k.id && x.q.fach === k.fach && x.p.items?.length)
+    .sort((a, b) => (Math.abs(a.q.jgst - k.jgst) - Math.abs(b.q.jgst - k.jgst)) || String(b.q.sj).localeCompare(a.q.sj));
+}
+export function seqUebernehmenDlg(k) {
+  const Q = seqQuellen(k); if (!Q.length) { toast(`Es gibt noch keine andere Sequenz in ${fachName(k.fach)}.`); return; }
+  openForm('Sequenz übernehmen · ' + kLabel(k), [
+    {k: 'von', l: 'Von welcher Klasse?', t: 'select', o: Q.map(({q, p}) => [q.id, `${kLabel(q)} · Jgst. ${q.jgst} · Schuljahr ${sjLabel(q.sj)} (${p.items.length} Einheiten)`]), full: true},
+    {k: 'ziele', l: 'Stundenthemen, Lernziele, Inhalte und Notizen mitnehmen', t: 'check', full: true},
+    {k: 'ha', l: 'Hausaufgaben mitnehmen', t: 'check', full: true}
+  ], {von: Q[0].q.id, ziele: true, ha: false}, async v => {
+    const q = S.klassen.find(x => x.id === v.von), p = plan(q.id); if (!q || !p) return;
+    if (plan(k.id)) merk(plan(k.id));
+    const np = seqUebertragen(q, p, k, v);
+    if (await put('plaene', np)) { delete cfgEdit[k.id]; toast(`Sequenz von ${kLabel(q)} übernommen: ${np.items.length} Einheiten. Leistungsnachweise liegen an der entsprechenden Stelle im Jahr, bitte Termine prüfen.`); }
+  });
+}
+function seqUebertragen(q, p, k, o) {
+  const Zs = zuordnen(q, p), src = Zs.rows.filter(r => r.it).map(r => r.it).concat(Zs.rest);
+  const sjT = sjInfo(k.sj), Lt = stunden(k, sjT, tage(sjT)).filter(s => !s.grund), nS = Math.max(1, Zs.rows.length - 1), nT = Math.max(1, Lt.length - 1);
+  const belegt = new Set(); let prevI = -9, prevJ = -9;
+  const items = [];
+  src.forEach(it => {
+    if (it.verbraucht || it.ist === 'weg') return;
+    const x = {id: newId('i'), typ: it.typ, titel: it.titel, themaId: it.themaId, ex: !!it.ex};
+    if (o.ziele) Object.assign(x, {ziele: it.ziele || [], inhalte: it.inhalte || [], notiz: it.notiz || '', ki: it.ki});
+    else { x.inhalte = it.inhalte || []; if (it.typ === 'stoff' && it.themaId) x.titel = it.titel; }
+    if (o.ha && it.ha) x.ha = it.ha;
+    if (it.fb || it.fbNotiz || it.istNotiz || it.vorjahr) x.vorjahr = it.fb || it.fbNotiz || it.istNotiz ? {fb: it.fb || '', notiz: [it.fbNotiz, it.istNotiz].filter(Boolean).join(' · '), sj: q.sj} : it.vorjahr;
+    if (it.ln?.ids?.length) x.ln = it.ln;
+    if (it.material?.length) x.material = it.material;
+    if (it.fix) {
+      const i = Zs.rows.findIndex(r => r.it === it);
+      let j = i === prevI + 1 ? prevJ + 1 : Math.round(i / nS * nT);
+      while (j < Lt.length && belegt.has(j)) j++;
+      if (j >= Lt.length) { j = Lt.length - 1; while (j >= 0 && belegt.has(j)) j--; }
+      if (j >= 0) { belegt.add(j); x.fix = key(Lt[j]); }
+      prevI = i; prevJ = j;
+    }
+    items.push(x);
+  });
+  return {id: k.id, klasseId: k.id, sj: k.sj, erzeugt: heute(), einheiten: allg().doppel !== false, cfg: JSON.parse(JSON.stringify(p.cfg || {})), items, warn: [], von: q.id};
+}
+export function klassenKopieren() {
+  const andere = sjListe().filter(id => id !== ui.sj && S.klassen.some(k => k.sj === id));
+  if (!andere.length) { toast('In anderen Schuljahren gibt es noch keine Klassen.'); return; }
+  openForm('Klassen übernehmen', [{k: 'von', l: 'Aus Schuljahr', t: 'select', o: andere.map(id => [id, sjLabel(id)])}, {k: 'hoch', l: 'Jahrgangsstufe um eins erhöhen (Klassen ziehen mit)', t: 'check'}], {von: andere[andere.length - 1], hoch: false}, async v => {
+    const src = S.klassen.filter(k => k.sj === v.von); let n = 0;
+    for (const k of src) if (await put('klassen', {...k, id: newId('k'), sj: ui.sj, jgst: v.hoch && Number(k.jgst) ? Number(k.jgst) + 1 : k.jgst, name: v.hoch ? String(k.name).replace(/^(\d+)/, m => String(Number(m) + 1)) : k.name})) n++;
+    toast(n + ' Klassen übernommen.');
+  });
+}
+export function lstEdit(art, i) {
+  const L = listen(), arr = L[art].map(x => ({...x})), neu = i === null, x = neu ? {k: '', n: ''} : arr[i];
+  openForm((neu ? 'Neu: ' : 'Ändern: ') + (art === 'faecher' ? 'Fach' : 'Kursart'), [...(neu ? [{k: 'k', l: 'Kürzel (wie in der Aufgabenwerkstatt)'}] : []), {k: 'n', l: 'Bezeichnung'}], x, async v => {
+    const n = String(v.n || '').trim(), k = neu ? String(v.k || '').trim() : x.k;
+    if (!n || !k) { toast('Bitte Kürzel und Bezeichnung angeben.'); return false; }
+    if (neu && arr.some(y => y.k.toLowerCase() === k.toLowerCase())) { toast('Dieses Kürzel gibt es schon.'); return false; }
+    if (neu) arr.push({k, n}); else arr[i] = {k, n};
+    await put('einstellungen', {id: 'listen', ...L, [art]: arr});
+  }, neu ? null : async () => {
+    if (arr.length <= 1) { toast('Mindestens ein Eintrag muss bleiben.'); return false; }
+    if (S.klassen.some(k => (art === 'faecher' ? k.fach : k.kurs) === x.k)) { toast('Wird noch von einer Klasse verwendet.'); return false; }
+    arr.splice(i, 1); await put('einstellungen', {id: 'listen', ...L, [art]: arr});
+  });
+}
+
+/* ----- Termine ----- */
+export function renderTermine() {
+  $('presets').innerHTML = PRESETS.map(([a, t, n], i) => `<button data-act="preset" data-i="${i}">${esc(t)}<small>${esc(ARTEN[a].n)}${n > 1 ? ', ' + n + ' Tage' : ''}</small></button>`).join('') + '<hr><button data-act="tmNeu">Eigener Termin …</button><small style="padding:2px 12px 6px">Oder im Kalender auf einen Tag tippen.</small>';
+  $('tmTitel').textContent = ui.klasse ? 'Termine ' + kLabel(S.klassen.find(k => k.id === ui.klasse) || {name: '', fach: ''}) : 'Termine';
+  if (document.activeElement !== $('tmQ')) $('tmQ').value = ui.tmQ;
+  $('tmArt').innerHTML = opts([['', 'alle Arten'], ...Object.entries(ARTEN).map(([k, a]) => [k, a.n])], ui.tmArt);
+  const sj = sjInfo(ui.sj), T = tage(sj), ks = klassenSj(ui.sj);
+  const kName = id => { const k = S.klassen.find(x => x.id === id); return k ? kLabel(k) : '?'; };
+  const tl = termineSj(ui.sj).filter(t => (!ui.klasse || betrifft(t, {id: ui.klasse})) && (!ui.tmArt || t.art === ui.tmArt) && (!ui.tmQ || norm(t.titel + ' ' + (t.klassen || []).map(kName).join(' ')).includes(norm(ui.tmQ)))).sort((a, b) => a.von.localeCompare(b.von));
+  const verlust = t => ARTEN[t.art]?.aus ? sumL(ks.filter(k => !ui.klasse || k.id === ui.klasse).flatMap(k => stunden(k, sj, T)).filter(s => s.grund === t.titel && s.d >= t.von && s.d <= (t.bis || t.von))) : 0;
+  $('tTermine').innerHTML = tl.length ? `<thead><tr><th>Datum</th><th>Termin</th><th>Betrifft</th><th class="n">Ausfall</th><th></th></tr></thead><tbody>` + tl.map(t => `<tr>
+    <td data-l="Datum" class="nw">${esc(kurzD(t.von))}${t.bis && t.bis !== t.von ? ' – ' + esc(kurzD(t.bis)) : ''}${t.ganztags === false ? `<br><span class="hint">${esc(t.stVon)}.–${esc(t.stBis)}. Std.</span>` : ''}</td>
+    <td data-l="Termin"><strong>${esc(t.titel)}</strong><br><span class="tag ${ARTEN[t.art]?.c || ''}">${esc(ARTEN[t.art]?.n || t.art)}</span></td>
+    <td data-l="Betrifft">${(t.klassen || []).length ? esc(t.klassen.map(kName).join(', ')) : 'alle meine Klassen'}</td>
+    <td data-l="Ausfall" class="n">${ARTEN[t.art]?.aus ? verlust(t) + ' Std.' : '–'}</td>
+    <td><button class="btn sm" data-act="tmEdit" data-v="${esc(t.id)}">Bearbeiten</button></td></tr>`).join('') + '</tbody>'
+    : `<tbody><tr><td class="hint">${termineSj(ui.sj).length ? 'Kein Termin passt zur Suche.' : 'Noch keine Termine für ' + sjLabel(ui.sj) + '. Über „Termin eintragen“ oder per Tipp auf einen Tag im Kalender.'}</td></tr></tbody>`;
+}
+export function editTermin(t, vorgabe) {
+  const neu = !t, ks = klassenSj(ui.sj);
+  t = t || {id: newId('t'), sj: ui.sj, titel: '', art: 'fahrt', von: heute(), bis: '', ganztags: true, stVon: 1, stBis: 6, klassen: [], ...vorgabe};
+  openForm(neu ? 'Termin eintragen' : 'Termin bearbeiten', [
+    {k: 'titel', l: 'Bezeichnung', full: true}, {k: 'art', l: 'Art', t: 'select', o: Object.entries(ARTEN).map(([k, a]) => [k, a.n]), full: true},
+    {k: 'von', l: 'Von', t: 'date'}, {k: 'bis', l: 'Bis (leer = eintägig)', t: 'date'},
+    {k: 'ganztags', l: 'Ganzer Tag', t: 'check', full: true}, {k: 'stVon', l: 'Sonst: von Stunde', t: 'num'}, {k: 'stBis', l: 'bis Stunde', t: 'num'},
+    {k: 'klassen', l: 'Betroffene Klassen (keine Auswahl = alle meine Klassen)', t: 'multi', o: ks.map(k => [k.id, kLabel(k)])}
+  ], t, async v => {
+    if (!v.titel.trim() || !v.von) { toast('Bitte Bezeichnung und Datum angeben.'); return false; }
+    if (v.bis && v.bis < v.von) { toast('Das Ende liegt vor dem Beginn.'); return false; }
+    const sjNeu = sjListe().find(id => { const s = sjInfo(id); return v.von >= add(s.start, -60) && v.von <= s.ende; }) || ui.sj;
+    await put('termine', {...t, sj: sjNeu, titel: v.titel.trim(), art: v.art, von: v.von, bis: v.bis || '', ganztags: v.ganztags, stVon: Number(v.stVon) || 1, stBis: Number(v.stBis) || Number(v.stVon) || 1, klassen: v.klassen});
+    toast('Termin gespeichert.');
+  }, neu ? null : async () => { await del('termine', t.id); });
+}
+
+/* ----- Regeln ----- */
+export function renderRegeln() {
+  const rs = [...S.regeln].sort((a, b) => String(a.fach).localeCompare(b.fach) || String(a.jgst).localeCompare(String(b.jgst), 'de', {numeric: true}));
+  $('tRegeln').innerHTML = rs.length ? `<thead><tr><th>Gilt für</th><th class="n">Schulaufg. / Jahr</th><th class="n">Dauer</th><th class="n">Kurzarb. / HJ</th><th class="n">Stegreif / HJ</th><th class="n">Abstand</th><th>Notiz</th><th></th></tr></thead><tbody>` + rs.map(r => `<tr>
+    <td data-l="Gilt für"><strong>${esc(fachName(r.fach))}</strong><br><span class="hint">${r.jgst ? 'Jgst. ' + esc(r.jgst) : 'alle Jgst.'} · ${r.kurs ? esc(kursName(r.kurs)) : 'alle Kursarten'}</span></td>
+    <td class="n" data-l="Schulaufgaben / Jahr">${esc(r.sa)}</td><td class="n" data-l="Dauer">${r.sa ? esc(r.saDauer) + ' min' : '–'}</td><td class="n" data-l="Kurzarbeiten / HJ">${esc(r.ka)}</td><td class="n" data-l="Stegreif / HJ">${esc(r.ex)}</td><td class="n" data-l="Mindestabstand">${esc(r.abstand)} Wo.</td>
+    <td data-l="Notiz" class="hint">${esc(r.notiz)}</td><td><button class="btn sm" data-act="rgEdit" data-v="${esc(r.id)}">Bearbeiten</button></td></tr>`).join('') + '</tbody>'
+    : '<tbody><tr><td><div class="acts"><span class="hint">Noch keine Regeln.</span><button class="btn sm" data-act="rgStd">Vorschläge nach GSO anlegen</button></div></td></tr></tbody>';
+  const a = allg();
+  const f = (k, l, h) => `<div><label class="lbl" for="ag-${k}">${esc(l)}</label><input type="number" min="0" id="ag-${k}" data-ag="${k}" value="${esc(a[k])}">${h ? `<p class="hint" style="margin:4px 0 0">${esc(h)}</p>` : ''}</div>`;
+  $('allg').innerHTML = f('ankuendigung', 'Ankündigung großer Nachweise (Tage)', 'GSO: mindestens 7') + f('schonfrist', 'Schonfrist nach Ferien (Schultage)', 'Eigene Vorgabe: so lange kein angekündigter Nachweis') +
+    f('maxTag', 'Große Nachweise pro Tag (Klasse)', 'GSO: höchstens 1') + f('maxWoche', 'Große Nachweise pro Woche (Klasse)', 'GSO: möglichst höchstens 2') + f('zeugnisPuffer', 'Puffer vor Zeugnissen (Schultage)', 'Eigene Vorgabe, 0 = keiner');
+}
+export const STD_REGELN = [
+  {fach: 'INF', jgst: '', kurs: 'NTG', sa: 0, saDauer: 45, ka: 1, ex: 1, abstand: 3, notiz: 'INF NTG 9–11: kein Kernfach, keine SA (§ 16 Abs. 2 GSO). Üblich je HJ 1 KA + 1–2 Ex + mündlich; praktische Prüfung am Computer möglich (StMUK 18.06.2026).'},
+  {fach: 'INF', jgst: 11, kurs: 'spätbeginnend', sa: 0, saDauer: 45, ka: 1, ex: 1, abstand: 3, notiz: 'Spätbeginnende Informatik 11: keine SA. Üblich je HJ 1 KA + 1 Ex + mündlich.'},
+  {fach: 'WR', jgst: '', kurs: '', sa: 0, saDauer: 45, ka: 1, ex: 1, abstand: 3, notiz: 'WR 10/11 (nicht WWG): kein Kernfach, keine SA (§ 16 Abs. 2, § 22 GSO). Üblich je HJ 1 KA + 1 Ex + mündlich. Am WWG Kernfach: mind. 2 SA/Jahr.'},
+  ...['INF', 'WR'].flatMap(fach => [
+    {fach, jgst: '', kurs: 'gA', sa: 2, saDauer: 90, ka: 0, ex: 1, abstand: 3, notiz: 'Q12/13 gA: je HJ 1 Klausur (max. 90 min) + mind. 2 kleine LN, davon mind. 1 mündlich (§ 21 Abs. 3, § 22 Abs. 3 GSO).'},
+    {fach, jgst: 13, kurs: 'gA', sa: 1, saDauer: 90, ka: 1, ex: 0, abstand: 3, notiz: 'Q13 gA: Klausur nur in 13/1; in 13/2 keine Klausur, mind. 1 schriftlicher + 1 mündlicher kleiner LN.'},
+    {fach, jgst: '', kurs: 'eA', sa: 2, saDauer: 90, ka: 0, ex: 1, abstand: 3, notiz: 'Q12/13 eA: je HJ 1 Klausur (max. 90 min), auch 13/2, + mind. 2 kleine LN, davon mind. 1 mündlich.'}
+  ])
+];
+export function editRegel(r) {
+  const neu = !r, L = listen();
+  r = r || {id: newId('r'), fach: L.faecher[0].k, jgst: '', kurs: '', sa: 2, saDauer: 45, ka: 0, ex: 2, abstand: 3, notiz: ''};
+  openForm(neu ? 'Regel anlegen' : 'Regel bearbeiten', [
+    {k: 'fach', l: 'Fach', t: 'select', o: L.faecher.map(f => [f.k, f.n])}, {k: 'jgst', l: 'Jahrgangsstufe (leer = alle)', t: 'num'},
+    {k: 'kurs', l: 'Kursart', t: 'select', o: [['', 'alle Kursarten'], ...L.kurse.map(f => [f.k, f.n])], full: true},
+    {k: 'sa', l: 'Schulaufgaben pro Schuljahr', t: 'num'}, {k: 'saDauer', l: 'Dauer einer Schulaufgabe (min)', t: 'num'},
+    {k: 'ka', l: 'Kurzarbeiten pro Halbjahr', t: 'num'}, {k: 'ex', l: 'Stegreifaufgaben pro Halbjahr (Planung)', t: 'num'},
+    {k: 'abstand', l: 'Mindestabstand zwischen Nachweisen (Wochen)', t: 'num'}, {k: 'notiz', l: 'Notiz, z. B. Fachschaftsbeschluss', t: 'area'}
+  ], r, async v => {
+    await put('regeln', {...r, fach: v.fach, jgst: Number(v.jgst) || '', kurs: v.kurs, sa: Number(v.sa) || 0, saDauer: Number(v.saDauer) || 45, ka: Number(v.ka) || 0, ex: Number(v.ex) || 0, abstand: Number(v.abstand) || 0, notiz: v.notiz.trim()});
+  }, neu ? null : async () => { await del('regeln', r.id); });
+}
+
+/* ----- Schuljahr ----- */
+export function renderSchuljahr() {
+  const sj = sjInfo(ui.sj);
+  $('sjTitel').textContent = 'Schuljahr ' + sjLabel(ui.sj);
+  for (const [id, k] of [['sjStart', 'start'], ['sjEnde', 'ende'], ['sjHj', 'hj']]) if (document.activeElement !== $(id)) $(id).value = sj[k];
+  $('sjHjHint').textContent = 'Quelle: ' + sj.hjArt;
+  $('ferList').innerHTML = sj.ferien.map((f, i) => `<div class="fer"><input type="text" value="${esc(f.n)}" data-fer="${i}" data-f="n" aria-label="Name"><input type="date" value="${esc(f.von)}" data-fer="${i}" data-f="von" aria-label="erster Ferientag"><input type="date" value="${esc(f.bis)}" data-fer="${i}" data-f="bis" aria-label="letzter Ferientag"><button class="btn sm red" data-act="ferDel" data-i="${i}" aria-label="Ferien entfernen">Entfernen</button></div>`).join('');
+  $('ftList').innerHTML = sj.ft.map(f => `<label><input type="checkbox" data-ft="${f.d}" ${f.aktiv ? 'checked' : ''}><span class="nw">${esc(kurzD(f.d))}${String(f.d).slice(2, 4)}</span><span>${esc(f.n)}${sj.ferien.some(x => f.d >= x.von && f.d <= x.bis) ? ' <span class="hint">(in den Ferien)</span>' : ''}</span></label>`).join('') || '<p class="hint">Keine Feiertage an Schultagen.</p>';
+}
+export async function sjSpeichern(patch) { const s = sjInfo(ui.sj); await put('schuljahre', {id: ui.sj, start: s.start, ende: s.ende, hj: s.hj, ferien: s.ferien, aus: s.aus, ...patch}); }
+
+/* Ferienabgleich: holt die Ferien Bayerns von openholidaysapi.org und zeigt Abweichungen; übernommen wird erst nach Klick */
+let ferAbgl = null;
+const ferTxt = f => `${esc(kurzD(f.von))}${f.bis !== f.von ? ' – ' + esc(kurzD(f.bis)) : ''}${String(f.bis).slice(2, 4)}`;
+function ferAbglAnzeige(h) { const el = $('ferAbgl'); if (el) el.innerHTML = h ? `<div class="panel" style="margin-top:10px">${h}</div>` : ''; }
+export async function ferAbgleich() {
+  const sj = sjInfo(ui.sj), id = ui.sj;
+  ferAbglAnzeige('<p class="hint" style="margin:0">Hole Ferientermine …</p>');
+  try {
+    const res = await platform.fetch(ferienUrl(sj.start, sj.ende));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const online = ausApi(await res.json(), sj.start, sj.ende);
+    if (!online.length) { ferAbglAnzeige('<p class="hint" style="margin:0">Für dieses Schuljahr liegen online noch keine Ferientermine vor.</p>'); return; }
+    const e = vergleiche(sj.ferien, online); ferAbgl = {id, e};
+    const li = (t, a) => a.length ? `<p class="lbl" style="margin:8px 0 2px">${t}</p><ul style="margin:0;padding-left:18px">${a.join('')}</ul>` : '';
+    ferAbglAnzeige(hatAbweichung(e)
+      ? `<strong>Abweichungen gefunden</strong>${li('Andere Daten online', e.geaendert.map(g => `<li>${esc(g.alt.n)}: bisher ${ferTxt(g.alt)}, online ${ferTxt(g.neu)}</li>`))}${li('Nur online vorhanden', e.neu.map(f => `<li>${esc(f.n)}: ${ferTxt(f)}</li>`))}${li('Nur bei dir (bleibt erhalten)', e.fehlt.map(f => `<li>${esc(f.n)}: ${ferTxt(f)}</li>`))}<p><button class="btn sm pri" data-act="ferUebernehmen">Online-Daten übernehmen</button></p>`
+      : `<strong>Alles stimmt überein.</strong> Alle ${e.gleich.length} Ferienzeiträume entsprechen den Online-Daten.`);
+  } catch (err) { ferAbglAnzeige(`<p class="hint" style="margin:0">Abgleich nicht möglich (${esc(err.message || 'keine Verbindung')}). Bitte Internetverbindung prüfen.</p>`); }
+}
+export async function ferUebernehmen() {
+  if (!ferAbgl || ferAbgl.id !== ui.sj) return;
+  await sjSpeichern({ferien: uebernehmen(sjInfo(ui.sj).ferien, ferAbgl.e)}); ferAbgl = null; ferAbglAnzeige(''); toast('Ferientermine übernommen.');
+}
