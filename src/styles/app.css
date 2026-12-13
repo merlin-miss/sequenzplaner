@@ -203,13 +203,19 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}
 .cfg input[type=number]{width:76px;min-height:38px;padding:6px 8px}
 .exp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .warn{border:1px solid color-mix(in srgb,var(--amber) 50%,var(--line));background:color-mix(in srgb,var(--amber) 10%,var(--card));border-radius:12px;padding:10px 14px;font-size:14px;margin:10px 0}
-.busy{font-size:14px;color:var(--blue);font-weight:600}
+.busy{font-size:14px;color:var(--blue);font-weight:600;display:grid;gap:5px;flex:1 1 260px;min-width:0}
+.busy:empty{display:none}.kit{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kis{font-size:12px;font-weight:500;color:var(--mut)}
+.kib{position:relative;display:block;height:8px;border-radius:99px;background:color-mix(in srgb,var(--blue) 16%,var(--card));overflow:hidden}
+.kib i{position:absolute;inset:0 auto 0 0;background:var(--grad);border-radius:99px;transition:width .4s ease}
+.kib b{position:absolute;top:0;bottom:0;background:var(--grad);opacity:.45;border-radius:99px;animation:kipuls 1.4s ease-in-out infinite}
+.kib.ind i{width:35%;animation:kiwand 1.3s ease-in-out infinite alternate}
+@keyframes kipuls{50%{opacity:.15}}@keyframes kiwand{to{transform:translateX(185%)}}
 .grip{border:0;background:transparent;color:var(--mut);font-size:18px;line-height:1;width:32px;height:36px;border-radius:8px;cursor:grab;touch-action:none;margin:-4px 6px 0 -6px;vertical-align:middle}
 .grip:hover,.grip:focus-visible{background:var(--pan);color:var(--blue)}
 .grip:disabled{opacity:.25;cursor:default}
 .seq tr.fix .grip{color:var(--red)}
 .seq{table-layout:fixed;width:100%}.seq col.c1{width:200px}.seq col.c2{width:170px}
-@media(max-width:600px){.seq{table-layout:auto}}
+@media(max-width:600px){.seq{table-layout:auto}.stack,.stack tbody{display:block;width:100%}}
 .seq tr.dragging td{opacity:.35}
 .seq tr.dragging td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
 body.dnd,body.dnd *{user-select:none;-webkit-user-select:none;cursor:grabbing!important}
@@ -233,6 +239,7 @@ body.dnd,body.dnd *{user-select:none;-webkit-user-select:none;cursor:grabbing!im
 .dndhint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:21;background:var(--ink);color:var(--card);padding:9px 16px;border-radius:999px;font-size:13.5px;font-weight:500;box-shadow:var(--sh2);pointer-events:none;max-width:calc(100vw - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ghost{position:fixed;left:0;top:0;z-index:20;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid color-mix(in srgb,var(--blue) 45%,var(--line));border-left:4px solid var(--gc,var(--blue));font-weight:600;font-size:14px;padding:8px 14px;border-radius:12px;box-shadow:0 18px 40px -12px rgb(15 20 40/.35);width:min(420px,70vw);display:grid;gap:1px;rotate:-1deg;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dndbar{margin-bottom:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:calc(var(--hh,66px) + 8px);z-index:3;padding:10px 12px}
+@media(max-width:900px){.dndbar{position:static}}
 /* Menüs */
 .menu{position:relative;display:inline-block}
 .menu>summary{list-style:none}

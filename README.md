@@ -1,6 +1,6 @@
 # Sequenzplaner
 
-Lehrplankonforme Sequenzplanung für den Unterricht am bayerischen Gymnasium (WR, Informatik):
+Lehrplankonforme Sequenzplanung für den Unterricht am bayerischen Gymnasium (alle Fächer, von Deutsch bis Informatik):
 Schuljahr mit Ferien und Feiertagen, Klassen und Stundenplan, Sequenzen mit Leistungsnachweisen,
 Drag & Drop, Exporte (PDF, Excel, Word, CSV, iCal, JSON).
 

@@ -8,9 +8,15 @@ AUS=../binaries
 mkdir -p "$AUS" bau
 SDK=$(xcrun --sdk macosx --show-sdk-path)
 echo "Apple-KI-Hilfsprogramm: SDK $(xcrun --sdk macosx --show-sdk-version)"
-xcrun swiftc -O -parse-as-library -sdk "$SDK" -target arm64-apple-macos12.0 \
+# Zuerst mit Schema-Ausgabe (garantiert gültiges JSON). Kennt das SDK sie nicht, fällt der Bau auf freien Text zurück.
+if ! xcrun swiftc -O -parse-as-library -sdk "$SDK" -target arm64-apple-macos12.0 \
   -Xlinker -weak_framework -Xlinker FoundationModels \
-  main.swift -o bau/apple-ki-arm64
+  main.swift -o bau/apple-ki-arm64; then
+  echo "Hinweis: Schema-Ausgabe nicht übersetzbar, baue ohne (-D OHNE_SCHEMA)"
+  xcrun swiftc -O -parse-as-library -sdk "$SDK" -target arm64-apple-macos12.0 -D OHNE_SCHEMA \
+    -Xlinker -weak_framework -Xlinker FoundationModels \
+    main.swift -o bau/apple-ki-arm64
+fi
 xcrun swiftc -O -parse-as-library -sdk "$SDK" -target x86_64-apple-macos12.0 -D KEIN_APPLE_KI \
   main.swift -o bau/apple-ki-x86_64
 lipo -create bau/apple-ki-arm64 bau/apple-ki-x86_64 -output bau/apple-ki

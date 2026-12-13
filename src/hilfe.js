@@ -10,7 +10,7 @@ export const HILFE = [
       <li><b>Sequenz erzeugen</b> in der <i>Planung</i>: Rahmen prüfen, Lehrplanthemen wählen, Leistungsnachweise festlegen, erzeugen.</li>
       <li><b>Anpassen</b>: Stunden verschieben, Themen umbenennen, Prüfungstermine festlegen. Danach in der <i>Woche</i> den Unterricht begleiten.</li>
     </ol>
-    <p class="hint">Fehlen Lehrplanthemen für ein Fach, übernimmst du sie unter <i>Einrichtung › Fächer und Lehrplan</i> aus der Aufgabenwerkstatt.</p>`],
+    <p class="hint">Der Sequenzplaner ist für alle Fächer gedacht. Fehlen Lehrplanthemen für ein Fach, trägst du sie in der <i>Planung</i> unter „Themen eintragen“ selbst ein (ein Thema pro Zeile, optional mit Stunden) oder übernimmst sie unter <i>Einrichtung › Fächer und Lehrplan</i> aus der Aufgabenwerkstatt. Regeln für Leistungsnachweise legst du unter <i>Einrichtung › Leistungsnachweise</i> mit „Vorschläge für meine Fächer anlegen“ an und passt sie an.</p>`],
   ['ansichten', 'Die vier Ansichten', `
     <dl>
       <dt>Woche</dt><dd>Die Stunden dieser Woche mit Heute-Karte, Hausaufgaben, Material und To-dos. Stunden abhaken, als vorbereitet markieren, die Woche kopieren oder als PDF drucken. Auf dem Handy nach links oder rechts wischen, um die Woche zu wechseln. <i>Alle Klassen</i> zeigt die Woche als Tabelle: jede Klasse eine Zeile, mit ihrer Ampel.</dd>

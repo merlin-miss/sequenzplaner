@@ -209,3 +209,12 @@ describe('Einrichtungsanleitungen', () => {
     expect(anleitungHtml('eigener')).not.toMatch(/OLLAMA_ORIGINS/);
   });
 });
+
+describe('jsonAusText: Reparatur kleiner Modelle', () => {
+  it('Komma am Ende, Text drumherum, abgeschnittene Antwort', async () => {
+    const {jsonAusText} = await import('../../src/platform/ki-gemeinsam.js');
+    expect(jsonAusText('Hier: {"a":[1,2,],}')).toEqual({a: [1, 2]});
+    expect(jsonAusText('{"stunden":[{"titel":"A","lernziele":["x"]},{"titel":"B"')).toEqual({stunden: [{titel: 'A', lernziele: ['x']}, {titel: 'B'}]});
+    expect(() => jsonAusText('kein json')).toThrow();
+  });
+});

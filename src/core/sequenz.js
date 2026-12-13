@@ -20,6 +20,7 @@ export function themenFuer_(k) {
   return (genau.length ? genau : alle.filter(t => t.kurs !== 'Testdaten')).sort((a, b) => lbNr(a) - lbNr(b) || String(a.id).localeCompare(b.id));
 }
 export function stdVorschlag(t, liste) {
+  if (Number(t.std) > 0) return Number(t.std);
   const h = lbStd(t); if (!h) return 6;
   const w = x => Math.max(1, (x.inhalte || []).length), lb = liste.filter(x => x.lernbereich === t.lernbereich);
   return Math.max(1, Math.round(h * w(t) / lb.reduce((s, x) => s + w(x), 0)));

@@ -1,6 +1,7 @@
 /* Gemeinsamer Datenzustand der App (Sammlungen wie in der Datenbank) und Grundeinstellungen.
    S wird vom Speicher befüllt; die Kernfunktionen lesen daraus. */
 
+import {FAECHER_LISTE} from './fachvorlagen.js';
 export const COLL = ['klassen', 'termine', 'regeln', 'schuljahre', 'einstellungen', 'themen', 'plaene', 'material'];
 export const ARTEN = {
   fahrt: {n: 'Klassenfahrt / Exkursion', c: 'red', aus: true},
@@ -11,7 +12,7 @@ export const ARTEN = {
   sperre: {n: 'Keine Leistungsnachweise', c: 'amber', aus: false},
   hinweis: {n: 'Hinweis ohne Ausfall', c: 'amber', aus: false}
 };
-export const DEF_LISTEN = {faecher: [{k: 'WR', n: 'Wirtschaft und Recht'}, {k: 'INF', n: 'Informatik'}],
+export const DEF_LISTEN = {faecher: FAECHER_LISTE,
   kurse: [{k: 'regulär', n: 'regulärer Unterricht'}, {k: 'NTG', n: 'NTG'}, {k: 'spätbeginnend', n: 'spätbeginnend'}, {k: 'gA', n: 'grundlegendes Anforderungsniveau (gA)'}, {k: 'eA', n: 'erhöhtes Anforderungsniveau (eA)'}]};
 export const DEF_ALLG = {schonfrist: 3, maxTag: 1, maxWoche: 2, ankuendigung: 7, zeugnisPuffer: 0, doppel: true};
 export const S = {klassen: [], termine: [], regeln: [], schuljahre: [], einstellungen: [], themen: [], plaene: [], material: []};

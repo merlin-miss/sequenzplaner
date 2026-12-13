@@ -9,6 +9,17 @@ export const MAX_TOKENS = 16000;
 
 export const base64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
 
+/* Häufige Macken kleiner Modelle glätten: typografische Anführungszeichen, Kommas vor } oder ], abgeschnittene Antwort */
+function reparieren(t) {
+  let r = t.replace(/[\u201C\u201D\u201E]/g, '"').replace(/,\s*([}\]])/g, '$1');
+  const stack = []; let inStr = false, esc = false;
+  for (const c of r) {
+    if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') inStr = true; else if (c === '{' || c === '[') stack.push(c === '{' ? '}' : ']'); else if (c === '}' || c === ']') stack.pop();
+  }
+  if (inStr) r += '"';
+  return r.replace(/,\s*$/, '') + stack.reverse().join('');
+}
 export function jsonAusText(text) {
   const t = String(text).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
   try { return JSON.parse(t); } catch { /* weiter unten */ }
@@ -16,7 +27,8 @@ export function jsonAusText(text) {
   if (start >= 0 && ende > start) {
     try { return JSON.parse(t.slice(start, ende + 1)); } catch { /* unten */ }
   }
-  throw {code: 'bad_json', message: 'Antwort war kein JSON'};
+  if (start >= 0) { try { return JSON.parse(reparieren(t.slice(start))); } catch { /* unten */ } }
+  throw {code: 'bad_json', message: 'Antwort war kein JSON', roh: t.slice(0, 200)};
 }
 
 /* Kurzer Text aus einer Fehlerantwort (OpenAI, Mistral, Gemini und Ollama verpacken ihn verschieden) */

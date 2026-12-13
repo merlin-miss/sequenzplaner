@@ -6,10 +6,11 @@ import {anwenden, groesse, sicherungFaellig} from './core/einstellungen.js';
 import {sjInfo} from './core/schuljahr.js';
 import {erzeugen, zuordnen} from './core/sequenz.js';
 import {hatDoppel, klassenSj} from './core/stunden.js';
-import {COLL, S, allg, plan} from './core/zustand.js';
+import {stdRegeln} from './core/fachvorlagen.js';
+import {COLL, S, allg, listen, plan} from './core/zustand.js';
 import {platform} from './platform/index.js';
 import {darst_, hoehe, initAnsichten1, render, view} from './ui/ansichten.js';
-import {STD_REGELN, editKlasse, editRegel, editTermin, entkoppeln, ferOH, ferienAuto, klassenKopieren, koppelText, koppelnDlg, lstEdit, renderTermine, seqUebernehmenDlg, sjSpeichern} from './ui/einrichtung.js';
+import {editKlasse, editRegel, editTermin, entkoppeln, ferOH, ferienAuto, klassenKopieren, koppelText, koppelnDlg, lstEdit, themaBearbeiten, themenAnlegen, renderTermine, seqUebernehmenDlg, sjSpeichern} from './ui/einrichtung.js';
 import {einstAuf, renderEinst, renderKalender} from './ui/einstellungen.js';
 import {exportieren, wocheDruck} from './ui/export.js';
 import {$, PRESETS, app, esc, initHelfer1, kLabel, loaded, pk, saveUi, toast, ui} from './ui/helfer.js';
@@ -148,7 +149,9 @@ document.addEventListener('click', async ev => {
   else if (act === 'preset') { const [art, titel, tage] = PRESETS[Number(b.dataset.i)]; let von = heute(); while (wd(von) > 5) von = add(von, 1); editTermin(null, {art, titel, von, bis: tage > 1 ? add(von, tage - 1) : ''}); }
   else if (act === 'rgNeu') editRegel(null);
   else if (act === 'rgEdit') editRegel(S.regeln.find(r => r.id === v));
-  else if (act === 'rgStd') { for (const r of STD_REGELN) await put('regeln', {id: newId('r'), ...r}); toast('Vorschläge angelegt. Bitte prüfen.'); }
+  else if (act === 'rgStd') { const fs = listen().faecher, genutzt = fs.filter(f => S.klassen.some(k => k.fach === f.k)), neu = stdRegeln(genutzt.length ? genutzt : fs, S.regeln); for (const r of neu) await put('regeln', {id: newId('r'), ...r}); toast(neu.length ? 'Vorschläge angelegt. Bitte prüfen.' : 'Alle Fächer haben schon Regeln.'); }
+  else if (act === 'thNeu') { const k = pk(), wieder = $('dlg').open && $('cfgBox'); themenAnlegen(k, () => { if (wieder) setTimeout(() => cfgOpen(k), 0); else cfgNeu(k); }); }
+  else if (act === 'thEdit') { const k = pk(), wieder = $('dlg').open && $('cfgBox'); themaBearbeiten(v, gel => { if (gel) { const c = cfgFuer(k); c.themen = c.themen.filter(x => x.id !== gel); } if (wieder) setTimeout(() => cfgOpen(k), 0); else cfgNeu(k); }); }
   else if (act === 'ferNeu') { const s = sjInfo(ui.sj); await sjSpeichern({ferien: [...s.ferien, {n: 'Zusätzlich frei', von: s.start, bis: s.start}]}); }
   else if (act === 'ferDel') { const s = sjInfo(ui.sj); await sjSpeichern({ferien: s.ferien.filter((_, i) => i !== Number(b.dataset.i))}); }
   else if (act === 'sjReset') { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Wirklich zurücksetzen?'; return; } delete b.dataset.sure; b.textContent = 'Amtliche Termine wiederherstellen'; if (S.schuljahre.find(x => x.id === ui.sj)) await del('schuljahre', ui.sj); toast('Amtliche Termine wiederhergestellt.'); }
