@@ -8,5 +8,6 @@ const lauf = datei => new Promise(res => spawn(process.execPath, [datei], {stdio
 let code = await lauf('tests/smoke.mjs');
 if (code === 0) code = await lauf('tests/smoke-tauri.mjs');
 if (code === 0) code = await lauf('tests/smoke-pwa.mjs');
+if (code === 0) code = await lauf('tests/smoke-mobil.mjs');
 await server.close(); await serverPwa.close();
 process.exit(code ?? 1);
