@@ -1,15 +1,16 @@
 /* Sequenzplaner – Einrichtung: Klassen, Termine, Regeln, Schuljahr und Ferienabgleich (aus app.js ausgelagert) */
-import {TAGE, add, heute, key, kurzD, newId, sumL} from '../core/datum.js';
-import {ausApi, ferienUrl, hatAbweichung, uebernehmen, vergleiche} from '../core/ferienabgleich.js';
-import {sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
+import {OH_URL, angleichen, ferienAusOH, ferienUnterschiede, ohZeitraum, partner, sjAusFerien} from '../core/alltag.js';
+import {TAGE, add, heute, key, kurzD, langD, newId, sumL, tageZw} from '../core/datum.js';
+import {sjAktuell, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
 import {zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {ARTEN, S, allg, listen, plan} from '../core/zustand.js';
+import {AMTLICH} from '../data/ferien-by.js';
 import {platform} from '../platform/index.js';
-import {$, PRESETS, esc, fachName, kLabel, kursName, norm, opts, toast, ui} from './helfer.js';
+import {$, PRESETS, an, esc, fachName, kLabel, kursName, norm, opts, saveUi, toast, ui} from './helfer.js';
 import {openForm} from './ical.js';
 import {cfgEdit} from './planung.js';
-import {del, put} from './speicher.js';
+import {del, fixAbbild, put} from './speicher.js';
 import {merk} from './verschieben.js';
 
 /* ----- Klassen ----- */
@@ -92,6 +93,38 @@ function seqUebertragen(q, p, k, o) {
   });
   return {id: k.id, klasseId: k.id, sj: k.sj, erzeugt: heute(), einheiten: allg().doppel !== false, cfg: JSON.parse(JSON.stringify(p.cfg || {})), items, warn: [], von: q.id};
 }
+/* ---------- Parallelklassen koppeln ---------- */
+export const parallelZu = k => klassenSj(k.sj).filter(q => q.id !== k.id && q.fach === k.fach && Number(q.jgst) === Number(k.jgst));
+export const koppelText = p => partner(p).map(q => S.klassen.find(x => x.id === q.id)).filter(Boolean).map(kLabel).join(', ');
+export function koppelnDlg(k) {
+  const kand = parallelZu(k).filter(q => !plan(k.id)?.sync || plan(q.id)?.sync !== plan(k.id).sync);
+  if (!kand.length) { toast(`Es gibt keine weitere Klasse ${k.jgst} in ${fachName(k.fach)} in diesem Schuljahr.`); return; }
+  const quellen = [...(plan(k.id) ? [[k.id, `Planung von ${kLabel(k)} gilt für beide`]] : []), ...kand.filter(q => plan(q.id)).map(q => [q.id, `Planung von ${kLabel(q)} gilt für beide`])];
+  if (!quellen.length) { toast('Erzeuge zuerst in einer der beiden Klassen eine Sequenz.'); return; }
+  openForm('Parallelklasse koppeln · ' + kLabel(k), [
+    {k: 'mit', l: 'Mit welcher Klasse?', t: 'select', o: kand.map(q => [q.id, kLabel(q) + (plan(q.id) ? '' : ' (noch ohne Sequenz)')]), full: true},
+    {k: 'von', l: 'Welche Planung gilt?', t: 'select', o: quellen, full: true},
+    {k: 'info', l: 'So funktioniert es', t: 'info', full: true}
+  ], {mit: kand[0].id, von: quellen[0][0], info: ['Stundenthemen, Lernziele, Material, Hausaufgaben und Reihenfolge gelten für beide Klassen. Was du in einer änderst, ändert sich in der anderen mit.', 'Jede Klasse behält ihren eigenen Kalender: Stundenplan, Ausfälle, Abhaken und die Termine der Leistungsnachweise.', 'Die Planung der anderen Klasse wird dabei ersetzt (Rückgängig ist möglich).']}, async v => {
+    const q = S.klassen.find(x => x.id === v.mit); if (!q) return;
+    if (v.von !== k.id && v.von !== q.id) return toast('Bitte die Planung einer der beiden gewählten Klassen wählen.');
+    const [kSrc, kDst] = v.von === k.id ? [k, q] : [q, k], src = plan(kSrc.id), dst = plan(kDst.id); if (!src) return;
+    const sync = src.sync || newId('g'), leer = {id: kDst.id, klasseId: kDst.id, sj: kDst.sj, items: []};
+    if (dst) merk(dst);
+    const items = angleichen(src.items, [], fixAbbild(kDst, leer));
+    await put('plaene', {...src, sync});
+    if (await put('plaene', {...(dst || {}), id: kDst.id, klasseId: kDst.id, sj: kDst.sj, erzeugt: heute(), einheiten: src.einheiten, cfg: JSON.parse(JSON.stringify(src.cfg || {})), items, warn: [], kiHinweis: src.kiHinweis, abdeckung: src.abdeckung, sync, von: kSrc.id}))
+      toast(`${kLabel(k)} und ${kLabel(q)} sind gekoppelt. Termine der Leistungsnachweise bitte in ${kLabel(kDst)} prüfen.`);
+  }, null, [], 'Koppeln');
+}
+export async function entkoppeln(k) {
+  const p = plan(k.id); if (!p?.sync) return; const t = koppelText(p);
+  const rest = partner(p); if (await put('plaene', {...p, sync: null})) {
+    if (rest.length === 1) await put('plaene', {...rest[0], sync: null});
+    toast(`Kopplung mit ${t} gelöst. Beide Planungen bleiben, ändern sich aber nicht mehr gemeinsam.`);
+  }
+}
+
 export function klassenKopieren() {
   const andere = sjListe().filter(id => id !== ui.sj && S.klassen.some(k => k.sj === id));
   if (!andere.length) { toast('In anderen Schuljahren gibt es noch keine Klassen.'); return; }
@@ -194,31 +227,47 @@ export function renderSchuljahr() {
   $('sjTitel').textContent = 'Schuljahr ' + sjLabel(ui.sj);
   for (const [id, k] of [['sjStart', 'start'], ['sjEnde', 'ende'], ['sjHj', 'hj']]) if (document.activeElement !== $(id)) $(id).value = sj[k];
   $('sjHjHint').textContent = 'Quelle: ' + sj.hjArt;
+  const o = S.schuljahre.find(x => x.id === ui.sj);
+  $('ferOH').hidden = !an('ferien');
+  $('ferOHInfo').textContent = !an('ferien') ? '' : o?.quelle === 'OpenHolidays' ? `Ferien von OpenHolidays übernommen am ${langD(o.abgeglichen)}.` : !AMTLICH[ui.sj] && !o?.ferien ? 'Für dieses Schuljahr gibt es noch keine Ferientermine. Abgleichen holt sie aus dem Internet.' : '';
   $('ferList').innerHTML = sj.ferien.map((f, i) => `<div class="fer"><input type="text" value="${esc(f.n)}" data-fer="${i}" data-f="n" aria-label="Name"><input type="date" value="${esc(f.von)}" data-fer="${i}" data-f="von" aria-label="erster Ferientag"><input type="date" value="${esc(f.bis)}" data-fer="${i}" data-f="bis" aria-label="letzter Ferientag"><button class="btn sm red" data-act="ferDel" data-i="${i}" aria-label="Ferien entfernen">Entfernen</button></div>`).join('');
   $('ftList').innerHTML = sj.ft.map(f => `<label><input type="checkbox" data-ft="${f.d}" ${f.aktiv ? 'checked' : ''}><span class="nw">${esc(kurzD(f.d))}${String(f.d).slice(2, 4)}</span><span>${esc(f.n)}${sj.ferien.some(x => f.d >= x.von && f.d <= x.bis) ? ' <span class="hint">(in den Ferien)</span>' : ''}</span></label>`).join('') || '<p class="hint">Keine Feiertage an Schultagen.</p>';
 }
+/* ---------- Ferien über OpenHolidays ---------- */
+async function ohHolen(sjId) {
+  const [von, bis] = ohZeitraum(sjId), res = await platform.abrufen(OH_URL(von, bis), {headers: {accept: 'application/json'}});
+  if (!res.ok) throw new Error('OpenHolidays antwortet mit ' + res.status);
+  const oh = ferienAusOH(await res.json(), sjId);
+  if (!oh) throw new Error('Für ' + sjLabel(sjId) + ' sind dort noch nicht alle Ferien eingetragen');
+  return sjAusFerien(oh);
+}
+/* Übernehmen: Halbjahr nur behalten, wenn es amtlich oder eigens eingetragen ist, sonst neu schätzen lassen */
+async function ohSpeichern(sjId, neu) {
+  const o = S.schuljahre.find(x => x.id === sjId) || {};
+  return put('schuljahre', {...o, id: sjId, start: neu.start, ende: neu.ende, ferien: neu.ferien, aus: o.aus || [], ...(o.hj ? {hj: o.hj} : {}), quelle: 'OpenHolidays', abgeglichen: heute()});
+}
+export async function ferOH() {
+  const sjId = ui.sj, b = $('ferOH'); if (b) { b.disabled = true; b.textContent = 'Frage OpenHolidays …'; }
+  try {
+    const neu = await ohHolen(sjId), u = ferienUnterschiede(sjInfo(sjId), neu);
+    if (!u.length) { toast(`Die Ferien ${sjLabel(sjId)} stimmen mit OpenHolidays überein.`); return; }
+    openForm('Ferien ' + sjLabel(sjId) + ' abgleichen', [{k: 'info', l: 'OpenHolidays meldet Abweichungen', t: 'info', full: true}], {info: u}, async () => {
+      if (await ohSpeichern(sjId, neu)) toast('Ferien übernommen. Sequenzen rücken automatisch nach, Leistungsnachweise bitte prüfen.');
+    }, null, [], 'Übernehmen');
+  } catch (e) { toast('Abgleich nicht möglich: ' + (e?.message || 'keine Verbindung')); }
+  finally { if ($('ferOH')) { $('ferOH').disabled = false; $('ferOH').textContent = 'Mit OpenHolidays abgleichen'; } }
+}
+/* Beim Start still: aktuelles und nächstes Schuljahr ohne amtliche Tabelle von OpenHolidays holen (höchstens einmal pro Woche versuchen) */
+const sjNaechstes = () => { const a = sjAktuell(), y = Number(a.slice(0, 4)) + 1; return y + '-' + String(y + 1).slice(2); };
+export const sjAlle = () => [...new Set([...sjListe(), sjAktuell(), ...(an('ferien') ? [sjNaechstes()] : [])])].sort();
+export async function ferienAuto() {
+  if (!an('ferien')) return;
+  for (const id of [...new Set([sjAktuell(), sjNaechstes()])]) {
+    if (AMTLICH[id] || S.schuljahre.find(x => x.id === id)?.ferien) continue;
+    const vers = ui.ohVersucht || {}; if (vers[id] && tageZw(vers[id], heute()) < 7) continue;
+    ui.ohVersucht = {...vers, [id]: heute()}; saveUi();
+    try { const neu = await ohHolen(id); if (await ohSpeichern(id, neu)) toast(`Ferien für ${sjLabel(id)} von OpenHolidays übernommen.`); } catch { /* still: beim nächsten Mal wieder */ }
+  }
+}
 export async function sjSpeichern(patch) { const s = sjInfo(ui.sj); await put('schuljahre', {id: ui.sj, start: s.start, ende: s.ende, hj: s.hj, ferien: s.ferien, aus: s.aus, ...patch}); }
 
-/* Ferienabgleich: holt die Ferien Bayerns von openholidaysapi.org und zeigt Abweichungen; übernommen wird erst nach Klick */
-let ferAbgl = null;
-const ferTxt = f => `${esc(kurzD(f.von))}${f.bis !== f.von ? ' – ' + esc(kurzD(f.bis)) : ''}${String(f.bis).slice(2, 4)}`;
-function ferAbglAnzeige(h) { const el = $('ferAbgl'); if (el) el.innerHTML = h ? `<div class="panel" style="margin-top:10px">${h}</div>` : ''; }
-export async function ferAbgleich() {
-  const sj = sjInfo(ui.sj), id = ui.sj;
-  ferAbglAnzeige('<p class="hint" style="margin:0">Hole Ferientermine …</p>');
-  try {
-    const res = await platform.fetch(ferienUrl(sj.start, sj.ende));
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const online = ausApi(await res.json(), sj.start, sj.ende);
-    if (!online.length) { ferAbglAnzeige('<p class="hint" style="margin:0">Für dieses Schuljahr liegen online noch keine Ferientermine vor.</p>'); return; }
-    const e = vergleiche(sj.ferien, online); ferAbgl = {id, e};
-    const li = (t, a) => a.length ? `<p class="lbl" style="margin:8px 0 2px">${t}</p><ul style="margin:0;padding-left:18px">${a.join('')}</ul>` : '';
-    ferAbglAnzeige(hatAbweichung(e)
-      ? `<strong>Abweichungen gefunden</strong>${li('Andere Daten online', e.geaendert.map(g => `<li>${esc(g.alt.n)}: bisher ${ferTxt(g.alt)}, online ${ferTxt(g.neu)}</li>`))}${li('Nur online vorhanden', e.neu.map(f => `<li>${esc(f.n)}: ${ferTxt(f)}</li>`))}${li('Nur bei dir (bleibt erhalten)', e.fehlt.map(f => `<li>${esc(f.n)}: ${ferTxt(f)}</li>`))}<p><button class="btn sm pri" data-act="ferUebernehmen">Online-Daten übernehmen</button></p>`
-      : `<strong>Alles stimmt überein.</strong> Alle ${e.gleich.length} Ferienzeiträume entsprechen den Online-Daten.`);
-  } catch (err) { ferAbglAnzeige(`<p class="hint" style="margin:0">Abgleich nicht möglich (${esc(err.message || 'keine Verbindung')}). Bitte Internetverbindung prüfen.</p>`); }
-}
-export async function ferUebernehmen() {
-  if (!ferAbgl || ferAbgl.id !== ui.sj) return;
-  await sjSpeichern({ferien: uebernehmen(sjInfo(ui.sj).ferien, ferAbgl.e)}); ferAbgl = null; ferAbglAnzeige(''); toast('Ferientermine übernommen.');
-}

@@ -1,5 +1,6 @@
 /* Sequenzplaner – Einstieg: verbindet die Teile der Oberfläche (src/ui), registriert die zentralen Verteiler und startet die App.
    Rechenlogik liegt in src/core (getestet), Daten in src/data. */
+import {partner} from './core/alltag.js';
 import {add, heute, kurzD, newId, wd} from './core/datum.js';
 import {anwenden, groesse, sicherungFaellig} from './core/einstellungen.js';
 import {sjInfo} from './core/schuljahr.js';
@@ -8,7 +9,7 @@ import {hatDoppel, klassenSj} from './core/stunden.js';
 import {COLL, S, allg, plan} from './core/zustand.js';
 import {platform} from './platform/index.js';
 import {darst_, hoehe, initAnsichten1, render, view} from './ui/ansichten.js';
-import {STD_REGELN, editKlasse, editRegel, editTermin, ferAbgleich, ferUebernehmen, klassenKopieren, lstEdit, renderTermine, seqUebernehmenDlg, sjSpeichern} from './ui/einrichtung.js';
+import {STD_REGELN, editKlasse, editRegel, editTermin, entkoppeln, ferOH, ferienAuto, klassenKopieren, koppelText, koppelnDlg, lstEdit, renderTermine, seqUebernehmenDlg, sjSpeichern} from './ui/einrichtung.js';
 import {einstAuf, renderEinst, renderKalender} from './ui/einstellungen.js';
 import {exportieren, wocheDruck} from './ui/export.js';
 import {$, PRESETS, app, esc, initHelfer1, kLabel, loaded, pk, saveUi, toast, ui} from './ui/helfer.js';
@@ -22,9 +23,9 @@ import {abglAnwenden, abglAuto, abglExport, abglOrdnerWaehlen, abglPlan, abglPru
 import {bkExport, bkPruefen, bkRestore, sbAufraeumen, sbDl, sbGestartet, sbHol, sbHolOk, sbJetzt, sbStart} from './ui/sicherung.js';
 import {dbStore, del, memStore, put} from './ui/speicher.js';
 import {cmdkAuf, initSuche1} from './ui/suche.js';
-import {ichKannDlg, ichKannPdf, ichKannText, spiralKi, vertretungDlg, vertretungPdf} from './ui/unterrichtshilfen.js';
+import {ichKannDlg, ichKannPdf, ichKannText, spiralKi, vertretungDlg, vertretungPdf, vtStundeDlg} from './ui/unterrichtshilfen.js';
 import {drag, initVerschieben1, merk, planSetzen, rueckgaengig} from './ui/verschieben.js';
-import {alleAb, editItem, ist, kbText, kopieren, pufNutz, renderWoche, stundeVon, wocheStart, wocheText} from './ui/woche.js';
+import {alleAb, editItem, ist, kbText, kopieren, pufNutz, pufferNutzen, renderWoche, stundeVon, wocheRasterPdf, wocheStart, wocheText} from './ui/woche.js';
 
 initHelfer1();
 initAbgleich1();
@@ -61,12 +62,18 @@ document.addEventListener('click', async ev => {
   else if (act === 'lnDel') { const k = pk(), c = cfgFuer(k); c.ln.splice(Number(b.dataset.i), 1); c.lnAuto = false; cfgNeu(k); }
   else if (act === 'lnReset') { const k = pk(); cfgFuer(k).lnAuto = true; cfgNeu(k); }
   else if (act === 'cfgUp' || act === 'cfgDown') { const k = pk(), c = cfgFuer(k), i = Number(b.dataset.i), j = i + (act === 'cfgUp' ? -1 : 1); [c.themen[i], c.themen[j]] = [c.themen[j], c.themen[i]]; cfgNeu(k); }
-  else if (act === 'sqGen') { const k = pk(); if (!k) return; if (plan(k.id) && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = plan(k.id).items.some(x => x.gehalten) ? 'Abgehakte Stunden gehen verloren. Trotzdem?' : 'Wirklich neu erzeugen?'; return; } merk(plan(k.id)); const p = erzeugen(k, cfgFuer(k)); closeDlg(); if (await put('plaene', p)) { delete cfgEdit[k.id]; toast('Sequenz erzeugt: ' + p.items.length + (p.einheiten && hatDoppel(k) ? ' Einheiten.' : ' Stunden.')); if (app.ki && ui.kiAuto !== false && !app.ctl) { await kiTitel(k, plan(k.id), true); } if (!app.ctl) await abdeckung(k); } }
+  else if (act === 'sqGen') { const k = pk(); if (!k) return; if (plan(k.id) && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = plan(k.id).items.some(x => x.gehalten) ? 'Abgehakte Stunden gehen verloren. Trotzdem?' : 'Wirklich neu erzeugen?'; return; } merk(plan(k.id)); const p = erzeugen(k, cfgFuer(k)), war = plan(k.id)?.sync ? koppelText(plan(k.id)) : ''; if (war) { p.sync = null; const r = partner(plan(k.id)); if (r.length === 1) await put('plaene', {...r[0], sync: null}); } closeDlg(); if (await put('plaene', p)) { delete cfgEdit[k.id]; toast('Sequenz erzeugt: ' + p.items.length + (p.einheiten && hatDoppel(k) ? ' Einheiten.' : ' Stunden.') + (war ? ` Die Kopplung mit ${war} ist gelöst, bei Bedarf neu koppeln.` : '')); if (app.ki && ui.kiAuto !== false && !app.ctl) { await kiTitel(k, plan(k.id), true); } if (!app.ctl) await abdeckung(k); } }
   else if (act === 'itEdit') { const k = pk(); editItem(k, plan(k.id), v); }
   else if (act === 'ex') exportieren(v);
   else if (act === 'macOpen') macOpen();
   else if (act === 'ist') { const [kid, kk] = v.split(/\|(.+)/); ist(kid, kk, b.dataset.a); }
   else if (act === 'pufNutz') pufNutz(v);
+  else if (act === 'ausPuf') { const [kid, id] = v.split('|'); $('toast').hidden = true; pufferNutzen(kid, id); }
+  else if (act === 'vtStunde') vtStundeDlg(v);
+  else if (act === 'koppeln') { const k = pk(); if (k) koppelnDlg(k); }
+  else if (act === 'entkoppeln') { const k = pk(); if (k) entkoppeln(k); }
+  else if (act === 'ferOH') ferOH();
+  else if (act === 'wRasterPdf') wocheRasterPdf(wocheStart());
   else if (act === 'seqVon') { const k = pk(); if (k) { closeDlg(); seqUebernehmenDlg(k); } }
   else if (act === 'wRaster') { ui.wRaster = v; renderWoche(); saveUi(); }
   else if (act === 'wVoll') { ui.wVoll = v; renderWoche(); saveUi(); scrollTo({top: 0}); }
@@ -142,8 +149,6 @@ document.addEventListener('click', async ev => {
   else if (act === 'rgNeu') editRegel(null);
   else if (act === 'rgEdit') editRegel(S.regeln.find(r => r.id === v));
   else if (act === 'rgStd') { for (const r of STD_REGELN) await put('regeln', {id: newId('r'), ...r}); toast('Vorschläge angelegt. Bitte prüfen.'); }
-  else if (act === 'ferAbgleich') ferAbgleich();
-  else if (act === 'ferUebernehmen') ferUebernehmen();
   else if (act === 'ferNeu') { const s = sjInfo(ui.sj); await sjSpeichern({ferien: [...s.ferien, {n: 'Zusätzlich frei', von: s.start, bis: s.start}]}); }
   else if (act === 'ferDel') { const s = sjInfo(ui.sj); await sjSpeichern({ferien: s.ferien.filter((_, i) => i !== Number(b.dataset.i))}); }
   else if (act === 'sjReset') { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Wirklich zurücksetzen?'; return; } delete b.dataset.sure; b.textContent = 'Amtliche Termine wiederherstellen'; if (S.schuljahre.find(x => x.id === ui.sj)) await del('schuljahre', ui.sj); toast('Amtliche Termine wiederhergestellt.'); }
@@ -173,15 +178,14 @@ document.addEventListener('change', async ev => {
   if (t.dataset.ag) { await put('einstellungen', {...allg(), id: 'allg', [t.dataset.ag]: t.type === 'checkbox' ? t.checked : Number(t.value) || 0}); toast(t.dataset.ag === 'doppel' ? (t.checked ? 'Doppelstunden zählen jetzt als eine Einheit.' : 'Jede Stunde wird einzeln geplant.') + ' Sequenzen bitte neu erzeugen.' : t.dataset.ag.startsWith('f_') ? (t.checked ? 'Eingeblendet.' : 'Ausgeblendet.') : 'Gespeichert.'); }
 });initHilfeTasten3();
 
-/* ---------- Start ---------- */
 render();
-let abglGestartet = false;
+let abglGestartet = false, ohGestartet = false;
 (async () => {
   /* Plattform-Adapter: Claude-Artifact heute, später Tauri und Browser (PWA) */
   const {store: db, ai: sm, files: dl} = await platform.init();
   app.ki = sm || null; app.downloads = dl || null;
   let timer;
-  const onChange = () => { if (loaded.size === COLL.length) { clearTimeout(timer); if (!sbGestartet) setTimeout(sbStart, 1500); abglPlan(!abglGestartet); abglGestartet = true; $('state').textContent = 'Synchronisiert'; $('state').title = 'Mit der Datenbank synchronisiert'; $('state').className = 'state ok'; } if (!$('dlg').open && !drag) render(); };
+  const onChange = () => { if (loaded.size === COLL.length) { clearTimeout(timer); if (!sbGestartet) setTimeout(sbStart, 1500); abglPlan(!abglGestartet); abglGestartet = true; if (!ohGestartet) { ohGestartet = true; setTimeout(ferienAuto, 4000); } $('state').textContent = 'Synchronisiert'; $('state').title = 'Mit der Datenbank synchronisiert'; $('state').className = 'state ok'; } if (!$('dlg').open && !drag) render(); };
   if (db) {
     app.store = dbStore(db, onChange, e => { clearTimeout(timer); $('state').textContent = 'Datenbank nicht erreichbar (' + (e?.code || 'Fehler') + ')'; $('state').className = 'state err'; });
     timer = setTimeout(() => { $('state').textContent = 'Datenbank antwortet noch nicht'; }, 10000);

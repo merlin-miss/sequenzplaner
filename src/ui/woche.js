@@ -1,17 +1,21 @@
 /* Sequenzplaner – Ansicht „Woche“, Ist-Stand, Klassenbuch, Heute-Karte (aus app.js ausgelagert) */
-import {MONATE, MONLANG, P, add, heute, key, kurzD, kw, langD, newId, stdLabel, sumL, wd} from '../core/datum.js';
+import {ampel, ausfallEintragen, ausfallFolgen} from '../core/alltag.js';
+import {MONATE, MONLANG, P, add, heute, key, kurzD, kurzT, kw, langD, newId, stdLabel, sumL, wd} from '../core/datum.js';
 import {sjInfo, tage} from '../core/schuljahr.js';
 import {pin, zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {ARTEN, S, allg, plan, thema} from '../core/zustand.js';
+import * as libs from '../lib/libs.js';
+import {speichern} from './export.js';
 import {$, an, app, esc, kLabel, toast, ui} from './helfer.js';
 import {openForm} from './ical.js';
 import {verlaufDlg, verlaufHtml} from './ki.js';
-import {ergHtml, fbHtml, lnMenu, lnWochen, vjHtml} from './ln.js';
+import {ergHtml, fbHtml, lnMenu, lnWochen, pdfT, vjHtml} from './ln.js';
 import {matChips, themenVon} from './material.js';
 import {TYPEN, WT, farbe, zeiten} from './planung.js';
+import {put} from './speicher.js';
 import {spiralHtml} from './unterrichtshilfen.js';
-import {planSetzen} from './verschieben.js';
+import {merk, planSetzen} from './verschieben.js';
 
 /* ---------- Ist-Stand: abhaken, teilweise, ausgefallen ---------- */
 const CKSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -27,11 +31,20 @@ function istStand(k, p, Z) {
   const pufVorLn = nLn ? puffer.filter(r => key(r) < key(nLn)) : puffer;
   return {vorbei, offenL, verzug, puffer, pufVorLn, nLn};
 }
+/* Ampel-Punkt und Kurzfassung je Klasse (Ist gegen Soll) */
+const AMPEL = {gruen: 'im Plan', gelb: 'Rückstand, aufholbar', rot: 'Stunden fehlen'};
+const ampelKurz = a => a.farbe === 'gruen' ? 'im Plan' : a.fehlt ? `${a.fehlt} ${a.fehlt === 1 ? 'fehlt' : 'fehlen'}` : a.ueberhang ? `${a.ueberhang} zu viel` : a.verzug ? `${a.verzug} im Rückstand` : 'knapp vor LN';
+const ampelDot = a => `<i class="amp ${a.farbe}" role="img" aria-label="${esc(AMPEL[a.farbe])}"></i>`;
+function ampelBox(k, p) {
+  const a = ampel(k, p, heute()), bis = a.grenzeArt === 'hj' ? 'zum Halbjahr' : 'zum Schuljahresende';
+  const pu = a.verzug && a.pufG ? `<button class="btn sm" data-act="pufNutz" data-v="${esc(k.id)}">Nächsten Puffer dafür nutzen</button>` : '';
+  return `<div class="sb amp-${a.farbe}"><span class="lbl" style="margin:0">Ist gegen Soll</span><b>${ampelDot(a)} ${esc(ampelKurz(a).replace(/^im/, 'Im'))}</b><span class="hint">${esc(a.text)}. Noch ${a.stundenBis} Stunden${a.einheitenBis !== a.stundenBis ? ` (${a.einheitenBis} Einheiten)` : ''} bis ${bis}, davon ${a.pufG} Puffer.</span>${pu}</div>`;
+}
 export function standHtml(k, p, Z) {
-  const st = istStand(k, p, Z); if (!st.vorbei.length) return '';
+  const st = istStand(k, p, Z); if (!st.vorbei.length) return an('ampel') ? `<div class="stand">${ampelBox(k, p)}</div>` : '';
   const gehalten = st.vorbei.length - st.offenL.length;
   const b1 = `<div class="sb ${st.offenL.length ? 'warnb' : 'ok'}"><span class="lbl" style="margin:0">Abgehakt bis heute</span><b>${gehalten} / ${st.vorbei.length}</b>${st.offenL.length ? `<span class="hint">${st.offenL.length} vergangene ${st.offenL.length === 1 ? 'Einheit ist' : 'Einheiten sind'} noch offen.</span><button class="btn sm" data-act="alleAb" data-v="${esc(k.id)}">Alle bis heute abhaken</button>` : '<span class="hint">Alles bestätigt.</span>'}</div>`;
-  const b2 = st.verzug ? `<div class="sb bad"><span class="lbl" style="margin:0">Hinter dem Plan</span><b>${st.verzug} ${st.verzug === 1 ? 'Einheit' : 'Einheiten'}</b>${st.puffer.length ? `<span class="hint">Noch ${st.puffer.length} Puffer bis Schuljahresende.</span><button class="btn sm" data-act="pufNutz" data-v="${esc(k.id)}">Puffer am ${esc(kurzD(st.puffer[0].d))} dafür nutzen</button>` : '<span class="hint">Kein Puffer mehr. Kürze ein Thema oder verschiebe einen Leistungsnachweis.</span>'}</div>`
+  const b2 = an('ampel') ? ampelBox(k, p) : st.verzug ? `<div class="sb bad"><span class="lbl" style="margin:0">Hinter dem Plan</span><b>${st.verzug} ${st.verzug === 1 ? 'Einheit' : 'Einheiten'}</b>${st.puffer.length ? `<span class="hint">Noch ${st.puffer.length} Puffer bis Schuljahresende.</span><button class="btn sm" data-act="pufNutz" data-v="${esc(k.id)}">Puffer am ${esc(kurzD(st.puffer[0].d))} dafür nutzen</button>` : '<span class="hint">Kein Puffer mehr. Kürze ein Thema oder verschiebe einen Leistungsnachweis.</span>'}</div>`
     : `<div class="sb ok"><span class="lbl" style="margin:0">Zeitplan</span><b>Im Plan</b><span class="hint">Noch ${st.puffer.length} Puffer bis Schuljahresende.</span></div>`;
   const b3 = st.nLn ? `<div class="sb${st.verzug > st.pufVorLn.length ? ' bad' : ''}"><span class="lbl" style="margin:0">Nächster Leistungsnachweis</span><b style="font-size:20px">${esc(kurzD(st.nLn.d))}</b><span class="hint">${esc(st.nLn.it.titel.replace(/ \(.*$/, ''))} · davor ${st.pufVorLn.length} Puffer${st.verzug > st.pufVorLn.length ? '. Der Prüfungsstoff passt so nicht mehr ganz davor.' : ''}</span></div>` : '';
   return `<div class="stand">${b1}${b2}${b3}</div>`;
@@ -47,6 +60,7 @@ export async function ist(kid, kk, art) {
     return planSetzen(p, items.filter(x => x !== fort), fort ? 'Zurückgenommen, die Fortsetzungsstunde ist wieder entfernt.' : 'Haken entfernt.');
   }
   if (art === 'ok') { it.gehalten = kk; it.ist = 'ok'; return planSetzen(p, items, 'Als gehalten abgehakt.'); }
+  if (art === 'weg') return ausfall(k, p, r);
   const teil = art === 'teil';
   openForm(teil ? 'Nur teilweise geschafft' : 'Ausgefallen oder anderes gemacht', [{k: 'notiz', l: teil ? 'Was wurde geschafft? (optional)' : 'Was war stattdessen? (optional, z. B. Vertretung, Klassenleiterstunde)', full: true}], {notiz: ''}, async v => {
     if (teil) {
@@ -58,6 +72,22 @@ export async function ist(kid, kk, art) {
       await planSetzen(p, items, 'Eingetragen. Der geplante Stoff rückt eine Einheit nach hinten.');
     }
   });
+}
+/* Stundenausfall mit einem Klick: Platzhalter auf die Stunde, der Stoff rückt nach. Danach sofort zeigen, ob der nächste Leistungsnachweis noch passt. */
+async function ausfall(k, p, r) {
+  if (!r?.it || r.it.fix || r.it.typ === 'sa' || r.it.typ === 'ka') { toast('Leistungsnachweise und feste Termine verschiebst du in der Planung.'); return; }
+  const items = ausfallEintragen(p.items, key(r)), f = ausfallFolgen(k, p, {...p, items}, r.d);
+  merk(plan(p.id)); if (!await put('plaene', {...plan(p.id), items})) return;
+  const ln = f.ln ? `${f.ln.titel.replace(/ \(.*$/, '')} am ${kurzD(f.ln.d)}` : '';
+  if (!f.ln) return toast(`${kurzD(r.d)} fällt aus. Der Stoff rückt eine Einheit nach.`, true);
+  if (!f.rutscht.length) return toast(`${kurzD(r.d)} fällt aus. ${ln}: Der Prüfungsstoff liegt weiterhin davor.`, true);
+  const was = f.rutscht.map(x => '„' + kurzT(x.titel, 40) + '“').join(', ');
+  const pu = f.puffer[f.puffer.length - 1];
+  toast(`${kurzD(r.d)} fällt aus. ${ln}: ${was} rutscht dahinter.${pu ? ' Ein Puffer davor kann das auffangen.' : ' Davor ist kein Puffer mehr frei.'}`, true, pu ? [['ausPuf', k.id + '|' + pu.it.id, 'Puffer nutzen']] : []);
+}
+export async function pufferNutzen(kid, id) {
+  const p = plan(kid); if (!p) return; const pu = p.items.find(x => x.id === id); if (!pu) return;
+  await planSetzen(p, p.items.map(x => x.id === id ? {...x, verbraucht: true} : x), `„${kurzT(pu.titel, 40)}“ genutzt, der Stoff rückt wieder eine Einheit nach vorn.`);
 }
 export async function pufNutz(kid) {
   const k = S.klassen.find(x => x.id === kid), p = plan(kid); if (!k || !p) return;
@@ -86,8 +116,8 @@ export function stundeVon(v) { const [kid, kk] = v.split(/\|(.+)/), k = S.klasse
 /* ---------- Ansicht „Woche“ ---------- */
 export const montag = d => { let m = d; while (wd(m) !== 1) m = add(m, -1); return m; };
 export const wocheStart = () => ui.woche || (wd(heute()) >= 6 ? add(montag(heute()), 7) : montag(heute()));
-export function wocheDaten(mo) {
-  const ks = klassenSj(ui.sj), kSel = ks.find(k => k.id === ui.klasse), sel = kSel ? [kSel] : ks, bis = add(mo, 4), out = [];
+export function wocheDaten(mo, alle = false) {
+  const ks = klassenSj(ui.sj), kSel = alle ? null : ks.find(k => k.id === ui.klasse), sel = kSel ? [kSel] : ks, bis = add(mo, 4), out = [];
   for (const k of sel) {
     const sj = sjInfo(k.sj), T = tage(sj), p = plan(k.id), alle = stunden(k, sj, T).filter(s => s.d >= mo && s.d <= bis);
     const voll = p ? zuordnen(k, p).rows : [];
@@ -108,7 +138,7 @@ export function renderWoche() {
   const offenAlle = sel.reduce((a, k) => a + (plan(k.id) ? istStand(k, plan(k.id)).offenL.length : 0), 0);
   $('wStats').innerHTML = [[sumL(les.map(x => x.r)), 'Stunden'], [`${ab}/${plN.filter(x => x.r.d <= hd).length}`, 'bis heute abgehakt'], [ln.length, ln.length === 1 ? 'Leistungsnachweis' : 'Leistungsnachweise'], [offenAlle, 'offen insgesamt']].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${esc(l)}</span></div>`).join('');
   const tool = `<div class="panel wtool"><div class="seg2" role="group" aria-label="Woche wählen"><button data-act="wk" data-v="-1" aria-label="Vorige Woche">‹ Vorige</button><button data-act="wk" data-v="0" aria-pressed="${!ui.woche}">Heute</button><button data-act="wk" data-v="1" aria-label="Nächste Woche">Nächste ›</button></div>
-    ${offenAlle ? `<button class="btn sm" data-act="alleAb" data-v="" title="Alle vergangenen Stunden als wie geplant gehalten markieren">Bisherige Stunden abhaken (${offenAlle})</button>` : ''}<div class="seg2" role="group" aria-label="Darstellung der Woche" style="margin-left:auto"><button data-act="wRaster" data-v="" aria-pressed="${!ui.wRaster}">Karten</button><button data-act="wRaster" data-v="1" aria-pressed="${!!ui.wRaster}">Stundenplan</button></div><details class="menu re"><summary class="btn sm">Exportieren</summary><div class="pop"><button data-act="wDruck">Als PDF zum Ausdrucken<small>A4 mit Stunden, Hausaufgaben, Material und To-dos</small></button><button data-act="kbWoche">Als Text kopieren<small>alle Stunden mit Lernzielen</small></button></div></details></div>`;
+    ${offenAlle ? `<button class="btn sm" data-act="alleAb" data-v="" title="Alle vergangenen Stunden als wie geplant gehalten markieren">Bisherige Stunden abhaken (${offenAlle})</button>` : ''}<div class="seg2" role="group" aria-label="Darstellung der Woche" style="margin-left:auto"><button data-act="wRaster" data-v="" aria-pressed="${!ui.wRaster}">Karten</button><button data-act="wRaster" data-v="1" aria-pressed="${ui.wRaster === '1'}">Stundenplan</button>${an('uebersicht') ? `<button data-act="wRaster" data-v="kl" aria-pressed="${ui.wRaster === 'kl'}" title="Alle Klassen dieser Woche auf einen Blick">Alle Klassen</button>` : ''}</div><details class="menu re"><summary class="btn sm">Exportieren</summary><div class="pop"><button data-act="wDruck">Als PDF zum Ausdrucken<small>A4 mit Stunden, Hausaufgaben, Material und To-dos</small></button>${an('uebersicht') ? '<button data-act="wRasterPdf">Stundenplan-Raster als PDF<small>A4 quer für die Mappe, alle Klassen</small></button>' : ''}<button data-act="kbWoche">Als Text kopieren<small>alle Stunden mit Lernzielen</small></button></div></details></div>`;
   if (!sel.length) { $('wBody').innerHTML = '<div class="panel"><div class="acts"><span class="hint">Noch keine Klassen für dieses Schuljahr.</span><button class="btn sm pri" data-act="klNeu">Erste Klasse anlegen</button></div></div>'; return; }
   const tm = termineSj(ui.sj).filter(t => !kSel || betrifft(t, kSel));
   let h = ''; const tagH = [];
@@ -137,7 +167,7 @@ export function renderWoche() {
   $('wStats').hidden = kompakt;
   if (kompakt) { const t = tagH.find(x => x.d >= hd && x.has) || tagH.find(x => x.d === hd);
     $('wBody').innerHTML = (an('heute') ? fokusHtml(sel) : '') + `<div class="kmp">${t ? `<h3 class="kmph">${t.d === hd ? 'Heute' : WT[wd(t.d)] + ', ' + kurzD(t.d).replace(/^\w+, /, '')}</h3>${t.html}` : '<p class="hint">Diese Woche kein Unterricht mehr.</p>'}<button class="btn" data-act="wVoll" data-v="1" style="width:100%">Ganze Woche anzeigen</button></div>` + wocheOben(mo, sel, out); return; }
-  $('wBody').innerHTML = (dieseW && ui.wVoll && matchMedia('(max-width: 640px)').matches ? '<button class="btn" data-act="wVoll" data-v="" style="width:100%;margin-bottom:12px">Nur heute anzeigen</button>' : '') + (an('heute') && dieseW ? fokusHtml(sel) : '') + tool + wocheOben(mo, sel, out) + (ui.wRaster ? rasterHtml(mo, out, kSel, T, tm) : `<div class="wk">${h}</div>`);
+  $('wBody').innerHTML = (dieseW && ui.wVoll && matchMedia('(max-width: 640px)').matches ? '<button class="btn" data-act="wVoll" data-v="" style="width:100%;margin-bottom:12px">Nur heute anzeigen</button>' : '') + (an('heute') && dieseW ? fokusHtml(sel) : '') + tool + wocheOben(mo, sel, out) + (ui.wRaster === 'kl' && an('uebersicht') ? uebersichtHtml(mo) : ui.wRaster === '1' ? rasterHtml(mo, out, kSel, T, tm) : `<div class="wk">${h}</div>`);
 }
 /* Kopfbereich der Woche: Als Nächstes + To-dos */
 export const TODO_AUTO = () => S.einstellungen.find(x => x.id === 'todoAuto')?.done || {};
@@ -161,11 +191,70 @@ function wocheOben(mo, sel, out) {
   const doc = S.einstellungen.find(x => x.id === 'todo-' + mo) || {items: []}, adone = TODO_AUTO(), auto = autoTodos(mo, sel);
   const todos = [...auto.map(x => `<li class="${adone[x.key] ? 'done' : ''}"><label><input type="checkbox" data-todo-auto="${esc(x.key)}" ${adone[x.key] ? 'checked' : ''}><span>${esc(x.t)}${x.eilt && !adone[x.key] ? ' <span class="tag red">diese Woche</span>' : ''}</span></label>${x.ank && !adone[x.key] ? `<button class="x" style="width:auto;padding:0 8px;font-size:12px" data-act="ankKopie" data-v="${esc(x.ank)}" title="Ankündigungstext kopieren">Text</button>` : ''}</li>`),
     ...(doc.items || []).map(x => `<li class="${x.done ? 'done' : ''}"><label><input type="checkbox" data-todo="${esc(x.id)}" ${x.done ? 'checked' : ''}><span>${esc(x.t)}</span></label><button class="x" data-act="todoDel" data-v="${esc(x.id)}" aria-label="To-do löschen">×</button></li>`)].join('');
-  return `<div class="wtop"><section class="panel wbox"><h3>Demnächst</h3>
+  return ampelLeiste(sel) + `<div class="wtop"><section class="panel wbox"><h3>Demnächst</h3>
       <div class="wkpi">${!an('vorb') ? '' : unvor ? `<span class="tag amber">${unvor} Stunde${unvor === 1 ? '' : 'n'} noch nicht vorbereitet</span>` : out.some(o => o.it && o.r.d >= hd) ? '<span class="tag lime">Alle Stunden vorbereitet</span>' : ''}${haK ? `<span class="tag blue">${haK}× Hausaufgaben kontrollieren</span>` : ''}</div>
       <ul class="wnx">${nx.slice(0, 6).map(x => `<li><div class="dchip ${x.c}"><span>${MONATE[P(x.d).getMonth()]}</span><b>${P(x.d).getDate()}</b></div><div><div class="t">${esc(x.t)}</div><div class="s">${x.s}</div></div></li>`).join('') || '<li class="hint">Keine Leistungsnachweise in den nächsten drei Wochen.</li>'}</ul></section>
     <section class="panel wbox"><h3>To-dos dieser Woche</h3><ul class="todo">${todos || '<li class="hint" style="padding:4px 0">Noch nichts zu tun.</li>'}</ul>
       <div class="todoadd"><input id="todoNeu" type="text" placeholder="Neues To-do, z. B. Kopien für Mittwoch" aria-label="Neues To-do"><button class="btn sm" data-act="todoAdd">Hinzufügen</button></div></section></div>`;
+}
+/* Ist gegen Soll: eine Zeile mit Ampel je Klasse */
+function ampelLeiste(sel) {
+  if (!an('ampel')) return '';
+  const L = sel.filter(k => plan(k.id)).map(k => ({k, a: ampel(k, plan(k.id), heute())}));
+  if (!L.length) return '';
+  return `<div class="ampl" role="list" aria-label="Ist gegen Soll je Klasse">${L.map(({k, a}) => `<button class="ampc" role="listitem" data-act="klPlan" data-v="${esc(k.id)}" title="${esc(a.text)}. Noch ${a.stundenBis} Stunden bis ${a.grenzeArt === 'hj' ? 'zum Halbjahr' : 'zum Schuljahresende'}.">${ampelDot(a)}<b>${esc(kLabel(k))}</b><span>${esc(ampelKurz(a))} · ${a.stundenBis} Std. bis ${a.grenzeArt === 'hj' ? 'HJ' : 'SJ-Ende'}</span></button>`).join('')}</div>`;
+}
+/* Wochenübersicht: Klassen × Tage, unabhängig von der Klassenwahl */
+function uebersichtHtml(mo) {
+  const {sel, out} = wocheDaten(mo, true), z = zeiten(), hd = heute(), T = tage(sjInfo(ui.sj));
+  const tageW = [0, 1, 2, 3, 4].map(i => add(mo, i));
+  const kopf = `<tr><th>Klasse</th>${tageW.map(d => `<th class="${d === hd ? 'heute' : ''}">${WT[wd(d)]} <span>${P(d).getDate()}.${P(d).getMonth() + 1}.</span></th>`).join('')}</tr>`;
+  const zeilen = sel.map(k => {
+    const p = plan(k.id), a = p && an('ampel') ? ampel(k, p, hd) : null;
+    const zellen = tageW.map(d => {
+      const x = T[d] || {t: 'vor'}; if (x.t !== 'sch') return `<td class="ufrei">${esc(x.n || '')}</td>`;
+      const l = out.filter(o => o.k === k && o.r.d === d);
+      return `<td>${l.map(o => { const it = o.it, t = o.aus ? 'fällt aus: ' + o.aus : it === undefined ? 'noch keine Sequenz' : !it ? 'nicht verplant' : it.ist === 'weg' ? it.titel : (it.typ === 'sa' || it.typ === 'ka' ? TYPEN[it.typ].n + ': ' : '') + it.titel;
+        const cls = o.aus || it?.ist === 'weg' ? 'aus' : it?.typ === 'sa' ? 'lnS' : it?.typ === 'ka' ? 'lnK' : '';
+        return `<div class="uc ${cls}${it?.gehalten ? ' done' : ''}" style="--lc:${o.aus ? 'var(--line)' : lesFarbe(k, it)}"><span class="ut">${esc(z.beginn[o.r.std - 1] || '')} · ${esc(stdLabel(o.r))}${it?.gehalten ? ' · ✓' : ''}</span>${esc(kurzT(t, 70))}${it?.ha ? `<span class="ut">HA: ${esc(kurzT(it.ha, 50))}</span>` : ''}</div>`; }).join('') || '<span class="hint">–</span>'}</td>`;
+    }).join('');
+    return `<tr><th><button class="lnk" data-act="klPlan" data-v="${esc(k.id)}">${esc(kLabel(k))}</button>${a ? `<div class="ust">${ampelDot(a)} ${esc(ampelKurz(a))}</div>` : ''}</th>${zellen}</tr>`;
+  }).join('');
+  return `<div class="panel scroll" style="padding:12px"><table class="uebers"><thead>${kopf}</thead><tbody>${zeilen}</tbody></table><p class="hint" style="margin:8px 4px 0">Alle Klassen, unabhängig von der Auswahl oben. Klasse antippen öffnet ihre Planung.</p></div>`;
+}
+/* Stundenplan-Raster der Woche als PDF (A4 quer) für die Mappe */
+export async function wocheRasterPdf(mo) {
+  try {
+    toast('PDF wird erstellt …');
+    await libs.jspdf(); await libs.autotable();
+    const {out} = wocheDaten(mo, true), z = zeiten(), T = tage(sjInfo(ui.sj)), fr = add(mo, 4), tageW = [0, 1, 2, 3, 4].map(i => add(mo, i));
+    const max = Math.max(6, ...out.map(o => o.r.bis || o.r.std)), cell = {}, skip = new Set();
+    for (const o of out) (cell[o.r.d + '|' + o.r.std] ||= []).push(o);
+    const doc = new window.jspdf.jsPDF({unit: 'mm', format: 'a4', orientation: 'landscape'});
+    doc.setFontSize(15); doc.text(`Wochenplan KW ${kw(mo)}`, 14, 14);
+    doc.setFontSize(9); doc.setTextColor(90); doc.text(`${langD(mo)} bis ${langD(fr)} - Stand ${langD(heute())}`, 14, 20); doc.setTextColor(0);
+    const body = [], typ = {};
+    for (let s = 1; s <= max; s++) {
+      const row = [`${s}.\n${z.beginn[s - 1] || ''}`];
+      tageW.forEach((d, i) => {
+        if (skip.has(d + '|' + s)) return;
+        const x = T[d] || {t: 'vor'};
+        if (x.t !== 'sch') { if (s === 1) row.push({content: pdfT(x.n || 'kein Schultag'), rowSpan: max, styles: {halign: 'center', valign: 'middle', textColor: [150, 150, 150]}}); return; }
+        const os = cell[d + '|' + s] || [];
+        if (!os.length) { row.push(''); return; }
+        const len = Math.max(...os.map(o => (o.r.bis || o.r.std) - o.r.std + 1)); for (let j = 1; j < len; j++) skip.add(d + '|' + (s + j));
+        const txt = os.map(o => { const it = o.it; const t = o.aus ? 'fällt aus: ' + o.aus : it === undefined ? 'noch keine Sequenz' : !it ? 'nicht verplant' : (it.typ === 'sa' || it.typ === 'ka' ? TYPEN[it.typ].n + ': ' : '') + it.titel;
+          return `${kLabel(o.k)}\n${t}${it?.ha ? '\nHA: ' + it.ha : ''}${o.haVor ? '\nHA kontrollieren' : ''}`; }).join('\n\n');
+        typ[`${s}|${i}`] = os.some(o => o.it?.typ === 'sa') ? 'sa' : os.some(o => o.it?.typ === 'ka') ? 'ka' : os.every(o => o.aus || o.it?.ist === 'weg') ? 'aus' : '';
+        row.push(len > 1 ? {content: pdfT(txt), rowSpan: len} : pdfT(txt));
+      });
+      body.push(row);
+    }
+    doc.autoTable({startY: 24, head: [['Std.', ...tageW.map(d => `${WT[wd(d)]}, ${P(d).getDate()}.${P(d).getMonth() + 1}.`)]], body, theme: 'grid',
+      styles: {fontSize: 7.5, cellPadding: 1.6, lineColor: [220, 224, 235], valign: 'top', minCellHeight: 14}, headStyles: {fillColor: [61, 90, 254], textColor: 255, minCellHeight: 0}, columnStyles: {0: {cellWidth: 14, fontStyle: 'bold'}, 1: {cellWidth: 51}, 2: {cellWidth: 51}, 3: {cellWidth: 51}, 4: {cellWidth: 51}, 5: {cellWidth: 51}},
+      didParseCell: c => { if (c.section !== 'body' || c.column.index === 0) return; const t = typ[`${c.row.index + 1}|${c.column.index - 1}`]; if (t === 'sa') c.cell.styles.fillColor = [255, 228, 230]; else if (t === 'ka') c.cell.styles.fillColor = [254, 243, 199]; else if (t === 'aus') c.cell.styles.textColor = [150, 150, 150]; }});
+    await speichern(`Wochenplan_KW${kw(mo)}_${mo}.pdf`, doc.output('blob'), null);
+  } catch (e) { toast('PDF fehlgeschlagen: ' + (e?.message || e?.code || 'Fehler')); }
 }
 /* Stundenplan-Raster: Tage × Stunden */
 function rasterHtml(mo, out, kSel, T, tm) {
@@ -260,6 +349,8 @@ function mehrMenu(k, r, it, v) {
     + b('haEdit', it.ha ? 'Hausaufgabe ändern' : 'Hausaufgabe eintragen', 'erscheint in der nächsten Stunde zum Kontrollieren')
     + (an('material') && !ln ? b('matWahl', (it.material || []).length ? 'Material ändern' : 'Material zuordnen', 'Aufgaben aus der Aufgabenwerkstatt') : '')
     + (app.ki && an('verlauf') && !ln ? b('verlauf', it.verlauf ? 'Stundenverlauf ansehen' : 'Stundenverlauf mit KI', 'Phasen mit Minuten und Tafelbild') : '')
-    + (r.d <= hd && !it.gehalten && !ln ? b('ist', 'Nur teilweise geschafft', 'Rest wird in der nächsten Stunde nachgeholt', ' data-a="teil"') + b('ist', 'Ist ausgefallen', 'der geplante Stoff rückt eine Stunde nach hinten', ' data-a="weg"') : '')
+    + (r.d <= hd && !it.gehalten && !ln ? b('ist', 'Nur teilweise geschafft', 'Rest wird in der nächsten Stunde nachgeholt', ' data-a="teil"') : '')
+    + (!it.gehalten && !ln && !it.fix ? b('ist', r.d <= hd ? 'Ist ausgefallen' : 'Fällt aus', 'mit einem Klick: der Stoff rückt eine Stunde nach', ' data-a="weg"') : '')
+    + (an('vertretung') && !ln && it.typ !== 'puffer' ? b('vtStunde', 'Vertretungsblatt', 'eine Seite mit Ziel, Material und Aufgaben') : '')
     + b('kbIt', 'Thema kopieren', 'z. B. fürs digitale Klassenbuch');
 }

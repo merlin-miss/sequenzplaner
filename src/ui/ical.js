@@ -93,6 +93,7 @@ export function openForm(title, fields, val, onSave, onDelete, extras = [], save
     const v = val[f.k] ?? '', id = 'f-' + f.k, cls = f.full || ['area', 'plan', 'multi'].includes(f.t) ? 'full' : '';
     if (f.t === 'mat') return matPickHtml(f, v);
     if (f.t === 'foto') return app.ki ? `<div class="full fotoz"><label class="btn sm"><input type="file" accept="image/*" data-foto="${f.ziel}" hidden>Stundenplan-Foto auswählen</label><span class="hint" data-fotoinfo>${esc(f.l)}</span></div>` : '';
+    if (f.t === 'info') return `<div class="full"><span class="lbl">${esc(f.l)}</span><ul class="infol">${(v || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
     if (f.t === 'select') return `<div class="${cls}"><label class="lbl" for="${id}">${esc(f.l)}</label><select id="${id}" name="${f.k}">${opts(f.o, v)}</select></div>`;
     if (f.t === 'check') return `<div class="${cls}"><label class="sw"><input type="checkbox" id="${id}" name="${f.k}" ${v !== false && v ? 'checked' : ''}> ${esc(f.l)}</label></div>`;
     if (f.t === 'area') return `<div class="full"><label class="lbl" for="${id}">${esc(f.l)}</label><textarea id="${id}" name="${f.k}" rows="3">${esc(v)}</textarea></div>`;
@@ -112,7 +113,7 @@ export function openForm(title, fields, val, onSave, onDelete, extras = [], save
     if (act !== 'save') { closeDlg(); return; }
     const out = {};
     for (const f of fields) {
-      if (f.t === 'foto') continue;
+      if (f.t === 'foto' || f.t === 'info') continue;
       if (f.t === 'multi' || f.t === 'mat') out[f.k] = [...form.querySelectorAll(`input[name="${f.k}"]:checked`)].map(c => c.value);
       else if (f.t === 'plan') out[f.k] = [...form.querySelectorAll(`input[name="${f.k}"]:checked`)].map(c => { const [t, s] = c.value.split('-').map(Number); return {tag: t, std: s}; });
       else if (f.t === 'check') out[f.k] = form.elements[f.k].checked;

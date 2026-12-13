@@ -20,12 +20,12 @@ export const name = umsetzung === tauri ? 'tauri' : umsetzung === claude ? 'clau
 export const platform = {
   name,
   appleKi: !!umsetzung.appleKi,
-  /* Netzzugriff für den Ferienabgleich (Desktop über das Tauri-Plugin, sonst der Browser) */
-  fetch: (...a) => (umsetzung.fetch || globalThis.fetch.bind(globalThis))(...a),
   init: () => umsetzung.init(),
   einstellungenHtml: () => umsetzung.einstellungenHtml?.() || '',
   aktion: (act, hilfe) => umsetzung.aktion?.(act, hilfe),
   start: hilfe => umsetzung.start?.(hilfe),
   get abgleichDatei() { return umsetzung.abgleichDatei || null; },
+  /* Abruf aus dem Internet (Ferien-Abgleich): in der Desktop-App über das HTTP-Plugin, sonst fetch des Browsers */
+  abrufen: (url, o) => (umsetzung.abrufen || ((...a) => window.fetch(...a)))(url, o),
   get sicherungen() { const s = umsetzung.sicherungen; return s && (!s.verfuegbar || s.verfuegbar()) ? s : null; },
 };

@@ -7,7 +7,9 @@ import {S} from './zustand.js';
 
 export const sjLabel = id => id.slice(0, 4) + '/' + id.slice(5);
 export function sjListe() { return [...new Set([...Object.keys(AMTLICH), ...S.schuljahre.map(s => s.id)])].sort(); }
-export function sjAktuell() { const h = heute(); return sjListe().find(id => { const s = sjInfo(id); return h >= add(s.start, -60) && h <= s.ende; }) || '2026-27'; }
+/* Schuljahr von heute; liegen dafür noch keine Daten vor, nach dem Kalender (ab August zählt das neue) */
+export function sjAktuell() { const h = heute(); return sjListe().find(id => { const s = sjInfo(id); return h >= add(s.start, -60) && h <= s.ende; }) || sjNachDatum(h); }
+export const sjNachDatum = h => { const y = Number(h.slice(0, 4)) - (Number(h.slice(5, 7)) >= 8 ? 0 : 1); return y + '-' + String(y + 1).slice(2); };
 /* Schuljahr: amtliche Werte + gespeicherte Abweichungen */
 /* ---------- Zwischenspeicher: gleiche Eingaben → gleiches Ergebnis, ohne neu zu rechnen ---------- */
 export const CACHE = {sj: new Map(), sjRef: null, tage: new WeakMap(), st: new WeakMap(), z: new WeakMap()};

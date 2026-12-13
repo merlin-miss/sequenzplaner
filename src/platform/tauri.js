@@ -32,7 +32,6 @@ export const abgleichDatei = {
   schreiben: (pfad, inhalt) => invoke('abgleich_schreiben', {pfad, inhalt}),
   waehleOrdner: () => open({directory: true, title: 'Ordner für die Abgleichsdatei (z. B. in iCloud Drive)'}),
 };
-export const fetch = (...a) => tauriFetch(...a);
 export const appleKi = /Macintosh|Mac OS X/.test(navigator.userAgent);
 const ki = kiBereich({
   speicher: {
@@ -44,6 +43,8 @@ const ki = kiBereich({
   fetch: (...a) => tauriFetch(...a),
   apple: appleKi ? eingabe => invoke('apple_ki', {eingabe}) : undefined,
 });
+/* Abrufe aus dem Internet (z. B. Ferien über OpenHolidays) ohne Browser-Sperren */
+export const abrufen = (...a) => tauriFetch(...a);
 /* Update-Zustand: null = noch nicht geprüft, false = aktuell, Objekt = verfügbares Update */
 let update = null, updStatus = '';
 

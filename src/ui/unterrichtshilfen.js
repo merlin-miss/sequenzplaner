@@ -9,7 +9,7 @@ import {speichern} from './export.js';
 import {$, an, app, esc, fachName, kLabel, toast, ui} from './helfer.js';
 import {openForm} from './ical.js';
 import {lnKontext, matMin, pdfT} from './ln.js';
-import {matById} from './material.js';
+import {matById, themenVon} from './material.js';
 import {zeiten} from './planung.js';
 import {put} from './speicher.js';
 import {planSetzen} from './verschieben.js';
@@ -53,6 +53,48 @@ export async function vertretungPdf(tmId) {
       if (!ms.length) zeile('Keine Aufgaben aus der Werkstatt ausgewählt.', 10, 'italic', 3);
       txt += `${kLabel(x.k)} · ${langD(x.s.d)}, ${stdLabel(x.s)}\n${vt.hinweis || ''}\n${ms.map((m, j) => `${j + 1}. ${m.text}`).join('\n')}\n\n`; });
     await speichern(`Vertretung_${tm.von}.pdf`, doc.output('blob'), txt);
+  } catch (e) { toast('PDF fehlgeschlagen: ' + (e?.message || 'Fehler')); }
+}
+
+/* Vertretungsblatt für eine einzelne Stunde: Ziel, Arbeitsauftrag, Material und Aufgaben auf einer Seite */
+export function vtStundeDlg(v) {
+  const {k, r} = stundeVon(v), p = k && plan(k.id); if (!r?.it || !p) return;
+  const it = r.it, rows = zuordnen(k, p).rows, i = rows.indexOf(r), vor = rows.slice(0, i).filter(x => x.it && x.it.typ !== 'puffer' && x.it.ist !== 'weg').pop()?.it || null;
+  const alt = it.vertretung || {}, th = it.themaId ? [it.themaId] : themenVon(k, p, it);
+  const auftrag = alt.hinweis ?? [(it.inhalte || []).length ? 'Inhalte: ' + it.inhalte.join('; ') : '', 'Bitte bearbeitet die Aufgaben in Einzel- oder Partnerarbeit im Heft. Wir besprechen die Ergebnisse in der nächsten Stunde.'].filter(Boolean).join('\n');
+  openForm(`Vertretungsblatt · ${kLabel(k)} · ${kurzD(r.d)}, ${stdLabel(r)}`, [
+    {k: 'ziel', l: 'Ziel der Stunde (eins pro Zeile)', t: 'area'},
+    {k: 'hinweis', l: 'Arbeitsauftrag', t: 'area'},
+    {k: 'info', l: 'Hinweise für die Vertretung (optional, z. B. Raum, Sitzplan, Material im Fach)', t: 'area'},
+    ...(an('material') ? [{k: 'material', l: 'Aufgaben aus der Werkstatt', t: 'mat', th}] : [])
+  ], {ziel: alt.ziel ?? (it.ziele || []).join('\n'), hinweis: auftrag, info: alt.info || '', material: alt.material || it.material || []}, async val => {
+    const vt = {ziel: val.ziel.trim(), hinweis: val.hinweis.trim(), info: val.info.trim(), material: val.material || []};
+    const cur = plan(k.id); await put('plaene', {...cur, items: cur.items.map(x => x.id === it.id ? {...x, vertretung: vt} : x)});
+    setTimeout(() => vtStundePdf(k, r, it, vt, vor), 50);
+  }, null, [], 'Speichern und PDF erstellen');
+}
+async function vtStundePdf(k, r, it, vt, vor) {
+  const z = zeiten();
+  try {
+    await libs.jspdf();
+    const doc = new window.jspdf.jsPDF({unit: 'mm', format: 'a4'}), W = 182; let y = 16;
+    const zeile = (t, sz = 10, st = 'normal', ab = 1.5) => { doc.setFont('helvetica', st); doc.setFontSize(sz); for (const l of doc.splitTextToSize(pdfT(t), W)) { if (y > 282) { doc.addPage(); y = 16; } doc.text(l, 14, y); y += sz * 0.42; } y += ab; };
+    const ms = (vt.material || []).map(matById).filter(Boolean);
+    zeile(`Vertretung ${fachName(k.fach)} · Klasse ${k.name}`, 15, 'bold', 1);
+    zeile(`${langD(r.d)} · ${stdLabel(r)}${z.beginn[r.std - 1] ? ' · ab ' + z.beginn[r.std - 1] + ' Uhr' : ''}`, 10, 'normal', 4);
+    if (vor) zeile(`Stand des Unterrichts: ${vor.titel}`, 10, 'italic', 3);
+    zeile('Thema', 11, 'bold', 1); zeile(it.titel, 10, 'normal', 4);
+    const ziele = vt.ziel ? vt.ziel.split('\n').filter(Boolean) : [];
+    if (ziele.length) { zeile('Ziel der Stunde', 11, 'bold', 1); ziele.forEach(x => zeile('• ' + x, 10, 'normal', 0.5)); y += 3; }
+    zeile('Arbeitsauftrag', 11, 'bold', 1); zeile(vt.hinweis || '', 10, 'normal', 4);
+    if (vt.info) { zeile('Hinweise für die Vertretung', 11, 'bold', 1); zeile(vt.info, 10, 'normal', 4); }
+    if (ms.length) { zeile('Material', 11, 'bold', 1); zeile(ms.map(m => `${m.art || 'Aufgabe'}: ${m.titel}`).join('\n'), 10, 'normal', 4); }
+    ms.forEach((m, j) => { zeile(`Aufgabe ${j + 1}${Number(m.minuten) ? '  (ca. ' + m.minuten + ' min)' : ''}`, 11, 'bold', 1); zeile(m.text, 10, 'normal', 5); });
+    if (it.ha) { zeile('Hausaufgabe', 11, 'bold', 1); zeile(it.ha, 10, 'normal', 4); }
+    zeile('Rückmeldung der Vertretung (Anwesenheit, Besonderheiten)', 11, 'bold', 3);
+    for (let j = 0; j < 4; j++) { if (y > 282) { doc.addPage(); y = 16; } doc.setDrawColor(200); doc.line(14, y, 196, y); y += 8; }
+    const txt = `Vertretung ${kLabel(k)} · ${langD(r.d)}, ${stdLabel(r)}\nThema: ${it.titel}\n${ziele.map(x => '· ' + x).join('\n')}\n${vt.hinweis}\n${ms.map((m, j) => `${j + 1}. ${m.text}`).join('\n')}`;
+    await speichern(`Vertretung_${k.name}_${r.d}.pdf`.replace(/[^\wäöüÄÖÜß.-]+/g, '_'), doc.output('blob'), txt);
   } catch (e) { toast('PDF fehlgeschlagen: ' + (e?.message || 'Fehler')); }
 }
 

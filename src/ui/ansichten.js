@@ -1,9 +1,9 @@
 /* Sequenzplaner – Ansichten: Navigation, Kopfzeile und Rahmen der vier Bereiche (aus app.js ausgelagert) */
 import {AKZENTE, GROESSEN, THEMEN, anwenden, groesse, startAnsicht} from '../core/einstellungen.js';
-import {sjAktuell, sjLabel, sjListe} from '../core/schuljahr.js';
+import {sjAktuell, sjLabel} from '../core/schuljahr.js';
 import {klassenSj} from '../core/stunden.js';
 import {listen, plan} from '../core/zustand.js';
-import {renderKlassen, renderRegeln, renderSchuljahr} from './einrichtung.js';
+import {renderKlassen, renderRegeln, renderSchuljahr, sjAlle} from './einrichtung.js';
 import {renderEinst, renderKalender, renderLehrplan} from './einstellungen.js';
 import {$, ALIAS, EIN, VIEWS, esc, kLabel, opts, pk, saveUi, ui} from './helfer.js';
 import {renderSequenz} from './planung.js';
@@ -16,13 +16,13 @@ export function view() {
   return VIEWS.includes(h) ? h : startAnsicht(ui, klassenSj(ui.sj || sjAktuell()).some(k => plan(k.id)));
 }
 export function render() {
-  if (!ui.sj || !sjListe().includes(ui.sj)) ui.sj = sjAktuell();
+  if (!ui.sj || !sjAlle().includes(ui.sj)) ui.sj = sjAktuell();
   const v = view(), ks = klassenSj(ui.sj);
   anwenden(ui, document.documentElement, aktFach(v));
   for (const n of VIEWS) $('v-' + n).classList.toggle('on', n === v);
   ui.letzte = v;
   document.querySelectorAll('.nav a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  if (document.activeElement !== $('selSj')) $('selSj').innerHTML = opts(sjListe().map(id => [id, 'Schuljahr ' + sjLabel(id)]), ui.sj);
+  if (document.activeElement !== $('selSj')) $('selSj').innerHTML = opts(sjAlle().map(id => [id, 'Schuljahr ' + sjLabel(id)]), ui.sj);
   /* Klassenwahl einmal oben: im Kalender mit „Alle“, in der Planung immer genau eine Klasse */
   if (ui.klasse && !ks.find(k => k.id === ui.klasse)) ui.klasse = '';
   $('ctxRow').hidden = v === 'einrichtung' || !ks.length;
