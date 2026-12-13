@@ -215,7 +215,7 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}
 .grip:disabled{opacity:.25;cursor:default}
 .seq tr.fix .grip{color:var(--red)}
 .seq{table-layout:fixed;width:100%}.seq col.c1{width:200px}.seq col.c2{width:170px}
-@media(max-width:600px){.seq{table-layout:auto}}
+@media(max-width:600px){.seq{table-layout:auto}.stack,.stack tbody{display:block;width:100%}}
 .seq tr.dragging td{opacity:.35}
 .seq tr.dragging td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
 body.dnd,body.dnd *{user-select:none;-webkit-user-select:none;cursor:grabbing!important}
