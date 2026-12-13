@@ -71,7 +71,22 @@ export function cfgOpen(k) {
 }
 let kiText = '';
 export const offen = new Set();
-export const busy = t => { kiText = t; if ($('kiBusy')) $('kiBusy').textContent = t; if ($('kiStop')) $('kiStop').hidden = !app.ctl; };
+/* Fortschrittsanzeige der KI: Text, Balken (fertige Schritte plus der laufende), Laufzeit und Restzeit-Schätzung */
+let kiFort = null, kiStart = 0, kiTimer = 0;
+const zeitT = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' min'; };
+export function kiHtml() {
+  if (!kiText) return '';
+  const f = kiFort, ms = Date.now() - kiStart;
+  if (!f || !f.gesamt) return `<span class="kit">${esc(kiText)}</span><span class="kib ind" role="progressbar" aria-label="KI arbeitet"><i></i></span><span class="kis">${zeitT(ms)}</span>`;
+  const p = Math.min(100, f.fertig / f.gesamt * 100), rest = f.fertig >= 1 ? ms / f.fertig * (f.gesamt - f.fertig) : 0;
+  return `<span class="kit">${esc(kiText)}</span><span class="kib" role="progressbar" aria-valuemin="0" aria-valuemax="${f.gesamt}" aria-valuenow="${f.fertig}" aria-label="KI-Fortschritt"><i style="width:${p}%"></i><b style="left:${p}%;width:${100 / f.gesamt}%"></b></span><span class="kis">Schritt ${Math.min(f.fertig + 1, f.gesamt)} von ${f.gesamt} · ${zeitT(ms)}${rest ? ' · noch ca. ' + (rest < 60000 ? 'unter 1 Min.' : Math.round(rest / 60000) + ' Min.') : ''}</span>`;
+}
+export const busy = (t, fort = null) => {
+  if (t && !kiText) { kiStart = Date.now(); clearInterval(kiTimer); kiTimer = setInterval(() => { if ($('kiBusy')) $('kiBusy').innerHTML = kiHtml(); }, 1000); }
+  if (!t) { clearInterval(kiTimer); kiTimer = 0; }
+  kiText = t; kiFort = t ? (fort || kiFort) : null;
+  if ($('kiBusy')) $('kiBusy').innerHTML = kiHtml(); if ($('kiStop')) $('kiStop').hidden = !app.ctl;
+};
 export const EXPORTE = [['pdf', 'PDF', 'Stundenliste zum Drucken'], ['xlsx', 'Excel', 'Tabelle dieser Klasse'], ['doc', 'Word', 'Stundenliste als Dokument'], ['csv', 'CSV', 'für andere Programme'], ['ics', 'Mac-Kalender', 'jede Stunde als Termin (.ics)'], ['svp', 'Stoffverteilungsplan', 'für die Fachbetreuung (PDF)'], ['json', 'Sicherungsdatei', 'kompletter Plan als JSON'], ['txt', 'Als Text kopieren', 'Stundenliste in die Zwischenablage']];
 
 export function renderSequenz() {
@@ -146,7 +161,7 @@ export function renderSequenz() {
   const umstellen = hatDoppel(k) && !!p.einheiten !== dop;
   const kiMenu = app.ki ? `<details class="menu"><summary class="btn sm">Mit KI formulieren</summary><div class="pop"><button data-act="kiTitel">Nur leere Stunden<small>Stundenthema und Lernziele für Stunden, die noch keine Lernziele haben</small></button>${fTh ? `<button data-act="kiThema" data-v="${esc(fTh)}">Nur dieses Thema neu<small>${esc(kurzT(thema(fTh)?.titel || '', 60))}</small></button>` : ''}<button data-act="kiAlle">Alle Stunden neu<small>überschreibt vorhandene Stundenthemen und Lernziele</small></button></div></details>` : '';
   const expMenu = `<details class="menu"><summary class="btn sm">Exportieren</summary><div class="pop">${EXPORTE.map(([v, t, s]) => `<button data-act="ex" data-v="${v}">${t}${s ? `<small>${s}</small>` : ''}</button>`).join('')}<hr><button data-act="ex" data-v="xlsxAll">Excel: alle Klassen<small>eine Tabelle je Klasse</small></button><button data-act="ex" data-v="svpAll">Stoffverteilungspläne: alle Klassen<small>ein PDF, eine Seite je Klasse</small></button></div></details>`;
-  $('sqBody').innerHTML = `<div class="panel dndbar"><button class="btn sm pri" data-act="cfgOpen" title="Lehrplanthemen, Stundenzahlen und Leistungsnachweise ändern und die Sequenz neu erzeugen">Themen und Prüfungen ändern</button>${kiMenu}${expMenu}${an('parallel') && p.sync && partner(p).length ? `<details class="menu"><summary class="btn sm" title="Diese Planung gilt auch für die Parallelklasse">⇄ gekoppelt mit ${esc(koppelText(p))}</summary><div class="pop"><button data-act="entkoppeln">Kopplung lösen<small>beide Planungen bleiben, ändern sich danach getrennt</small></button></div></details>` : an('parallel') && parallelZu(k).length ? `<button class="btn sm" data-act="koppeln" title="Zwei Klassen der gleichen Stufe teilen einen Plan, jede mit eigenem Kalender">Mit Parallelklasse koppeln</button>` : ''}<button class="btn sm" data-act="undo" ${hist.some(h => h.kid === k.id) ? '' : 'disabled'} title="Letzte Änderung an dieser Sequenz zurücknehmen">↶ Rückgängig</button><span class="busy" id="kiBusy">${esc(kiText)}</span><button class="btn sm" data-act="kiStop" id="kiStop" ${app.ctl ? '' : 'hidden'}>KI anhalten</button></div>
+  $('sqBody').innerHTML = `<div class="panel dndbar"><button class="btn sm pri" data-act="cfgOpen" title="Lehrplanthemen, Stundenzahlen und Leistungsnachweise ändern und die Sequenz neu erzeugen">Themen und Prüfungen ändern</button>${kiMenu}${expMenu}${an('parallel') && p.sync && partner(p).length ? `<details class="menu"><summary class="btn sm" title="Diese Planung gilt auch für die Parallelklasse">⇄ gekoppelt mit ${esc(koppelText(p))}</summary><div class="pop"><button data-act="entkoppeln">Kopplung lösen<small>beide Planungen bleiben, ändern sich danach getrennt</small></button></div></details>` : an('parallel') && parallelZu(k).length ? `<button class="btn sm" data-act="koppeln" title="Zwei Klassen der gleichen Stufe teilen einen Plan, jede mit eigenem Kalender">Mit Parallelklasse koppeln</button>` : ''}<button class="btn sm" data-act="undo" ${hist.some(h => h.kid === k.id) ? '' : 'disabled'} title="Letzte Änderung an dieser Sequenz zurücknehmen">↶ Rückgängig</button><span class="busy" id="kiBusy">${kiHtml()}</span><button class="btn sm" data-act="kiStop" id="kiStop" ${app.ctl ? '' : 'hidden'}>KI anhalten</button></div>
     ${umstellen ? `<div class="warn">${dop ? 'Diese Sequenz wurde noch in Einzelstunden erzeugt. Neu erzeugen, damit Doppelstunden als eine Einheit geplant werden.' : 'Diese Sequenz wurde in Doppelstunden erzeugt, die Einstellung ist jetzt aus.'} <button class="btn sm" data-act="sqGen">Jetzt neu erzeugen</button></div>` : ''}
     ${standHtml(k, p, Z)}
     <div class="panel" style="margin-bottom:16px">
@@ -169,7 +184,7 @@ export async function abdeckung(k, manuell) {
     const punkte = [...(t.inhalte || []).map(x => ({t: x, a: 'i'})), ...(app.ki ? (t.kompetenzen || []).map(x => ({t: x, a: 'k'})) : [])];
     let erg = null;
     if (app.ki && st.length && !app.ctl.signal.aborted) {
-      busy(`Lehrplan-Check ${gi + 1} von ${ids.length}: ${t.titel} …`);
+      busy(`Lehrplan-Check: ${t.titel} …`, {fertig: gi, gesamt: ids.length});
       const prompt = `Prüfe für eine Unterrichtssequenz (${fachName(k.fach)}, Jahrgangsstufe ${k.jgst}, bayerisches Gymnasium, LehrplanPLUS), ob jeder Lehrplanpunkt in mindestens einer geplanten Stunde behandelt wird.
 Thema: ${t.titel}
 

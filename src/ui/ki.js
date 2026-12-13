@@ -21,10 +21,11 @@ export async function kiTitel(k, p, alle, nurTh) {
   merk(p);
   const lenId = new Map(zuordnen(k, p).rows.filter(r => r.it).map(r => [r.it.id, r.len || 1]));
   const dauer = x => (lenId.get(x.id) || 1) > 1 ? 'Doppelstunde (90 min)' : 'Einzelstunde (45 min)';
-  app.ctl = new AbortController(); busy('KI startet …');
+  app.ctl = new AbortController(); busy('KI startet …', {fertig: 0, gesamt: 0});
   /* kleine Modelle (z. B. Apple Intelligence) bekommen große Themen in Teilen */
   const maxE = app.ki.limits ? Number((await app.ki.limits().catch(() => null))?.maxEinheiten) || 0 : 0;
-  let items = p.items.map(x => ({...x})), ok = 0;
+  let items = p.items.map(x => ({...x})), ok = 0, fertig = 0;
+  const gesamt = gruppen.reduce((a, tid) => { const n = items.filter(x => (x.typ === 'stoff' || x.typ === 'uebung') && x.themaId === tid).length; return a + (maxE && n > maxE ? Math.ceil(n / maxE) : 1); }, 0);
   themen: for (const [gi, tid] of gruppen.entries()) {
     if (app.ctl.signal.aborted) break;
     const t = thema(tid), alleSt = items.filter(x => (x.typ === 'stoff' || x.typ === 'uebung') && x.themaId === tid);
@@ -33,7 +34,7 @@ export async function kiTitel(k, p, alle, nurTh) {
     for (const [ti, st] of teile.entries()) {
     if (app.ctl.signal.aborted) break;
     const teilInfo = teile.length > 1 ? `\nDas Thema hat insgesamt ${alleSt.length} Unterrichtseinheiten. Hier geht es nur um die Einheiten ${ti * maxE + 1} bis ${ti * maxE + st.length} (Teil ${ti + 1} von ${teile.length}).${ti ? ' Die Einheiten davor sind schon geplant: ' + items.filter(x => alleSt.slice(0, ti * maxE).some(y => y.id === x.id)).map(x => x.titel).filter(Boolean).join('; ') + '. Wiederhole sie nicht.' : ''} Verteile die Lehrplaninhalte so, dass über alle Teile hinweg alles behandelt wird.` : '';
-    busy(`Thema ${gi + 1} von ${gruppen.length}: ${t.titel}${teile.length > 1 ? ` (Teil ${ti + 1} von ${teile.length})` : ''} …`);
+    busy(`Thema ${gi + 1} von ${gruppen.length}: ${t.titel}${teile.length > 1 ? ` (Teil ${ti + 1} von ${teile.length})` : ''} …`, {fertig, gesamt}); fertig++;
     const ri = reihe.indexOf(tid), vorher = reihe[ri - 1] ? thema(reihe[ri - 1])?.titel : '', danach = reihe[ri + 1] ? thema(reihe[ri + 1])?.titel : '';
     const prompt = `Du bist erfahrene Lehrkraft für ${fachName(k.fach)} an einem bayerischen Gymnasium (LehrplanPLUS) und planst eine Unterrichtssequenz für die Jahrgangsstufe ${k.jgst}${k.kurs ? ' (' + kursName(k.kurs) + ')' : ''}.
 Thema: ${t.titel} (${t.lernbereich})${vorher ? '\nDavor behandelt: ' + vorher : ''}${danach ? '\nDanach folgt: ' + danach : ''}
