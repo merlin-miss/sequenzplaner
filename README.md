@@ -21,7 +21,7 @@ installierbaren App abgelöst (das Artifact bleibt nur als Archiv):
 | M4 | CI und Releases mit Installern, Auto-Updater | erledigt |
 | M5 | PWA fürs Handy (IndexedDB, offline, GitHub Pages), Ablösung der Artifact-Fassung | erledigt (Artifact-Fassung abgelöst, 13.12.2026) |
 
-Details: [docs/plan.md](docs/plan.md)
+Details: [docs/plan.md](docs/plan.md) · Weiterentwicklung: [docs/roadmap.md](docs/roadmap.md)
 
 ## Mac-App installieren
 
