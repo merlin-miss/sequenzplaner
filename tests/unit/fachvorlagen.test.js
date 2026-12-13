@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {FAECHER_LISTE, parseThemen, regelVorlage, stdRegeln} from '../../src/core/fachvorlagen.js';
+import {FAECHER_LISTE, neuesFach, parseThemen, regelVorlage, stdRegeln} from '../../src/core/fachvorlagen.js';
 import {stdVorschlag} from '../../src/core/sequenz.js';
 
 describe('Fachvorlagen', () => {
@@ -24,5 +24,11 @@ describe('Fachvorlagen', () => {
     expect(parseThemen('  \n')).toEqual([]);
   });
   it('CSV-Zeilen', () => { expect(parseThemen('"Bruch";4\nAlgebra,10')).toEqual([{titel: 'Bruch', std: 4, lernbereich: ''}, {titel: 'Algebra', std: 10, lernbereich: ''}]); });
+  it('Neues Fach: Kürzel aus dem Namen, eindeutig', () => {
+    const fs = [{k: 'D', n: 'Deutsch'}, {k: 'Spa', n: 'x'}];
+    expect(neuesFach('Politik und Gesellschaft', fs)).toEqual({k: 'PUG', n: 'Politik und Gesellschaft'});
+    expect(neuesFach('Spanisch', fs)).toEqual({k: 'Spa2', n: 'Spanisch'});
+    expect(neuesFach('  ', fs)).toBeNull();
+  });
   it('Eigene Stundenangabe gewinnt', () => { expect(stdVorschlag({std: 9, lernbereich: ''}, [])).toBe(9); expect(stdVorschlag({lernbereich: ''}, [])).toBe(6); });
 });

@@ -92,7 +92,7 @@ export const EXPORTE = [['pdf', 'PDF', 'Stundenliste zum Drucken'], ['xlsx', 'Ex
 export function renderSequenz() {
   const k = pk();
   $('sqHead').hidden = !k;
-  if (!k) { $('sqBody').innerHTML = `<div class="hero"><div><span class="eyebrow">Schuljahr ${sjLabel(ui.sj)}</span><h2>Deine Jahresplanung in vier Schritten</h2><p>Ferien und Feiertage sind schon da, für jedes Fach. Du legst die Klasse an und trägst deine Themen ein, der Planer macht daraus eine Sequenz bis zum letzten Schultag.</p><button class="btn pri lg" data-act="klNeu">Erste Klasse anlegen</button></div>
+  if (!k) { $('sqBody').innerHTML = `<div class="hero"><div><span class="eyebrow">Schuljahr ${sjLabel(ui.sj)}</span><h2>Deine Jahresplanung in vier Schritten</h2><p>Ferien und Feiertage sind schon da, für jedes Fach. Du legst die Klasse an und trägst deine Themen ein, der Planer macht daraus eine Sequenz bis zum letzten Schultag.</p><button class="btn pri lg" data-act="start">Erste Klasse anlegen</button></div>
     <ol class="howto"><li><div><b>Klasse anlegen</b>Fach, Jahrgangsstufe und Stundenplan</div></li><li><div><b>Themen wählen</b>selbst eintragen, aus Datei oder Werkstatt</div></li><li><div><b>Leistungsnachweise festlegen</b>wie viele, welche und wann</div></li><li><div><b>Erzeugen und anpassen</b>verschieben, KI-Lernziele, Export</div></li></ol></div>`; return; }
   ui.klasse = k.id;
   const p = plan(k.id), cfg = cfgFuer(k), sj = sjInfo(k.sj), dop = allg().doppel !== false;

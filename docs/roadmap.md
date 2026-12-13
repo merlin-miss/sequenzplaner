@@ -32,7 +32,7 @@ Reihenfolge = empfohlene Abarbeitung. Aufwand: S = bis ca. 1 Stunde, M = einige 
 | ✅ 3 | A3 | Ende-zu-Ende-Test „Neue Lehrkraft“ | S | voll | Schützt den Einstieg für alle Fächer gegen Rückschritte |
 | ✅ 4 | A4 | Version 0.5.0 vorbereiten | S | voll | Bringt die Änderungen dieser Session zu den Nutzern |
 | ✅ 5 | A5 | Apple-Hinweis und Modellempfehlung in den Einstellungen | S | voll | Billig, nimmt Frust bei Apple Intelligence |
-| 6 | A6 | Ersteinrichtungs-Assistent | M | voll | Größter Hebel gegen Reibung für andere Fächer |
+| ✅ 6 | A6 | Ersteinrichtungs-Assistent | M | voll | Größter Hebel gegen Reibung für andere Fächer |
 | 7 | A7 | KI-Themenvorschläge | M | Logik voll, KI-Qualität nur mit Merlin | Der zweite große Hebel für andere Fächer |
 | 8 | A8 | Kursarten und Fachvorlagen bereinigen | S–M | Code voll, Inhalt nur mit Merlin | Entfernt letzte INF/WR-Prägung |
 | 9 | A9 | Schemas für alle KI-Aufrufe | M | JS voll, Swift nur mit Merlin | Macht Apple-KI breit nutzbar |

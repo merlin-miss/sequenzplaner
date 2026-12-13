@@ -16,6 +16,7 @@ import {exportieren, wocheDruck} from './ui/export.js';
 import {$, PRESETS, app, esc, initHelfer1, kLabel, loaded, pk, saveUi, toast, ui} from './ui/helfer.js';
 import {cfgNeu, hilfeAuf, hilfeGeh, initHilfeTasten1, initHilfeTasten2, initHilfeTasten3, menusZu, themenImport, todoNeu} from './ui/hilfe-tasten.js';
 import {closeDlg, macGo, macInfo, macOpen, openForm} from './ui/ical.js';
+import {startAssistent} from './ui/start.js';
 import {initKi1, kiTitel, verlaufDlg, verlaufErzeugen, verlaufText} from './ui/ki.js';
 import {ankText, ergebnisDlg, initLn1, lnAuto, lnBau, lnDlgRender, lnPdf, lnSpeichern, lnText} from './ui/ln.js';
 import {matById, matWahl, matZeig} from './ui/material.js';
@@ -138,6 +139,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'abglOrdner') abglOrdnerWaehlen();
   else if (act === 'tag') editTermin(null, {von: v, art: 'tag'});
   else if (act === 'klNeu') editKlasse(null);
+  else if (act === 'start') startAssistent();
   else if (act === 'klEdit') editKlasse(S.klassen.find(k => k.id === v));
   else if (act === 'klKal') { ui.klasse = v; location.hash = 'kalender'; }
   else if (act === 'klPlan') { ui.klasse = v; location.hash = 'planung'; }

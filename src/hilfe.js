@@ -5,7 +5,7 @@ export const HILFE = [
   ['start', 'Erste Schritte', `
     <p>Der Sequenzplaner verteilt die Lehrplanthemen einer Klasse auf die Stunden, die im Schuljahr wirklich stattfinden, und plant die Leistungsnachweise mit ein. In vier Schritten zur ersten Sequenz:</p>
     <ol>
-      <li><b>Klasse anlegen</b> unter <i>Einrichtung › Klassen</i>: Fach, Jahrgangsstufe, Kursart und die Stunden im Stundenplan.</li>
+      <li><b>Klasse anlegen</b> unter <i>Einrichtung › Klassen</i>: Fach, Jahrgangsstufe, Kursart und die Stunden im Stundenplan. Am schnellsten geht es mit <i>Mit Assistent einrichten</i>: drei Schritte (Fach und Klasse, Stundenplan, Themen) und die erste Sequenz steht.</li>
       <li><b>Termine eintragen</b> im <i>Kalender</i>: Klassenfahrt, Wandertag, Fortbildung. Ferien und Feiertage in Bayern sind schon drin.</li>
       <li><b>Sequenz erzeugen</b> in der <i>Planung</i>: Rahmen prüfen, Lehrplanthemen wählen, Leistungsnachweise festlegen, erzeugen.</li>
       <li><b>Anpassen</b>: Stunden verschieben, Themen umbenennen, Prüfungstermine festlegen. Danach in der <i>Woche</i> den Unterricht begleiten.</li>

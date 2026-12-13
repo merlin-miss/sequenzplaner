@@ -8,6 +8,7 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 - Der Sequenzplaner ist nicht mehr auf Wirtschaft und Recht sowie Informatik zugeschnitten: 21 Fächer des bayerischen Gymnasiums sind vorbelegt, eigene lassen sich hinzufügen.
 - Regelvorschläge für Leistungsnachweise gibt es für jedes Fach (Kernfächer mit Schulaufgaben, übrige Fächer mit Kurzarbeit und Stegreifaufgabe, dazu Q-Phase). Es sind Richtwerte, bitte mit der Fachschaft abgleichen.
 - Lehrplanthemen lassen sich selbst eintragen (ein Thema pro Zeile, optional mit Stunden und Gruppen), aus einer Textdatei oder CSV laden und später bearbeiten. Die Aufgabenwerkstatt ist nicht mehr nötig.
+- Neuer Einrichtungsassistent (leere Startseite und Einrichtung › Klassen): Fach (auch ein neues), Klasse, Stundenplan, Themen, Regeln und erste Sequenz in drei Schritten.
 - „Klasse anlegen“ legt auf Wunsch gleich die Regeln und Themen mit an.
 
 ### KI
