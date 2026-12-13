@@ -25,6 +25,7 @@ const dateien = {
 
 let ordner = '', version = '';
 /* Apples lokales Modell nur auf dem Mac (Hilfsprogramm neben der App, siehe src-tauri/apple-ki) */
+export const fetch = (...a) => tauriFetch(...a);
 export const appleKi = /Macintosh|Mac OS X/.test(navigator.userAgent);
 const ki = kiBereich({
   speicher: {

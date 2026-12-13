@@ -83,5 +83,5 @@ Den Rauchtest braucht einmalig `npx playwright install chromium`.
 - `src/lib/` – Export-Bibliotheken (npm) bzw. CDN-Variante für das Artifact
 - `tests/unit/` – Unit-Tests · `tests/smoke*.mjs` – Rauchtests im Browser (Web, nachgebildete Desktop-Umgebung, Web-App mit Service Worker) · `tests/fixtures/` – erfundene Testdaten
 - `assets/app-icon.png` – App-Symbol (daraus erzeugt `npx tauri icon` alle Größen) · `public/icons/` – Symbole der Web-App
-- `legacy/` – Artifact-Stand vor M1 und Redesign-Prototyp, nur zum Nachschlagen
+- `legacy/` – Artifact-Stand vor M1, nur zum Nachschlagen
 - `docs/` – Plan, Datenformat, Veröffentlichen neuer Versionen

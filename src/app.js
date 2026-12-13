@@ -10,6 +10,7 @@ import {THEMEN, AKZENTE, GROESSEN, STARTS, ERINNERN, startAnsicht, groesse, sich
 import {AUTO, BEHALTEN, TAGE as SB_TAGE, ARTEN as SB_ARTEN, autoMinuten, behalten, fingerabdruck, autoFaellig, ausStempel, aufraeumen} from './core/sicherung.js';
 import {TASTEN, tasteText, aktionFuer} from './core/tasten.js';
 import {HILFE} from './hilfe.js';
+import {ferienUrl, ausApi, vergleiche, hatAbweichung, uebernehmen} from './core/ferienabgleich.js';
 import {ANLEITUNG, anleitungHtml} from './platform/ki-anleitungen.js';
 import {zuordnen, themenFuer, stdVorschlag, hjsVon, lnStandard, regelFuer, erzeugen, pin, pruef, verschieben, diffVerschieben} from './core/sequenz.js';
 
@@ -429,6 +430,30 @@ function renderSchuljahr() {
   $('ftList').innerHTML = sj.ft.map(f => `<label><input type="checkbox" data-ft="${f.d}" ${f.aktiv ? 'checked' : ''}><span class="nw">${esc(kurzD(f.d))}${String(f.d).slice(2, 4)}</span><span>${esc(f.n)}${sj.ferien.some(x => f.d >= x.von && f.d <= x.bis) ? ' <span class="hint">(in den Ferien)</span>' : ''}</span></label>`).join('') || '<p class="hint">Keine Feiertage an Schultagen.</p>';
 }
 async function sjSpeichern(patch) { const s = sjInfo(ui.sj); await put('schuljahre', {id: ui.sj, start: s.start, ende: s.ende, hj: s.hj, ferien: s.ferien, aus: s.aus, ...patch}); }
+
+/* Ferienabgleich: holt die Ferien Bayerns von openholidaysapi.org und zeigt Abweichungen; übernommen wird erst nach Klick */
+let ferAbgl = null;
+const ferTxt = f => `${esc(kurzD(f.von))}${f.bis !== f.von ? ' – ' + esc(kurzD(f.bis)) : ''}${String(f.bis).slice(2, 4)}`;
+function ferAbglAnzeige(h) { const el = $('ferAbgl'); if (el) el.innerHTML = h ? `<div class="panel" style="margin-top:10px">${h}</div>` : ''; }
+async function ferAbgleich() {
+  const sj = sjInfo(ui.sj), id = ui.sj;
+  ferAbglAnzeige('<p class="hint" style="margin:0">Hole Ferientermine …</p>');
+  try {
+    const res = await platform.fetch(ferienUrl(sj.start, sj.ende));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const online = ausApi(await res.json(), sj.start, sj.ende);
+    if (!online.length) { ferAbglAnzeige('<p class="hint" style="margin:0">Für dieses Schuljahr liegen online noch keine Ferientermine vor.</p>'); return; }
+    const e = vergleiche(sj.ferien, online); ferAbgl = {id, e};
+    const li = (t, a) => a.length ? `<p class="lbl" style="margin:8px 0 2px">${t}</p><ul style="margin:0;padding-left:18px">${a.join('')}</ul>` : '';
+    ferAbglAnzeige(hatAbweichung(e)
+      ? `<strong>Abweichungen gefunden</strong>${li('Andere Daten online', e.geaendert.map(g => `<li>${esc(g.alt.n)}: bisher ${ferTxt(g.alt)}, online ${ferTxt(g.neu)}</li>`))}${li('Nur online vorhanden', e.neu.map(f => `<li>${esc(f.n)}: ${ferTxt(f)}</li>`))}${li('Nur bei dir (bleibt erhalten)', e.fehlt.map(f => `<li>${esc(f.n)}: ${ferTxt(f)}</li>`))}<p><button class="btn sm pri" data-act="ferUebernehmen">Online-Daten übernehmen</button></p>`
+      : `<strong>Alles stimmt überein.</strong> Alle ${e.gleich.length} Ferienzeiträume entsprechen den Online-Daten.`);
+  } catch (err) { ferAbglAnzeige(`<p class="hint" style="margin:0">Abgleich nicht möglich (${esc(err.message || 'keine Verbindung')}). Bitte Internetverbindung prüfen.</p>`); }
+}
+async function ferUebernehmen() {
+  if (!ferAbgl || ferAbgl.id !== ui.sj) return;
+  await sjSpeichern({ferien: uebernehmen(sjInfo(ui.sj).ferien, ferAbgl.e)}); ferAbgl = null; ferAbglAnzeige(''); toast('Ferientermine übernommen.');
+}
 
 /* ================= SEQUENZPLANUNG ================= */
 const TYPEN = {stoff: {n: 'Unterricht', c: 'blue'}, uebung: {n: 'Übung / Wiederholung', c: 'lime'}, puffer: {n: 'Puffer', c: ''}, sa: {n: 'Schulaufgabe', c: 'red'}, ka: {n: 'Kurzarbeit', c: 'amber'}, frei: {n: 'noch nicht verplant', c: ''}};
@@ -2199,6 +2224,8 @@ document.addEventListener('click', async ev => {
   else if (act === 'rgNeu') editRegel(null);
   else if (act === 'rgEdit') editRegel(S.regeln.find(r => r.id === v));
   else if (act === 'rgStd') { for (const r of STD_REGELN) await put('regeln', {id: newId('r'), ...r}); toast('Vorschläge angelegt. Bitte prüfen.'); }
+  else if (act === 'ferAbgleich') ferAbgleich();
+  else if (act === 'ferUebernehmen') ferUebernehmen();
   else if (act === 'ferNeu') { const s = sjInfo(ui.sj); await sjSpeichern({ferien: [...s.ferien, {n: 'Zusätzlich frei', von: s.start, bis: s.start}]}); }
   else if (act === 'ferDel') { const s = sjInfo(ui.sj); await sjSpeichern({ferien: s.ferien.filter((_, i) => i !== Number(b.dataset.i))}); }
   else if (act === 'sjReset') { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Wirklich zurücksetzen?'; return; } delete b.dataset.sure; b.textContent = 'Amtliche Termine wiederherstellen'; if (S.schuljahre.find(x => x.id === ui.sj)) await del('schuljahre', ui.sj); toast('Amtliche Termine wiederhergestellt.'); }
