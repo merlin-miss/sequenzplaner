@@ -62,13 +62,13 @@ export let kTag = {};
 /* CSS-Klasse der Tageskachel je Art (Farben und Schraffur stehen in app.css) */
 const KACHEL = {unterricht: 'u', ausfall: 'aus', ferien: 'fe', feiertag: 'ft', schultag: 'sch', frei: 'vor'};
 /* Tageskachel: Zahl oben links, Beschriftung und Stunden darunter, Punkt für den Leistungsnachweis. Screenreader hört das Label. */
-function tagKachel(mk, d) {
+function tagKachel(mk, d, heuteTag = false) {
   const inner = `<span class="n">${P(d).getDate()}</span>${mk.caption ? `<span class="cap">${esc(mk.caption)}</span>` : ''}`
     + (mk.art === 'unterricht' ? `<span class="c">${mk.std} Std.${mk.ausStd ? ` <span class="aus">−${mk.ausStd}</span>` : ''}</span>` : mk.art === 'ausfall' ? `<span class="c aus">${mk.ausStd} Std.</span>` : '')
     + (mk.lnTyp ? `<i class="lnp ${mk.lnTyp}" aria-hidden="true"></i>` : '');
-  const cls = `dd ${KACHEL[mk.art]}`;
+  const cls = `dd ${KACHEL[mk.art]}${heuteTag ? ' heute' : ''}`, label = heuteTag ? 'Heute, ' + mk.label : mk.label;
   return mk.art === 'frei' ? `<span class="${cls}" data-d="${d}" aria-hidden="true">${inner}</span>`
-    : `<button type="button" class="${cls}" data-act="tag" data-v="${d}" data-d="${d}" aria-label="${esc(mk.label)}">${inner}</button>`;
+    : `<button type="button" class="${cls}" data-act="tag" data-v="${d}" data-d="${d}" aria-label="${esc(label)}">${inner}</button>`;
 }
 export function renderKalender() {
   const sj = sjInfo(ui.sj), T = tage(sj), ks = klassenSj(ui.sj), hjF = ui.kalHj || '', heuteD = heute();
@@ -104,7 +104,7 @@ export function renderKalender() {
       if (!d) { g += '<span class="dd leer" aria-hidden="true"></span>'; continue; }
       const mk = tagMarkierung(d, T[d] || {t: 'vor', n: ''}, {std: std[d] || 0, ausStd: aus[d] || 0, ausGrund: [...(grund[d] || [])], termine: tm.filter(t => t.von <= d && (t.bis || t.von) >= d).map(t => t.titel), leistung: lnTag[d] || []});
       sum += mk.std;
-      g += tagKachel(mk, d);
+      g += tagKachel(mk, d, d === heuteD);
     }
     /* Der Monatsname öffnet später die Einzelansicht des Monats */
     h += `<article class="mon"><header class="monh"><button type="button" class="monname" id="${id}" data-act="kalMonat" data-v="${m}">${MONLANG[p.getMonth()]}</button><span class="monsum">${sum} Std.</span></header><div class="mg">${g}</div></article>`;
