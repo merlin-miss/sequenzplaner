@@ -7,12 +7,17 @@ import {$, STD, an, app, esc, fachName, kLabel, kursName, toast, ui} from './hel
 import {closeDlg} from './ical.js';
 import {FB} from './ln.js';
 import {matById} from './material.js';
-import {busy, pick, zeiten} from './planung.js';
+import {abdeckung, busy, pick, zeiten} from './planung.js';
 import {put} from './speicher.js';
 import {merk, planSetzen} from './verschieben.js';
 import {kbText, renderWoche, stundeVon, wocheSchritt} from './woche.js';
 
 /* ---------- KI: Stundenthemen ---------- */
+/* nach dem Erzeugen einer Sequenz: Stundenthemen mit KI formulieren (falls gewünscht und möglich), dann die Lehrplan-Abdeckung prüfen */
+export async function nachErzeugen(k, mitKi) {
+  if (mitKi && app.ki && !app.ctl) await kiTitel(k, plan(k.id), true);
+  if (!app.ctl) await abdeckung(k);
+}
 export async function kiTitel(k, p, alle, nurTh) {
   const reihe = [...new Set(p.items.filter(x => x.typ === 'stoff' && x.themaId).map(x => x.themaId))];
   const gruppen = reihe

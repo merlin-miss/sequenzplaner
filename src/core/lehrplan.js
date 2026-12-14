@@ -117,6 +117,8 @@ export function lehrplanUebersicht(themen) {
   return {n: themen.length, lehrplan: lp.length, eigen: eigen.length, std: themen.reduce((s, t) => s + std(t), 0), titel: lp.map(t => t.lernbereich || t.titel)};
 }
 
+/* Lehrplan-Lage einer Themenliste: 'fehlt' (keine Themen), 'da' (mindestens ein Lehrplanthema), 'eigen' (nur selbst eingetragene) */
+export const lehrplanLage = themen => !themen.length ? 'fehlt' : themen.some(istLehrplan) ? 'da' : 'eigen';
 /* Selbst eingetragene Themen einer Gruppe als Lehrplan übernehmen: Kennzeichnung ändern, IDs bleiben (bestehende Sequenzen verweisen darauf) */
 export const eigeneAlsLehrplan = (themen, key) => themen.filter(t => lpSchluessel(t) === key && !istLehrplan(t)).map(t => { const neu = {...t, lehrplan: true}; delete neu.eigen; return neu; });
 
@@ -160,3 +162,4 @@ REGELN
 5. Gibt es Wahl- oder Alternativbereiche, nimm sie auf und schreibe „(Wahl)“ in den Titel.
 6. Prüfe zum Schluss, ob Anzahl und Reihenfolge der Lernbereiche mit der Übersicht des Lehrplans übereinstimmen.`;
 }
+

@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest';
-import {PROMPT_BEISPIEL, lehrplanPrompt, eigeneAlsLehrplan, istLehrplan, lehrplanUebersicht, fehlende, lehrplanGruppen, lehrplanPaket, lehrplanKopf, lehrplanPasst, lehrplanThemen, parseLehrplan} from '../../src/core/lehrplan.js';
+import {PROMPT_BEISPIEL, lehrplanPrompt, eigeneAlsLehrplan, istLehrplan, lehrplanLage, lehrplanUebersicht, fehlende, lehrplanGruppen, lehrplanPaket, lehrplanKopf, lehrplanPasst, lehrplanThemen, parseLehrplan} from '../../src/core/lehrplan.js';
+
 import {lbNr, lbStd, stdVorschlag} from '../../src/core/sequenz.js';
 
 const MIT_PUNKTEN = `Informatik 11 (NTG)
@@ -150,6 +151,16 @@ describe('Hinweis beim Anlegen einer Klasse', () => {
   });
 });
 
+describe('lehrplanLage', () => {
+  it('fehlt bei leerer Liste, da bei Lehrplanthemen und Altdaten, eigen nur bei eigenen Themen', () => {
+    expect(lehrplanLage([])).toBe('fehlt');
+    expect(lehrplanLage([{lehrplan: true}])).toBe('da');
+    expect(lehrplanLage([{}])).toBe('da');
+    expect(lehrplanLage([{eigen: true}])).toBe('eigen');
+    expect(lehrplanLage([{eigen: true}, {lehrplan: true}])).toBe('da');
+  });
+});
+
 describe('Selbst eingetragene Themen als Lehrplan', () => {
   const alt = {id: 'wr-9-1', fach: 'WR', jgst: 9, kurs: '', lernbereich: 'Lernbereich 1: Markt (ca. 10 Std.)', titel: 'Markt'};
   const eigen = [1, 2].map(i => ({id: 'eigen-' + i, eigen: true, fach: 'WR', jgst: 9, kurs: '', lernbereich: 'Eigene Themen', titel: 'T' + i, std: 4}));
@@ -181,5 +192,6 @@ describe('KI-Prompt für den Lehrplan', () => {
     const r = parseLehrplan(PROMPT_BEISPIEL);
     expect(r.map(x => [x.nr, x.titel, x.std])).toEqual([[1, 'Titel des ersten Lernbereichs', 20], [2, 'Titel des zweiten Lernbereichs', 12]]);
     expect(r[0].kompetenzen).toHaveLength(2); expect(r[0].inhalte).toHaveLength(2);
+
   });
 });

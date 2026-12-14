@@ -19,7 +19,7 @@ import {$, PRESETS, app, esc, initHelfer1, kLabel, loaded, pk, saveUi, toast, ui
 import {cfgNeu, hilfeAuf, hilfeGeh, initHilfeTasten1, initHilfeTasten2, initHilfeTasten3, menusZu, themenImport, todoNeu} from './ui/hilfe-tasten.js';
 import {closeDlg, macGo, macInfo, macOpen, openForm} from './ui/ical.js';
 import {startAssistent} from './ui/start.js';
-import {initKi1, kiTitel, verlaufDlg, verlaufErzeugen, verlaufText} from './ui/ki.js';
+import {initKi1, kiTitel, nachErzeugen, verlaufDlg, verlaufErzeugen, verlaufText} from './ui/ki.js';
 import {ankText, ergebnisDlg, initLn1, lnAuto, lnBau, lnDlgRender, lnPdf, lnSpeichern, lnText} from './ui/ln.js';
 import {matById, matWahl, matZeig} from './ui/material.js';
 import {abdeckung, cfgEdit, cfgFuer, cfgOpen, offen, renderSequenz, zeiten} from './ui/planung.js';
@@ -72,7 +72,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'lnDel') { const k = pk(), c = cfgFuer(k); c.ln.splice(Number(b.dataset.i), 1); c.lnAuto = false; cfgNeu(k); }
   else if (act === 'lnReset') { const k = pk(); cfgFuer(k).lnAuto = true; cfgNeu(k); }
   else if (act === 'cfgUp' || act === 'cfgDown') { const k = pk(), c = cfgFuer(k), i = Number(b.dataset.i), j = i + (act === 'cfgUp' ? -1 : 1); [c.themen[i], c.themen[j]] = [c.themen[j], c.themen[i]]; cfgNeu(k); }
-  else if (act === 'sqGen') { const k = pk(); if (!k) return; if (plan(k.id) && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = plan(k.id).items.some(x => x.gehalten) ? 'Abgehakte Stunden gehen verloren. Trotzdem?' : 'Wirklich neu erzeugen?'; return; } merk(plan(k.id)); const p = erzeugen(k, cfgFuer(k)), war = plan(k.id)?.sync ? koppelText(plan(k.id)) : ''; if (war) { p.sync = null; const r = partner(plan(k.id)); if (r.length === 1) await put('plaene', {...r[0], sync: null}); } closeDlg(); if (await put('plaene', p)) { delete cfgEdit[k.id]; toast('Sequenz erzeugt: ' + p.items.length + (p.einheiten && hatDoppel(k) ? ' Einheiten.' : ' Stunden.') + (war ? ` Die Kopplung mit ${war} ist gelöst, bei Bedarf neu koppeln.` : '')); if (app.ki && ui.kiAuto !== false && !app.ctl) { await kiTitel(k, plan(k.id), true); } if (!app.ctl) await abdeckung(k); } }
+  else if (act === 'sqGen') { const k = pk(); if (!k) return; if (plan(k.id) && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = plan(k.id).items.some(x => x.gehalten) ? 'Abgehakte Stunden gehen verloren. Trotzdem?' : 'Wirklich neu erzeugen?'; return; } merk(plan(k.id)); const p = erzeugen(k, cfgFuer(k)), war = plan(k.id)?.sync ? koppelText(plan(k.id)) : ''; if (war) { p.sync = null; const r = partner(plan(k.id)); if (r.length === 1) await put('plaene', {...r[0], sync: null}); } closeDlg(); if (await put('plaene', p)) { delete cfgEdit[k.id]; toast('Sequenz erzeugt: ' + p.items.length + (p.einheiten && hatDoppel(k) ? ' Einheiten.' : ' Stunden.') + (war ? ` Die Kopplung mit ${war} ist gelöst, bei Bedarf neu koppeln.` : '')); await nachErzeugen(k, ui.kiAuto !== false); } }
   else if (act === 'itEdit') { const k = pk(); stundeOeffnenNachId(k.id, v, 'bearbeiten'); }
   else if (act === 'ex') exportieren(v);
   else if (act === 'macOpen') macOpen();
@@ -144,8 +144,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'abglExport') abglExport();
   else if (act === 'abglOrdner') abglOrdnerWaehlen();
   else if (act === 'tag') { const t = termineSj(ui.sj).find(x => x.von <= v && (x.bis || x.von) >= v); editTermin(t || null, {von: v, art: 'tag'}); }
-  else if (act === 'klNeu') editKlasse(null);
-  else if (act === 'start') startAssistent();
+  else if (act === 'klNeu') startAssistent();
   else if (act === 'lpNeu') lehrplanEinfuegen(null);
   else if (act === 'lpPrompt') { const k = v === 'leer' ? null : pk(); promptKopieren(k ? {fach: k.fach, jgst: k.jgst, kurs: k.kurs || ''} : null, b); }
   else if (act === 'lpExp') lehrplanExport(v);
