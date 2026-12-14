@@ -8,7 +8,7 @@
   --bg:light-dark(#faf6f5,#100a0d);--card:light-dark(#ffffff,#1a1216);--ink:light-dark(#22101a,#f7eef1);--mut:light-dark(#6e5a63,#b49fa8);
   --line:light-dark(#efe3e5,#33242b);--pan:light-dark(#f8eff0,#24181e);--blue:light-dark(#e11d48,#fb7185);--band:light-dark(#9f1239,#be185d);
   --red:light-dark(#4f46e5,#818cf8);--err:light-dark(#dc2626,#f87171);--lime:light-dark(#fde047,#facc15);--limeInk:#422006;--amber:light-dark(#f59e0b,#fbbf24);
-  --head:Sora,Inter,system-ui,sans-serif;--r:20px;--violet:light-dark(#f97316,#fb923c);--grad:linear-gradient(135deg,var(--violet),var(--blue));--soft:color-mix(in srgb,var(--blue) 9%,var(--card));--accent:light-dark(#e0475b,#ff6b7c);--accent-ink:#fff;
+  --head:Sora,Inter,system-ui,sans-serif;--r:20px;--violet:light-dark(#f97316,#fb923c);--grad:linear-gradient(135deg,var(--violet),var(--blue));--soft:color-mix(in srgb,var(--blue) 9%,var(--card));--accent:light-dark(#e0475b,#ff6b7c);--accent-ink:light-dark(#fff,#100a0d);
   --ok-bg:light-dark(#e3f6ec,#1d3329);--ok-line:light-dark(#9fdcbb,#2c6a4b);--ok-ink:light-dark(#17724a,#3ccf86);--no-bg:light-dark(#fdeaea,#3a2024);--no-line:light-dark(#f2a7a7,#7a3a3f);--no-ink:light-dark(#c93434,#ff7a7a);--kopf:light-dark(#eeeeef,#2e2b2f);
   --sh1:0 1px 2px rgb(15 20 40/.06),0 1px 1px rgb(15 20 40/.04);--sh2:0 10px 30px -12px rgb(90 20 45/.22),0 2px 6px rgb(15 20 40/.06)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -258,7 +258,7 @@ body.dnd,body.dnd *{user-select:none;-webkit-user-select:none;cursor:grabbing!im
 .pop small{display:block;color:var(--mut);font-size:12px}
 /* Kalender: Monatskarten */
 /* Kalender: ruhige Kacheln, wenige klar unterscheidbare Markierungen. Farben als Tokens, hell und dunkel über light-dark(). */
-#v-kalender{--kal-akz:light-dark(#be123c,#fda4af);--kal-akz-weich:light-dark(#ffe4e8,color-mix(in srgb,#fb7185 20%,var(--card)));--kal-lila:light-dark(#5b21b6,#ddd6fe);--kal-lila-weich:light-dark(#dcd2f7,color-mix(in srgb,#a78bfa 18%,var(--card)));--kal-lila-linie:light-dark(#c4b5fd,#6d4fb0);--kal-orange:light-dark(#ea580c,#fb923c);--kal-neutral:light-dark(#f1ecee,#2a2026);--kal-schraffur:light-dark(#cfc6cb,#4f414b);--kal-schraffur-hell:light-dark(#fbf9fa,#241a20)}
+#v-kalender{--kal-akz:light-dark(#be123c,#fda4af);--kal-akz-weich:light-dark(#ffe4e8,color-mix(in srgb,#fb7185 20%,var(--card)));--kal-lila:light-dark(#5b21b6,#ddd6fe);--kal-lila-weich:light-dark(#dcd2f7,color-mix(in srgb,#a78bfa 18%,var(--card)));--kal-ferien:light-dark(#d8d0d4,#4a3e46);--kal-feiertag:light-dark(#dbeafe,#1e3a5f);--kal-orange:light-dark(#ea580c,#fb923c);--kal-neutral:light-dark(#f7f5f6,#231a20);}
 #v-kalender .head{display:block}
 #v-kalender h2#kTitel{font-size:40px;line-height:1.1;font-weight:800;letter-spacing:-.03em}
 .kklassen{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start;margin-bottom:16px}
@@ -268,10 +268,15 @@ body.dnd,body.dnd *{user-select:none;-webkit-user-select:none;cursor:grabbing!im
 .seg2 button:hover{color:var(--ink)}
 .seg2 button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 .seg2 svg{width:17px;height:17px}
-.kal{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;align-items:start}
-@media(max-width:1060px){.kal{grid-template-columns:minmax(0,1fr)}}
-.kside{position:sticky;top:calc(var(--hh,66px) + 16px)}
-@media(max-width:1060px){.kside{position:static}}
+.kal{display:grid;grid-template-columns:minmax(0,1fr) 280px;column-gap:24px;row-gap:0;align-items:start}
+.kal .kmain{display:contents}
+#kKlassen{grid-column:1;grid-row:1}
+.kal .kzeile{grid-column:1;grid-row:2}
+.kal .klegend{grid-column:1;grid-row:3}
+.kal #grid{grid-column:1;grid-row:4}
+@media(max-width:1060px){.kal{grid-template-columns:minmax(0,1fr)}.kal .kmain{display:block}.kal #kKlassen,.kal .kzeile,.kal .klegend,.kal #grid{grid-column:auto;grid-row:auto}}
+.kside{position:sticky;top:calc(var(--hh,66px) + 16px);grid-column:2;grid-row:4;align-self:start}
+@media(max-width:1060px){.kside{position:static;grid-column:1;grid-row:auto}}
 .kside h3,.tlist h3{font:700 15px var(--head);margin:0 0 16px}
 .kzeile{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:16px}
 .kaktion{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -303,8 +308,8 @@ body.dnd,body.dnd *{user-select:none;-webkit-user-select:none;cursor:grabbing!im
 .dd.u .c{color:var(--kal-akz)}
 .dd.aus{background:var(--kal-lila-weich)}
 .dd.aus .c{color:var(--kal-lila)}
-.dd.fe{background:repeating-linear-gradient(135deg,var(--kal-schraffur-hell) 0 5px,var(--kal-schraffur) 5px 7px)}
-.dd.ft{background:repeating-linear-gradient(135deg,var(--kal-lila-weich) 0 5px,var(--kal-lila-linie) 5px 7px)}
+.dd.fe{background:var(--kal-ferien)}
+.dd.ft{background:var(--kal-feiertag)}
 .lnp{display:block;width:8px;height:8px;border-radius:50%;background:var(--kal-orange);flex:none}
 .dd .lnp{position:absolute;top:6px;right:6px;box-shadow:0 0 0 2px var(--card)}
 button.dd{cursor:pointer;transition:box-shadow .15s}
@@ -808,12 +813,21 @@ dialog.stunde[open]{animation:spHoch .22s ease-out}
   .stpe b{font-size:11px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}
   .stpe span{display:none}
 }
-.todoadd .todokl{flex:0 0 auto;width:auto;max-width:220px}
+.todoadd .todokl{flex:0 0 auto;width:auto;max-width:220px;border-radius:999px;padding:0 4px 0 16px;min-height:44px}
 /* To-do-Zeile: Klassenetikett (Text, nicht nur Farbe), Klassenwahl und „⋯“-Menü */
 .todo-kl{display:inline-block;flex:none;align-self:center;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;line-height:1.4;white-space:nowrap;background:var(--pan);color:var(--mut)}
 .todo li.done .todo-kl{text-decoration:none}
-.todo .todo-kls{width:auto;min-width:0;max-width:170px;min-height:36px;padding:4px 8px;font-size:13px;flex:none;border-radius:10px}
 .todo summary.x{display:inline-flex;align-items:center;justify-content:center;list-style:none;cursor:pointer}
 .todo summary.x::-webkit-details-marker{display:none}
 .todo .menu>summary::after{content:none}
 .todo .menu .pop{min-width:160px}
+/* Klassenetiketten der To-dos: Farbe nach Jahrgangsstufe, Text bleibt lesbar (WCAG AA, hell und dunkel) */
+.todo-kl.kl-gruen{color:light-dark(#166534,#86efac);background:light-dark(#dcfce7,#14532d)}
+.todo-kl.kl-blau{color:light-dark(#1e40af,#93c5fd);background:light-dark(#dbeafe,#1e3a8a)}
+.todo-kl.kl-gelb{color:light-dark(#92400e,#fcd34d);background:light-dark(#fef3c7,#78350f)}
+.todo-kl.kl-rot{color:light-dark(#9f1239,#fda4af);background:light-dark(#ffe4e6,#881337)}
+.todo-kl.kl-violett{color:light-dark(#5b21b6,#c4b5fd);background:light-dark(#ede9fe,#4c1d95)}
+.todo-kl.kl-tuerkis{color:light-dark(#115e59,#5eead4);background:light-dark(#ccfbf1,#134e4a)}
+.todo-kl.kl-orange{color:light-dark(#9a3412,#fdba74);background:light-dark(#ffedd5,#7c2d12)}
+.todo-kl.kl-allg{color:light-dark(#3730a3,#c7d2fe);background:light-dark(#e0e7ff,#312e81)}
+.todo-kl.kl-grau{color:var(--mut);background:var(--pan)}

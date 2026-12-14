@@ -22,6 +22,14 @@ export function imHalbjahr(monat, hj) {
   return hj === '1' ? mo >= 9 || mo === 1 : mo >= 2 && mo <= 7;
 }
 
+/* Zeitraum für den Untertitel: ganzes Jahr, 1. Halbjahr (bis Ende Januar) oder 2. Halbjahr (ab Anfang Februar) */
+export function hjZeitraum(sj, hj) {
+  const y1 = Number(sj.start.slice(0, 4)) + 1;
+  if (hj === '1') return [sj.start, y1 + '-01-31'];
+  if (hj === '2') return [y1 + '-02-01', sj.ende];
+  return [sj.start, sj.ende];
+}
+
 /* Wochen eines Monats, Zeilen Mo–Fr, Wochenstart Montag. Tage außerhalb des Monats sind null. Wochen ohne Tag dieses Monats entfallen. */
 export function wochenRaster(monat) {
   const ym = monat.slice(0, 7), p = P(monat), letzter = ym + '-' + zwei(new Date(p.getFullYear(), p.getMonth() + 1, 0).getDate());

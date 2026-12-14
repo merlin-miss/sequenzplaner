@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import {wd} from '../../src/core/datum.js';
-import {beschriftung, imHalbjahr, kurzDatumZ, monatsListe, relativ, tagArt, tagMarkierung, wochenRaster, wochentagDatum} from '../../src/core/kalender.js';
+import {hjZeitraum, beschriftung, imHalbjahr, kurzDatumZ, monatsListe, relativ, tagArt, tagMarkierung, wochenRaster, wochentagDatum} from '../../src/core/kalender.js';
 
 /* Schuljahr 2026/27 mit Zwischenzeugnis am 19.02.2027 (wie in den amtlichen Daten) */
 const sj = {start: '2026-09-14', ende: '2027-07-30', hj: '2027-02-19'};
@@ -26,6 +26,14 @@ describe('Monatsliste und Halbjahresfilter', () => {
   it('ganzes Jahr: alle Monate', () => {
     expect(monatsListe(sj).filter(x => imHalbjahr(x, '')))
       .toHaveLength(monatsListe(sj).length);
+  });
+});
+
+describe('Zeitraum je Halbjahr', () => {
+  it('ganzes Jahr, 1. und 2. Halbjahr', () => {
+    expect(hjZeitraum(sj, '')).toEqual(['2026-09-14', '2027-07-30']);
+    expect(hjZeitraum(sj, '1')).toEqual(['2026-09-14', '2027-01-31']);
+    expect(hjZeitraum(sj, '2')).toEqual(['2027-02-01', '2027-07-30']);
   });
 });
 
