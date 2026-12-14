@@ -117,12 +117,6 @@ await p.fill('#todoNeu', 'Smoke-To-do'); await p.click('[data-act=todoAdd]'); aw
 pruefe((await p.innerText('.wtodo')).includes('Smoke-To-do'), 'Woche: To-do hinzufügen');
 await p.check('.wtodo [data-todo]'); await p.waitForTimeout(300);
 pruefe(await p.locator('.wtodo li.done').count() === 1, 'Woche: To-do abhaken (durchgestrichen)');
-await p.click('[data-act=wRaster][data-v=kl]'); await p.waitForTimeout(300);
-pruefe(await p.locator('table.uebers tbody tr').count() === 3, 'Wochenübersicht aller Klassen');
-await p.click('[data-act=wRaster][data-v=""]'); await p.waitForTimeout(200);
-const wm = p.locator('#v-woche details.menu:has(summary:text("Exportieren"))').first();
-await wm.locator('summary').click(); await wm.locator('[data-act=wRasterPdf]').click(); await p.waitForTimeout(1500);
-pruefe((await p.evaluate(() => window.__saved)).some(([n, s]) => /^Wochenplan_KW/.test(n) && s > 1000), 'Stundenplan-Raster der Woche als PDF');
 await p.evaluate(() => location.hash = '#einrichtung'); await p.waitForTimeout(300);
 await p.click('#einTabs [data-v=sj]'); await p.waitForTimeout(200);
 pruefe(await p.locator('#ferOH').isVisible(), 'Schuljahr: Knopf „Mit OpenHolidays abgleichen“');

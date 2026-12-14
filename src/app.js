@@ -27,7 +27,7 @@ import {dbStore, del, memStore, put} from './ui/speicher.js';
 import {cmdkAuf, initSuche1} from './ui/suche.js';
 import {ichKannDlg, ichKannPdf, ichKannText, spiralKi, vertretungDlg, vertretungPdf, vtStundeDlg} from './ui/unterrichtshilfen.js';
 import {drag, initVerschieben1, merk, planSetzen, rueckgaengig} from './ui/verschieben.js';
-import {alleAb, editItem, ist, kbText, kopieren, pufNutz, pufferNutzen, renderWoche, slotUmschalten, stundeVon, wocheRasterPdf, wocheSchritt, wocheStart, wocheText} from './ui/woche.js';
+import {alleAb, editItem, ist, kbText, kopieren, pufNutz, pufferNutzen, renderWoche, slotUmschalten, stundeVon, wocheSchritt, wocheStart, wocheText} from './ui/woche.js';
 
 initHelfer1();
 initAbgleich1();
@@ -75,9 +75,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'koppeln') { const k = pk(); if (k) koppelnDlg(k); }
   else if (act === 'entkoppeln') { const k = pk(); if (k) entkoppeln(k); }
   else if (act === 'ferOH') ferOH();
-  else if (act === 'wRasterPdf') wocheRasterPdf(wocheStart());
   else if (act === 'seqVon') { const k = pk(); if (k) { closeDlg(); seqUebernehmenDlg(k); } }
-  else if (act === 'wRaster') { ui.wRaster = v; renderWoche(); saveUi(); }
   else if (act === 'wVoll') { ui.wVoll = v; renderWoche(); saveUi(); scrollTo({top: 0}); }
   else if (act === 'mat' || act === 'haEdit') { const {k, r} = stundeVon(v); if (!r?.it) return; const p = plan(k.id);
     if (act === 'mat') await planSetzen(p, p.items.map(x => x.id === r.it.id ? {...x, mat: !x.mat} : x), r.it.mat ? 'Als nicht vorbereitet markiert.' : 'Als vorbereitet markiert.');
