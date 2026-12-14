@@ -5,7 +5,7 @@ import {add, heute, kurzD, newId, wd} from './core/datum.js';
 import {anwenden, groesse, sicherungFaellig} from './core/einstellungen.js';
 import {sjInfo} from './core/schuljahr.js';
 import {erzeugen, zuordnen} from './core/sequenz.js';
-import {hatDoppel, klassenSj} from './core/stunden.js';
+import {hatDoppel, klassenSj, termineSj} from './core/stunden.js';
 import {stdRegeln} from './core/fachvorlagen.js';
 import {COLL, S, allg, listen, plan} from './core/zustand.js';
 import {platform} from './platform/index.js';
@@ -143,7 +143,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'abglNurHier') abglAnwenden(false);
   else if (act === 'abglExport') abglExport();
   else if (act === 'abglOrdner') abglOrdnerWaehlen();
-  else if (act === 'tag') editTermin(null, {von: v, art: 'tag'});
+  else if (act === 'tag') { const t = termineSj(ui.sj).find(x => x.von <= v && (x.bis || x.von) >= v); editTermin(t || null, {von: v, art: 'tag'}); }
   else if (act === 'klNeu') editKlasse(null);
   else if (act === 'start') startAssistent();
   else if (act === 'lpNeu') lehrplanEinfuegen(null);
@@ -160,6 +160,8 @@ document.addEventListener('click', async ev => {
   else if (act === 'lstEdit') lstEdit(v, Number(b.dataset.i));
   else if (act === 'tmNeu') editTermin(null);
   else if (act === 'tmEdit') editTermin(S.termine.find(t => t.id === v));
+  else if (act === 'tmDel') toast(`„${S.termine.find(t => t.id === v)?.titel || 'Termin'}“ löschen?`, undefined, [['tmDelJa', v, 'Löschen']]);
+  else if (act === 'tmDelJa') { const t = S.termine.find(x => x.id === v); if (await del('termine', v)) toast(`„${t?.titel || 'Termin'}“ gelöscht.`); }
   else if (act === 'preset') { const [art, titel, tage] = PRESETS[Number(b.dataset.i)]; let von = heute(); while (wd(von) > 5) von = add(von, 1); editTermin(null, {art, titel, von, bis: tage > 1 ? add(von, tage - 1) : ''}); }
   else if (act === 'rgNeu') editRegel(null);
   else if (act === 'rgEdit') editRegel(S.regeln.find(r => r.id === v));
