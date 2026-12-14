@@ -11,7 +11,7 @@ import {COLL, S, allg, listen, plan} from './core/zustand.js';
 import {platform} from './platform/index.js';
 import {updateLeiste, updateWaechter} from './platform/pwa-update.js';
 import {darst_, hoehe, initAnsichten1, render, view} from './ui/ansichten.js';
-import {editKlasse, editRegel, editTermin, entkoppeln, ferOH, ferienAuto, klassenKopieren, koppelText, koppelnDlg, lstEdit, eigeneUebernehmen, lehrplanEinfuegen, lehrplanExport, lpWahl, themaBearbeiten, themenAnlegen, renderTermine, seqUebernehmenDlg, sjSpeichern} from './ui/einrichtung.js';
+import {editKlasse, editRegel, editTermin, entkoppeln, ferOH, ferienAuto, klassenKopieren, koppelText, koppelnDlg, lstEdit, eigeneUebernehmen, lehrplanEinfuegen, promptKopieren, lehrplanExport, lpWahl, themaBearbeiten, themenAnlegen, renderTermine, seqUebernehmenDlg, sjSpeichern} from './ui/einrichtung.js';
 import {einstAuf, renderEinst, renderKalender, renderLehrplan} from './ui/einstellungen.js';
 import {lehrplanGruppen} from './core/lehrplan.js';
 import {exportieren, wocheDruck} from './ui/export.js';
@@ -143,6 +143,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'klNeu') editKlasse(null);
   else if (act === 'start') startAssistent();
   else if (act === 'lpNeu') lehrplanEinfuegen(null);
+  else if (act === 'lpPrompt') { const k = v === 'leer' ? null : pk(); promptKopieren(k ? {fach: k.fach, jgst: k.jgst, kurs: k.kurs || ''} : null, b); }
   else if (act === 'lpExp') lehrplanExport(v);
   else if (act === 'lpWandeln') { if (await eigeneUebernehmen(v)) renderLehrplan(); }
   else if (act === 'lpAlle') { const g = lehrplanGruppen(S.themen); if (lpWahl.size === g.length) lpWahl.clear(); else g.forEach(x => lpWahl.add(x.key)); renderLehrplan(); }

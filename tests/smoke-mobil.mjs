@@ -103,6 +103,16 @@ await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 pruefe((await p.locator('#dlg').innerText()).includes('2 Lernbereiche erkannt') && (await p.locator('#dlg').innerText()).includes('ca. 25 Std.'), 'Lehrplan-Vorschau zeigt erkannte Lernbereiche');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(600);
 pruefe((await p.locator('#thInfo').innerText()).includes('M 9 (2)'), 'Lehrplan für Mathematik 9 gespeichert');
+/* KI-Prompt für den Lehrplan */
+await p.evaluate(() => { window.__prompt = ''; Object.defineProperty(navigator, 'clipboard', {value: {writeText: async t => { window.__prompt = t; }}, configurable: true}); });
+await p.click('[data-act=lpPrompt][data-v=leer]'); await p.waitForTimeout(200);
+pruefe((await p.evaluate(() => window.__prompt)).includes('[Fach eintragen]'), 'Lehrplan-Seite: KI-Prompt mit Platzhaltern in der Zwischenablage');
+await p.click('[data-act=lpNeu]'); await p.waitForTimeout(300);
+await p.selectOption('#f-fach', 'M'); await p.fill('#f-jgst', '7');
+await p.click('#dlg [data-lpprompt]'); await p.waitForTimeout(200);
+const pr = await p.evaluate(() => window.__prompt);
+pruefe(pr.includes('- Fach: Mathematik') && pr.includes('- Jahrgangsstufe: 7') && pr.includes('Lernbereich 1:'), 'Dialog „Lehrplan einfügen“: KI-Prompt passt zu Fach und Jahrgangsstufe');
+await p.click('#dlg button[value=x]'); await p.waitForTimeout(200);
 /* Klasse anlegen: der Hinweis folgt Fach und Jahrgangsstufe */
 await p.click('#einTabs [data-v=klassen]'); await p.waitForTimeout(300);
 await p.click('[data-act=klNeu]'); await p.waitForTimeout(300);
@@ -110,6 +120,9 @@ await p.selectOption('#f-fach', 'M'); await p.fill('#f-jgst', '9'); await p.disp
 pruefe((await p.locator('#dlg .lpstat').innerText()).includes('schon ein Lehrplan gespeichert'), 'Klasse anlegen: Hinweis, dass für Mathematik 9 schon ein Lehrplan vorliegt');
 await p.fill('#f-jgst', '5'); await p.dispatchEvent('#f-jgst', 'input'); await p.waitForTimeout(150);
 pruefe((await p.locator('#dlg .lpstat').innerText()).includes('noch keinen Lehrplan'), 'Klasse anlegen: Hinweis wechselt mit der Jahrgangsstufe');
+await p.evaluate(() => { window.__prompt = ''; });
+await p.click('#dlg [data-lpprompt]'); await p.waitForTimeout(200);
+pruefe((await p.evaluate(() => window.__prompt)).includes('- Jahrgangsstufe: 5'), 'Klasse anlegen: KI-Prompt folgt der gewählten Jahrgangsstufe');
 await p.click('#dlg button[value=x]'); await p.waitForTimeout(200);
 /* selbst eingetragene Themen als Lehrplan übernehmen */
 await p.click('[data-act=klNeu]'); await p.waitForTimeout(300);
