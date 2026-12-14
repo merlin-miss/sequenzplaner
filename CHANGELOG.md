@@ -4,6 +4,9 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 
 ## 0.5.0 (in Vorbereitung)
 
+### Stundenplan
+- Neue Ansicht „Stundenplan“ zwischen Woche und Planung: Wochenraster Montag bis Freitag mit den Stunden samt Uhrzeit. Oben wählst du eine Klasse oder „Alle Klassen“; bei allen stehen die Klassen übereinander, bei einer Klasse nur ihre Stunden. Ab dem 2. Halbjahr gilt ein anderer Stundenplan, dann schaltest du zwischen 1. und 2. Halbjahr um. Der Knopf „Stundenplan ändern“ öffnet die Klasse.
+
 ### Woche
 - Neu gestaltete Wochenansicht: Klassenwahl oben auf der Seite, drei Kennzahlen (Wochenstunden, Leistungsnachweise, noch nicht geplant), ein Wochenplan mit KW-Navigation (vier Wochen zurück, drei voraus; „Heute“ springt zur aktuellen Woche) und die To-dos als eigene Karte darunter.
 - Stunden erscheinen als grüne („✓ Geplant“) oder rote („! Offen, nicht geplant“) Blöcke; ein Klick schaltet den Planungsstatus um (neues Attribut `geplant` an den Plan-Einträgen, unabhängig von „Vorbereitet?“). Die bisherigen Karten bleiben unter „Karten“ erreichbar.
@@ -12,6 +15,7 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 - Der Sequenzplaner ist nicht mehr auf Wirtschaft und Recht sowie Informatik zugeschnitten: 21 Fächer des bayerischen Gymnasiums sind vorbelegt, eigene lassen sich hinzufügen.
 - Regelvorschläge für Leistungsnachweise gibt es für jedes Fach (Kernfächer mit Schulaufgaben, übrige Fächer mit Kurzarbeit und Stegreifaufgabe, dazu Q-Phase). Es sind Richtwerte, bitte mit der Fachschaft abgleichen.
 - Lehrplanthemen lassen sich selbst eintragen (ein Thema pro Zeile, optional mit Stunden und Gruppen), aus einer Textdatei oder CSV laden und später bearbeiten.
+- Beim Anlegen einer Klasse (Assistent und „Klasse anlegen“) steht jetzt, ob für Fach, Jahrgangsstufe und Kursart schon ein Lehrplan gespeichert ist, samt Lernbereichen; er wird dann einfach verwendet. Das Eingabefeld für einen kopierten Lehrplantext liegt hinter dem Knopf „Lehrplantext einfügen“; ein neuer Text ersetzt den gespeicherten Lehrplan.
 - Lehrplan einfügen: Den kopierten Text von lehrplanplus.bayern.de zerlegt die App in Lernbereiche mit Stunden, Kompetenzen und Inhalten und speichert ihn für Fach und Jahrgangsstufe; er gilt für alle Klassen und späteren Schuljahre.
 - Lehrpläne weitergeben: Unter Einrichtung › Fächer und Lehrplan lassen sich gespeicherte Lehrpläne auswählen und als Datei (.sqlehrplan.json, auf dem Handy über das Teilen-Menü) oder als Text exportieren. Wer die Datei einspielt, bekommt auch fehlende Fächer und Kursarten angelegt.
 - Fehlende Pflichtangaben in Formularen werden am Feld markiert.
@@ -25,6 +29,7 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 - Nach einem Abbruch bleiben fertige Stunden erhalten; „Mit KI formulieren › Nur leere Stunden“ setzt fort.
 
 ### Handy und Qualität
+- Die Versionsanzeige (Build-Nummer unter dem Logo, PR-Nummer neben „Synchronisiert“) erscheint jetzt immer, auch in der veröffentlichten Web-App. Bisher war sie auf `main` ausgeblendet.
 - Web-App: Gibt es eine neue Version, erscheint unten der Hinweis „Eine neue Version des Sequenzplaners ist bereit“ mit „Jetzt neu laden“. Bisher blieb eine geöffnete oder installierte App oft auf dem alten Stand. Die App sucht beim Zurückkehren und stündlich nach Updates; unter Einstellungen › App und KI geht es auch von Hand („Nach neuer Version suchen“).
 - Die Werkzeugleiste der Planung klebt am Handy nicht mehr über dem Inhalt; gestapelte Tabellen (u. a. die Stundenliste) nutzen die volle Breite.
 - Neuer automatischer Handy-Test (390 px) und Einstiegstest im Fach Deutsch; Lint läuft ohne Warnungen.

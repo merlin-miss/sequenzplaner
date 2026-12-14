@@ -51,6 +51,7 @@ document.addEventListener('click', async ev => {
   const act = b.dataset.act, v = b.dataset.v;
   if (b.closest('.pop') && !(act === 'kiAlle' && !b.dataset.sure)) menusZu();
   if (act === 'kl') { ui.klasse = v; ui.fTh = ''; render(); }
+  else if (act === 'spHj') { ui.sthj = Number(v); render(); }
   else if (act === 'fTh') { ui.fTh = ui.fTh === v ? '' : v; renderSequenz(); }
   else if (act === 'ein') { ui.ein = v; if ($('dlg').open) closeDlg(); if ($('einst').open) $('einst').close(); if (view() === 'einrichtung') render(); }
   else if (act === 'cfgOpen') cfgOpen(pk());

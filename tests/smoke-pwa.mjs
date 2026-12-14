@@ -26,6 +26,8 @@ await ctx.route(u => !u.href.startsWith(BASE), r => r.abort()); /* nichts aus de
 await p.goto(BASE + '#einrichtung');
 const swAktiv = await p.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!r.active; });
 pruefe(swAktiv, 'Service Worker aktiv');
+pruefe(await p.locator('#buildNr').isVisible() && /^#(\d+|\?)$/.test((await p.innerText('#buildNr')).trim()) && /Branch:/.test(await p.getAttribute('#buildNr', 'title')), 'Versionsanzeige ist sichtbar (mit Branch im Tooltip)');
+pruefe(/^PR #/.test((await p.innerText('#prNr')).trim()), 'PR-Nummer neben „Synchronisiert“ (oder „PR #?“ ohne Verbindung)');
 const manifest = await p.evaluate(async () => { const l = document.querySelector('link[rel=manifest]'); return l ? (await fetch(l.href)).json() : null; });
 pruefe(manifest?.display === 'standalone' && manifest.icons?.length >= 3, 'Manifest mit Symbolen');
 const symbole = await p.evaluate(async m => (await Promise.all(m.icons.map(i => fetch(i.src).then(r => r.ok && r.headers.get('content-type')?.includes('png'))))).every(Boolean), manifest);

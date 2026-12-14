@@ -5,7 +5,7 @@ import {newId} from '../core/datum.js';
 import {erzeugen} from '../core/sequenz.js';
 import {S, listen} from '../core/zustand.js';
 import {$, toast, ui} from './helfer.js';
-import {dateiLaden, lehrplanSpeichern, themenSpeichern} from './einrichtung.js';
+import {dateiLaden, lehrplanHinweis, lehrplanSpeichern, themenSpeichern} from './einrichtung.js';
 import {parseLehrplan} from '../core/lehrplan.js';
 import {openForm} from './ical.js';
 import {cfgEdit, cfgFuer} from './planung.js';
@@ -36,7 +36,7 @@ export function startAssistent() {
   }, null, [['Zurück', () => weiter(schritt1)]], 'Weiter');
   const schritt3 = () => {
     openForm('Einrichtung · Schritt 3 von 3: Themen', [
-      {k: 'lehrplanText', l: 'Lehrplan (empfohlen): Text der Lernbereiche von lehrplanplus.bayern.de kopieren und hier einfügen. Er wird für dieses Fach und diese Jahrgangsstufe gespeichert und gilt auch für spätere Klassen.', t: 'area'},
+      {k: 'lehrplanText', l: 'Lehrplantext von lehrplanplus.bayern.de: Lernbereiche kopieren und hier einfügen. Er wird für dieses Fach und diese Jahrgangsstufe gespeichert und gilt auch für spätere Klassen.', t: 'area'},
       {k: 'themenText', l: 'Oder deine Themen für diese Klasse: ein Thema pro Zeile, wenn du magst mit Stunden („Bruchrechnen; 12“). Das geht auch später in der Planung.', t: 'area'},
       {k: 'regelnAnl', l: 'Regeln für Leistungsnachweise vorschlagen (falls es für dieses Fach noch keine gibt)', t: 'check', full: true},
       {k: 'erzeugen', l: 'Gleich eine Sequenz erzeugen', t: 'check', full: true}
@@ -59,6 +59,7 @@ export function startAssistent() {
       toast(meldung); location.hash = 'planung';
     }, null, [['Zurück', () => weiter(schritt2)]], 'Fertig');
     dateiLaden($('dlg').querySelector('textarea[name=themenText]'));
+    lehrplanHinweis($('dlg').querySelector('form'), () => ({fach: d.fach, jgst: Number(d.jgst) || '', kurs: d.kurs}));
   };
   schritt1();
 }

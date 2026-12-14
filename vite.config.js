@@ -8,14 +8,14 @@ const pfad = p => fileURLToPath(new URL(p, import.meta.url));
 
 /* Versionsanzeige: Nummer = Anzahl der Commits, dazu Hash und Branch aus Git.
    Ohne Git (z. B. CI ohne Historie) helfen die Umgebungsvariablen SP_BUILD_NUMMER, SP_BUILD_HASH und SP_BUILD_BRANCH,
-   sonst steht „?“. Angezeigt wird sie in Entwicklung und auf jedem Branch außer main. */
+   sonst steht „?“. Angezeigt wird sie immer, auch in der veröffentlichten Web-App auf main. */
 const git = befehl => { try { return execSync(`git ${befehl}`, {stdio: ['ignore', 'pipe', 'ignore']}).toString().trim(); } catch { return ''; } };
-const buildInfo = command => {
+const buildInfo = () => {
   const branch = process.env.SP_BUILD_BRANCH || git('rev-parse --abbrev-ref HEAD') || '?';
   const nummer = process.env.SP_BUILD_NUMMER || git('rev-list --count HEAD') || '?';
   const hash = process.env.SP_BUILD_HASH || git('rev-parse --short HEAD') || '?';
   const datum = new Date().toISOString().slice(0, 16).replace('T', ' ');
-  return {nummer, hash, branch, datum, anzeigen: command === 'serve' || branch !== 'main'};
+  return {nummer, hash, branch, datum};
 };
 
 /* Kopfzeilen nur für die Web-App: Home-Bildschirm-Symbol, Farbe der Statusleiste */
@@ -68,8 +68,8 @@ const webApp = () => VitePWA({
    npm run build:pwa      → dist-pwa/ (installierbare Web-App fürs Handy, für GitHub Pages)
    npm run build:artifact → dist-artifact/index.html (eine Datei fürs Claude-Artifact;
                             Schriften und Export-Bibliotheken wie bisher aus dem Netz, damit sie klein bleibt) */
-export default defineConfig(({mode, command}) => {
-  const define = {__BUILD__: JSON.stringify(buildInfo(command))};
+export default defineConfig(({mode}) => {
+  const define = {__BUILD__: JSON.stringify(buildInfo())};
   return mode === 'pwa'
   ? {base: './', define, plugins: [webAppKopf(), webApp()], build: {outDir: 'dist-pwa', chunkSizeWarningLimit: 1500}}
   : mode === 'artifact'
