@@ -15,10 +15,9 @@ export function hatPlanung(it) {
   return hat(it.ziele) || hat(it.inhalte) || ABLAUF.some(([k]) => !!text(it.ablauf?.[k]));
 }
 
-/* fertig: als fertig geplant markiert (oder schon gehalten) · arbeit: Planung vorhanden, aber nicht abgeschlossen · offen: keine Planung */
+/* fertig: als fertig geplant markiert (oder schon gehalten) · sonst offen. Inhalt allein macht die Stunde nicht grün. */
 export function stundenStatus(it) {
-  if (it && (it.geplant || it.gehalten)) return 'fertig';
-  return hatPlanung(it) ? 'arbeit' : 'offen';
+  return it && (it.geplant || it.gehalten) ? 'fertig' : 'offen';
 }
 
 /* Ablauf aus dem Formular übernehmen; leere Abschnitte werden entfernt */

@@ -1,6 +1,5 @@
 /* Sequenzplaner – Ansicht „Woche“, Ist-Stand, Klassenbuch, Heute-Karte (aus app.js ausgelagert) */
 import {ampel, ausfallEintragen, ausfallFolgen} from '../core/alltag.js';
-import {stundenStatus} from '../core/stunde.js';
 import {P, add, heute, key, kurzD, kurzT, kw, langD, newId, stdLabel, sumL, wd} from '../core/datum.js';
 import {pin, zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
@@ -158,9 +157,8 @@ function slotHtml(o, kSel) {
   const {k, r, it} = o, kl = kSel ? '' : esc(k.name);
   if (planAus(o)) { const g = o.aus || it.titel || 'Ausgefallen'; return `<div class="slot aus"><span class="sh">${esc(stdName(r))}</span><span class="ss">Fällt aus</span>${kl ? `<span class="sc">${kl}</span>` : ''}<span class="sti">${esc(kurzT(g, 60))}</span></div>`; }
   const ok = istGeplant(o), ln = !!it && (it.typ === 'sa' || it.typ === 'ka'), fach = fachName(k.fach), thema = it && it.titel && it.typ !== 'puffer' ? it.titel : '';
-  const st = it ? stundenStatus(it) : 'offen', arbeit = st === 'arbeit';
-  const aria = `${stdName(r)}, ${fach}${kSel ? '' : ', Klasse ' + k.name}${ln ? ', ' + TYPEN[it.typ].n : ''}, ${ok ? 'geplant' : arbeit ? 'in Arbeit' : it ? 'nicht geplant' : 'nicht geplant, noch nicht verplant'}. Öffnet die Stundenplanung.`;
-  return `<button type="button" class="slot ${ok ? 'ok' : 'no'}" data-act="wSlot" data-v="${esc(k.id + '|' + key(r))}" aria-label="${esc(aria)}"><span class="sh">${esc(stdName(r))}</span><span class="ss">${esc(fach)}</span>${kl ? `<span class="sc">${kl}</span>` : ''}${thema ? `<span class="sti">${esc(kurzT(thema, 60))}</span>` : ''}<span class="sst"><span aria-hidden="true">${ok ? '✓' : '!'}</span> ${ok ? 'Geplant' : arbeit ? 'In Arbeit' : 'Offen, nicht geplant'}</span>${ln ? '<span class="sln">Leistungsnachweis</span>' : ''}</button>`;
+    const aria = `${stdName(r)}, ${fach}${kSel ? '' : ', Klasse ' + k.name}${ln ? ', ' + TYPEN[it.typ].n : ''}, ${ok ? 'geplant' : it ? 'nicht geplant' : 'nicht geplant, noch nicht verplant'}. Öffnet die Stundenplanung.`;
+  return `<button type="button" class="slot ${ok ? 'ok' : 'no'}" data-act="wSlot" data-v="${esc(k.id + '|' + key(r))}" aria-label="${esc(aria)}"><span class="sh">${esc(stdName(r))}</span><span class="ss">${esc(fach)}</span>${kl ? `<span class="sc">${kl}</span>` : ''}${thema ? `<span class="sti">${esc(kurzT(thema, 60))}</span>` : ''}<span class="sst"><span aria-hidden="true">${ok ? '✓' : '!'}</span> ${ok ? 'Geplant' : 'Offen, nicht geplant'}</span>${ln ? '<span class="sln">Leistungsnachweis</span>' : ''}</button>`;
 }
 function wochenplanHtml(mo, out, kSel, T, tm) {
   const hd = heute(), sj = sjInfo(wocheSj(mo));

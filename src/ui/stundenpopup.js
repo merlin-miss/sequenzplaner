@@ -50,7 +50,7 @@ function aktionen(it) {
   const statusBtn = it.gehalten
     ? '<button type="button" class="btn" disabled aria-describedby="sp-hinweis">Stunde ist gehalten</button>'
     : fertig
-      ? '<button type="button" class="btn" data-sp="status" aria-pressed="true">Als in Arbeit markieren</button>'
+      ? '<button type="button" class="btn" data-sp="status" aria-pressed="true">Als nicht geplant markieren</button>'
       : `<button type="button" class="btn pri" data-sp="status" aria-pressed="false"${mit ? '' : ' disabled aria-describedby="sp-hinweis"'}>Stunde fertig geplant</button>`;
   const hinweis = !mit ? 'Mindestens ein Abschnitt mit Inhalt, damit die Stunde als fertig geplant gilt.' : it.gehalten ? 'Diese Stunde wurde schon gehalten und gilt als geplant.' : '';
   return `<div class="sp-acts">${mit ? '<button type="button" class="btn" data-sp="bearb">Bearbeiten</button>' : ''}${statusBtn}</div>${hinweis ? `<p class="hint sp-hinweis" id="sp-hinweis">${hinweis}</p>` : ''}`;
@@ -59,8 +59,8 @@ function aktionen(it) {
 function zeichnen() {
   const d = $('dlg'), s = stunde(`${offen.kid}|${offen.slot}`);
   if (!s.k || !s.row) return;
-  const it = s.it, st = it ? stundenStatus(it) : 'offen';
-  const statusText = st === 'fertig' ? '✓ Geplant' : st === 'arbeit' ? '! In Arbeit' : '! Offen, nicht geplant';
+  const it = s.it, fertig = !!it && stundenStatus(it) === 'fertig';
+  const statusText = fertig ? '✓ Geplant' : '! Offen, nicht geplant';
   const kopf = `<div class="sp-kopf"><p class="eyebrow" id="sp-kopf">${esc(kopfText(s.k, s.row))}</p><h3 id="sp-titel">${esc(it?.titel || 'Nicht verplant')}</h3><p class="sst sp-status">${statusText}</p></div>`;
   let body;
   if (!it) body = '<p class="hint">Diese Stunde ist noch nicht verplant. Das geht unter „Planung“.</p>';
@@ -96,8 +96,8 @@ async function speichern(ev) {
   const neu = {...it, titel: text(f.get('titel')) || it.titel, ziele: zeilen(f.get('ziele')), ablauf: ablaufBereinigen(Object.fromEntries(ABLAUF.map(([k]) => [k, f.get(k)])))};
   const p = plan(offen.kid);
   await planSetzen(p, p.items.map(x => x.id === it.id ? neu : x), 'Stunde gespeichert.');
-  offen.modus = 'lesen'; offen.start = null;
-  zeichnen();
+  offen.start = null;
+  schliessen();
 }
 
 async function statusWechseln() {
@@ -106,7 +106,7 @@ async function statusWechseln() {
   if (fertig && !hatPlanung(it)) { toast('Zuerst einen Abschnitt mit Inhalt ausfüllen.'); return; }
   const p = plan(offen.kid);
   await planSetzen(p, p.items.map(x => x.id === it.id ? {...x, geplant: fertig} : x), null);
-  ansagen(fertig ? 'Stunde als fertig geplant markiert' : 'Stunde als in Arbeit markiert');
+  ansagen(fertig ? 'Stunde als fertig geplant markiert' : 'Stunde als offen markiert');
   zeichnen();
 }
 

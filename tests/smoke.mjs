@@ -126,9 +126,11 @@ if (await slot.count()) {
     await p.click('dialog.stunde button:has-text("Planung ergänzen")'); await p.waitForTimeout(200);
     await p.fill('dialog.stunde textarea[name=einstieg]', 'Kopfrechnen zum Einstieg');
     await p.click('dialog.stunde button:has-text("Speichern")'); await p.waitForTimeout(500);
+    pruefe(await p.locator('dialog.stunde[open]').count() === 0, 'Speichern schließt das Popup');
+    await slot.click(); await p.waitForTimeout(300);
     pruefe(await p.locator('dialog.stunde button', {hasText: 'Stunde fertig geplant'}).isEnabled(), 'Mit Inhalt ist der Status-Knopf aktiv');
     await p.click('dialog.stunde button:has-text("Stunde fertig geplant")'); await p.waitForTimeout(400);
-    pruefe(await p.locator('dialog.stunde button', {hasText: 'Als in Arbeit markieren'}).count() === 1, 'Status „fertig geplant“ wird gesetzt');
+    pruefe(await p.locator('dialog.stunde button', {hasText: 'Als nicht geplant markieren'}).count() === 1, 'Status „fertig geplant“ wird gesetzt');
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     pruefe(await p.locator('dialog.stunde[open]').count() === 0, 'Esc schließt das Popup');
     pruefe((await p.locator('.wplan button.slot').first().getAttribute('class')).includes('ok'), 'Der Block wird nach dem Abschluss grün');
