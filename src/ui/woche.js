@@ -157,18 +157,8 @@ function slotHtml(o, kSel) {
   const {k, r, it} = o, kl = kSel ? '' : esc(k.name);
   if (planAus(o)) { const g = o.aus || it.titel || 'Ausgefallen'; return `<div class="slot aus"><span class="sh">${esc(stdName(r))}</span><span class="ss">Fällt aus</span>${kl ? `<span class="sc">${kl}</span>` : ''}<span class="sti">${esc(kurzT(g, 60))}</span></div>`; }
   const ok = istGeplant(o), ln = !!it && (it.typ === 'sa' || it.typ === 'ka'), fach = fachName(k.fach), thema = it && it.titel && it.typ !== 'puffer' ? it.titel : '';
-  const aria = `${stdName(r)}, ${fach}${kSel ? '' : ', Klasse ' + k.name}${ln ? ', ' + TYPEN[it.typ].n : ''}, ${ok ? 'geplant' : it ? 'nicht geplant' : 'nicht geplant, noch nicht verplant'}. Klicken, um den Planungsstatus umzuschalten.`;
+    const aria = `${stdName(r)}, ${fach}${kSel ? '' : ', Klasse ' + k.name}${ln ? ', ' + TYPEN[it.typ].n : ''}, ${ok ? 'geplant' : it ? 'nicht geplant' : 'nicht geplant, noch nicht verplant'}. Öffnet die Stundenplanung.`;
   return `<button type="button" class="slot ${ok ? 'ok' : 'no'}" data-act="wSlot" data-v="${esc(k.id + '|' + key(r))}" aria-label="${esc(aria)}"><span class="sh">${esc(stdName(r))}</span><span class="ss">${esc(fach)}</span>${kl ? `<span class="sc">${kl}</span>` : ''}${thema ? `<span class="sti">${esc(kurzT(thema, 60))}</span>` : ''}<span class="sst"><span aria-hidden="true">${ok ? '✓' : '!'}</span> ${ok ? 'Geplant' : 'Offen, nicht geplant'}</span>${ln ? '<span class="sln">Leistungsnachweis</span>' : ''}</button>`;
-}
-/* Klick auf einen Stundenblock: Planungsstatus umschalten (speichert plan.items[].geplant) */
-export async function slotUmschalten(v) {
-  const {k, r} = stundeVon(v); if (!k || !r) return;
-  const p = plan(k.id), it = r.it;
-  if (!p) { toast('Für diese Klasse gibt es noch keine Sequenz. Lege sie unter „Planung“ an.'); return; }
-  if (!it) { toast('Diese Stunde ist noch nicht verplant. Das geht unter „Planung“.'); return; }
-  if (it.ist === 'weg') return;
-  if (it.gehalten) { toast('Diese Stunde ist schon als gehalten abgehakt und gilt damit als geplant.'); return; }
-  await planSetzen(p, p.items.map(x => x.id === it.id ? {...x, geplant: !x.geplant} : x), it.geplant ? 'Als nicht geplant markiert.' : 'Als geplant markiert.');
 }
 function wochenplanHtml(mo, out, kSel, T, tm) {
   const hd = heute(), sj = sjInfo(wocheSj(mo));
