@@ -145,3 +145,10 @@ export function initStundenpopup() {
     if (aus && document.contains(aus)) aus.focus();
   });
 }
+
+/* Aus der Planung: Stunde über ihre Eintrags-ID öffnen (im Bearbeitungsmodus oder zum Lesen) */
+export function stundeOeffnenNachId(kid, itemId, modus = 'bearbeiten') {
+  const k = S.klassen.find(x => x.id === kid), p = plan(kid);
+  const row = k && p ? zuordnen(k, p).rows.find(x => x.it?.id === itemId) : null;
+  if (row) stundeOeffnen(`${kid}|${key(row)}`, modus);
+}

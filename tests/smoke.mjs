@@ -95,6 +95,7 @@ pruefe(/gekoppelt mit 9a/.test(await p.innerText('main')) && /Stunden Unterricht
 await p.click('#kChips [data-v=k9a]'); await p.waitForTimeout(300);
 await p.locator('main [data-act=itEdit]').nth(2).evaluate(b => b.click()); await p.waitForTimeout(300);
 await p.fill('#dlg [name=titel]', 'Synchron-Test Parallelklasse'); await p.locator('#dlg button:text("Speichern")').first().click(); await p.waitForTimeout(600);
+await p.keyboard.press('Escape'); await p.waitForTimeout(300);
 await p.click('#kChips [data-v=k9b]'); await p.waitForTimeout(300);
 pruefe((await p.innerText('main')).includes('Synchron-Test Parallelklasse'), 'Änderung in 9a erscheint in der gekoppelten 9b');
 await p.evaluate(() => location.hash = '#woche'); await p.waitForTimeout(400);

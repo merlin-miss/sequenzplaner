@@ -32,7 +32,7 @@ import {drag, initVerschieben1, merk, planSetzen, rueckgaengig} from './ui/versc
 import {alleAb, editItem, ist, kbText, kopieren, pufNutz, pufferNutzen, stundeVon, wocheSchritt, wocheStart, wocheText} from './ui/woche.js';
 import {initVersion} from './ui/version.js';
 import {initStundenpopup} from './ui/stundenpopup.js';
-import {stundeOeffnen} from './ui/stundenpopup.js';
+import {stundeOeffnen, stundeOeffnenNachId} from './ui/stundenpopup.js';
 
 initHelfer1();
 initAbgleich1();
@@ -72,7 +72,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'lnReset') { const k = pk(); cfgFuer(k).lnAuto = true; cfgNeu(k); }
   else if (act === 'cfgUp' || act === 'cfgDown') { const k = pk(), c = cfgFuer(k), i = Number(b.dataset.i), j = i + (act === 'cfgUp' ? -1 : 1); [c.themen[i], c.themen[j]] = [c.themen[j], c.themen[i]]; cfgNeu(k); }
   else if (act === 'sqGen') { const k = pk(); if (!k) return; if (plan(k.id) && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = plan(k.id).items.some(x => x.gehalten) ? 'Abgehakte Stunden gehen verloren. Trotzdem?' : 'Wirklich neu erzeugen?'; return; } merk(plan(k.id)); const p = erzeugen(k, cfgFuer(k)), war = plan(k.id)?.sync ? koppelText(plan(k.id)) : ''; if (war) { p.sync = null; const r = partner(plan(k.id)); if (r.length === 1) await put('plaene', {...r[0], sync: null}); } closeDlg(); if (await put('plaene', p)) { delete cfgEdit[k.id]; toast('Sequenz erzeugt: ' + p.items.length + (p.einheiten && hatDoppel(k) ? ' Einheiten.' : ' Stunden.') + (war ? ` Die Kopplung mit ${war} ist gelöst, bei Bedarf neu koppeln.` : '')); if (app.ki && ui.kiAuto !== false && !app.ctl) { await kiTitel(k, plan(k.id), true); } if (!app.ctl) await abdeckung(k); } }
-  else if (act === 'itEdit') { const k = pk(); editItem(k, plan(k.id), v); }
+  else if (act === 'itEdit') { const k = pk(); stundeOeffnenNachId(k.id, v, 'bearbeiten'); }
   else if (act === 'ex') exportieren(v);
   else if (act === 'macOpen') macOpen();
   else if (act === 'ist') { const [kid, kk] = v.split(/\|(.+)/); ist(kid, kk, b.dataset.a); }
