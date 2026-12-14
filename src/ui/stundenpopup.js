@@ -47,13 +47,11 @@ function lesen(it) {
 
 function aktionen(it) {
   const mit = hatPlanung(it), fertig = !!(it.geplant || it.gehalten);
-  const statusBtn = it.gehalten
-    ? '<button type="button" class="btn" disabled aria-describedby="sp-hinweis">Stunde ist gehalten</button>'
-    : fertig
-      ? '<button type="button" class="btn" data-sp="status" aria-pressed="true">Als nicht geplant markieren</button>'
-      : `<button type="button" class="btn pri" data-sp="status" aria-pressed="false"${mit ? '' : ' disabled aria-describedby="sp-hinweis"'}>Stunde fertig geplant</button>`;
-  const hinweis = !mit ? 'Mindestens ein Abschnitt mit Inhalt, damit die Stunde als fertig geplant gilt.' : it.gehalten ? 'Diese Stunde wurde schon gehalten und gilt als geplant.' : '';
-  return `<div class="sp-acts">${mit ? '<button type="button" class="btn" data-sp="bearb">Bearbeiten</button>' : ''}${statusBtn}</div>${hinweis ? `<p class="hint sp-hinweis" id="sp-hinweis">${hinweis}</p>` : ''}`;
+  const haken = it.gehalten
+    ? '<label class="sp-haken"><input type="checkbox" checked disabled aria-describedby="sp-hinweis"> Stunde fertig geplant (schon gehalten)</label>'
+    : `<label class="sp-haken"><input type="checkbox" data-sp="status"${fertig ? ' checked' : ''}${mit || fertig ? '' : ' disabled aria-describedby="sp-hinweis"'}> Stunde fertig geplant</label>`;
+  const hinweis = !mit && !fertig ? 'Zuerst mindestens einen Abschnitt mit Inhalt ausfüllen, dann kann der Haken gesetzt werden.' : '';
+  return `<div class="sp-acts">${mit ? '<button type="button" class="btn" data-sp="bearb">Bearbeiten</button>' : ''}${haken}</div>${hinweis ? `<p class="hint sp-hinweis" id="sp-hinweis">${hinweis}</p>` : ''}`;
 }
 
 function zeichnen() {
@@ -73,12 +71,26 @@ function zeichnen() {
 
 const aktuelleWerte = () => { const f = $('dlg').querySelector('form.sp-form'); return f ? JSON.stringify(Object.fromEntries(new FormData(f))) : null; };
 const ungespeichert = () => offen?.start != null && aktuelleWerte() !== offen.start;
-const fragen = () => !ungespeichert() || window.confirm('Ungespeicherte Änderungen verwerfen?');
+
+/* Rückfrage im Pop-up, wenn ungespeicherte Änderungen verworfen würden */
+let frageDanach = null;
+function frage(danach) {
+  const box = $('dlg').querySelector('.sp-body'); if (!box) { danach(); return; }
+  box.querySelector('.sp-frage')?.remove();
+  frageDanach = danach;
+  box.insertAdjacentHTML('afterbegin', '<div class="sp-frage" role="group" aria-labelledby="sp-fr"><p id="sp-fr"><b>Ungespeicherte Änderungen verwerfen?</b></p><div class="sp-acts"><button type="button" class="btn" data-sp="fragweiter">Weiter bearbeiten</button><button type="button" class="btn pri" data-sp="fragverwerfen">Verwerfen</button></div></div>');
+  box.querySelector('[data-sp=fragweiter]').focus();
+}
+
+function schliesseJetzt() {
+  const d = $('dlg'), aus = offen?.ausloeser; offen = null; frageDanach = null;
+  if (d.open) d.close();
+  if (aus && document.contains(aus)) aus.focus();
+}
 
 export function schliessen() {
-  if (!fragen()) return false;
-  const d = $('dlg'); if (d.open) d.close();
-  return true;
+  if (ungespeichert()) { frage(schliesseJetzt); return; }
+  schliesseJetzt();
 }
 
 function bearbeitenStart() {
@@ -96,8 +108,7 @@ async function speichern(ev) {
   const neu = {...it, titel: text(f.get('titel')) || it.titel, ziele: zeilen(f.get('ziele')), ablauf: ablaufBereinigen(Object.fromEntries(ABLAUF.map(([k]) => [k, f.get(k)])))};
   const p = plan(offen.kid);
   await planSetzen(p, p.items.map(x => x.id === it.id ? neu : x), 'Stunde gespeichert.');
-  offen.start = null;
-  schliessen();
+  schliesseJetzt();
 }
 
 async function statusWechseln() {
@@ -134,14 +145,23 @@ export function initStundenpopup() {
     if (a === 'zu') schliessen();
     else if (a === 'bearb') bearbeitenStart();
     else if (a === 'status') statusWechseln();
-    else if (a === 'abbrechen') { if (fragen()) { offen.modus = 'lesen'; offen.start = null; zeichnen(); } }
-    else if (a === 'weiter') { const s = stunde(`${offen.kid}|${offen.slot}`); if (s.it && schliessen()) editItem(s.k, plan(offen.kid), s.it.id); }
+    else if (a === 'fragverwerfen') { const f = frageDanach; frageDanach = null; f?.(); }
+    else if (a === 'fragweiter') { frageDanach = null; b.closest('.sp-frage')?.remove(); }
+    else if (a === 'abbrechen') {
+      const zurueck = () => { offen.modus = 'lesen'; offen.start = null; zeichnen(); };
+      if (ungespeichert()) frage(zurueck); else zurueck();
+    }
+    else if (a === 'weiter') {
+      const s = stunde(`${offen.kid}|${offen.slot}`); if (!s.it) return;
+      const weiter = () => { const kid = offen.kid; schliesseJetzt(); editItem(s.k, plan(kid), s.it.id); };
+      if (ungespeichert()) frage(weiter); else weiter();
+    }
   });
   d.addEventListener('submit', ev => { if (offen && ev.target.matches('form.sp-form')) speichern(ev); });
-  d.addEventListener('cancel', ev => { if (!fragen()) ev.preventDefault(); });
+  d.addEventListener('cancel', ev => { if (ungespeichert()) { ev.preventDefault(); frage(schliesseJetzt); } });
   d.addEventListener('close', () => {
     if (!offen) return;
-    const aus = offen.ausloeser; offen = null;
+    const aus = offen.ausloeser; offen = null; frageDanach = null;
     if (aus && document.contains(aus)) aus.focus();
   });
 }

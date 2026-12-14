@@ -122,15 +122,18 @@ if (await slot.count()) {
   pruefe(await p.locator('dialog.stunde[open]').count() === 1, 'Woche: Klick auf eine Stunde öffnet das Stundenpopup');
   pruefe(await p.locator('dialog.stunde[open] [role=dialog], dialog.stunde[open]').first().isVisible(), 'Popup ist sichtbar');
   if (await p.locator('dialog.stunde button', {hasText: 'Planung ergänzen'}).count()) {
-    pruefe(await p.locator('dialog.stunde button', {hasText: 'Stunde fertig geplant'}).isDisabled(), 'Ohne Inhalt ist „Stunde fertig geplant“ deaktiviert');
+    pruefe(await p.locator('dialog.stunde input[data-sp=status]').isDisabled(), 'Ohne Inhalt ist der Haken „Stunde fertig geplant“ deaktiviert');
     await p.click('dialog.stunde button:has-text("Planung ergänzen")'); await p.waitForTimeout(200);
     await p.fill('dialog.stunde textarea[name=einstieg]', 'Kopfrechnen zum Einstieg');
     await p.click('dialog.stunde button:has-text("Speichern")'); await p.waitForTimeout(500);
     pruefe(await p.locator('dialog.stunde[open]').count() === 0, 'Speichern schließt das Popup');
     await slot.click(); await p.waitForTimeout(300);
-    pruefe(await p.locator('dialog.stunde button', {hasText: 'Stunde fertig geplant'}).isEnabled(), 'Mit Inhalt ist der Status-Knopf aktiv');
-    await p.click('dialog.stunde button:has-text("Stunde fertig geplant")'); await p.waitForTimeout(400);
-    pruefe(await p.locator('dialog.stunde button', {hasText: 'Als nicht geplant markieren'}).count() === 1, 'Status „fertig geplant“ wird gesetzt');
+    pruefe(await p.locator('dialog.stunde input[data-sp=status]').isEnabled(), 'Mit Inhalt ist der Haken aktiv');
+    await p.click('dialog.stunde input[data-sp=status]'); await p.waitForTimeout(400);
+    pruefe(await p.locator('dialog.stunde input[data-sp=status]').isChecked(), 'Haken „fertig geplant“ ist gesetzt');
+    await p.click('dialog.stunde button:has-text("Bearbeiten")'); await p.waitForTimeout(200);
+    pruefe(await p.locator('dialog.stunde textarea[name=einstieg]').count() === 1, 'Fertig geplante Stunde bleibt bearbeitbar');
+    await p.click('dialog.stunde button:has-text("Abbrechen")'); await p.waitForTimeout(200);
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     pruefe(await p.locator('dialog.stunde[open]').count() === 0, 'Esc schließt das Popup');
     pruefe((await p.locator('.wplan button.slot').first().getAttribute('class')).includes('ok'), 'Der Block wird nach dem Abschluss grün');
