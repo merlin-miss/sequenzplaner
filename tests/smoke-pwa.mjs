@@ -16,6 +16,11 @@ const p = await ctx.newPage();
 const jsFehler = []; p.on('pageerror', e => jsFehler.push(e.message));
 const einst = async b => { if (!await p.locator('#einst').evaluate(d => d.open)) await p.click('[data-act=einst]'); await p.click(`#einstNav [data-v=${b}]`); await p.waitForTimeout(150); };
 const einstZu = () => p.click('[data-act=einstZu]');
+await ctx.addInitScript(() => { /* nur auf Wunsch: eine wartende neue Version vortäuschen */
+  if (!sessionStorage.getItem('fakeupd')) return;
+  const orig = Object.getOwnPropertyDescriptor(ServiceWorkerContainer.prototype, 'ready').get;
+  Object.defineProperty(ServiceWorkerContainer.prototype, 'ready', {get() { return orig.call(this).then(reg => new Proxy(reg, {get: (t, k) => k === 'waiting' ? {postMessage: () => { window.__skip = 1; }} : typeof t[k] === 'function' ? t[k].bind(t) : t[k]})); }});
+});
 await ctx.route(u => !u.href.startsWith(BASE), r => r.abort()); /* nichts aus dem Netz außer der eigenen Seite */
 
 await p.goto(BASE + '#einrichtung');
@@ -39,6 +44,18 @@ pruefe(await zahl(p, /(\d+) Klassen/) === 2, 'Sicherung eingespielt');
 await p.reload(); await p.waitForTimeout(800);
 await einst('daten');
 pruefe(await zahl(p, /(\d+) Klassen/) === 2, 'Daten nach Neuladen noch da');
+/* neue Version: Hinweis erscheint, wenn eine fertig geladene Version wartet (hier nachgestellt; der echte Ablauf ist von Hand geprüft) */
+await einstZu();
+pruefe(await p.evaluate(() => !!navigator.serviceWorker.controller), 'Seite wird vom Service Worker gesteuert');
+await p.evaluate(() => sessionStorage.setItem('fakeupd', '1')); await p.reload(); await p.waitForSelector('#updLeiste', {timeout: 5000}).catch(() => {});
+pruefe(await p.locator('#updLeiste').isVisible() && /neue Version/.test(await p.innerText('#updLeiste')), 'Hinweis auf neue Version erscheint');
+await p.click('#updLeiste [data-upd=jetzt]'); await p.waitForTimeout(200);
+pruefe(await p.evaluate(() => window.__skip === 1), '„Jetzt neu laden“ gibt die neue Version frei (SKIP_WAITING)');
+await p.evaluate(() => sessionStorage.removeItem('fakeupd')); await p.reload(); await p.waitForTimeout(800);
+pruefe(await p.locator('#updLeiste').count() === 0, 'Ohne wartende Version kein Hinweis');
+await einst('app'); await p.click('[data-act="pl:update"]'); await p.waitForTimeout(600);
+pruefe(/neueste Version|neue Version/.test(await p.innerText('#toast')), 'Manuelle Suche nach einer neuen Version antwortet');
+await einstZu();
 
 /* Abgleich mit einer Datei vom anderen Gerät: neuere und neue Einträge kommen an */
 {

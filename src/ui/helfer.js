@@ -14,7 +14,7 @@ export const app = {store: null, ki: null, downloads: null, ctl: null, toastT: u
      termine   {id, sj, titel, art, von, bis, ganztags, stVon, stBis, klassen:[] (leer = alle meine Klassen)}
      regeln    {id, fach, jgst, kurs, sa, saDauer, ka, ex, abstand, notiz}
      schuljahre {id "2026-27", start, ende, hj, ferien:[{n,von,bis}], aus:[Feiertagsdaten, die nicht frei sind]}  (nur Abweichungen)
-     material  {id (wie Aufgabe der Werkstatt), titel, art, afb, be, minuten, operator, themaIds[], text, erwartung, quelle}  · plaene.items[].material = [ids]
+     material  {id, titel, art, afb, be, minuten, operator, themaIds[], text, erwartung, quelle}  · plaene.items[].material = [ids]
      einstellungen {id:"listen", faecher, kurse} · {id:"allg", schonfrist, maxTag, maxWoche, ankuendigung, zeugnisPuffer}
    ================================================================ */
 export const VIEWS = ['woche', 'planung', 'kalender', 'einrichtung'];

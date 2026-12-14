@@ -151,7 +151,7 @@ pruefe(await p.evaluate(() => location.hash) === '#woche', 'Kürzel ohne Zusatzt
 await einst('tasten'); await p.check('[data-uiopt=tasten]'); await einstZu();
 await p.evaluate(() => location.hash = '#einrichtung'); await p.waitForTimeout(300);
 await p.click('#einTabs [data-v=lehrplan]'); await p.waitForTimeout(200);
-pruefe(await p.locator('#drop').isVisible() && /Themen vorhanden/.test(await p.textContent('#thInfo')), 'Werkstatt-Import unter Einrichtung › Fächer und Lehrplan');
+pruefe(await p.locator('#drop').isVisible() && /Themen vorhanden/.test(await p.textContent('#thInfo')), 'Datei-Import unter Einrichtung › Fächer und Lehrplan');
 /* zuletzt: Gerät-Einstellungen überstehen das Neuladen (Daten nicht, hier ohne Speicher) */
 await p.goto(BASE); await p.waitForTimeout(800);
 pruefe(await p.locator('#v-kalender').evaluate(e => e.classList.contains('on')), 'Startansicht „Kalender“ gilt nach dem Neuladen');
