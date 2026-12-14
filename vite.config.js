@@ -1,9 +1,22 @@
 import {defineConfig} from 'vite';
 import {fileURLToPath} from 'node:url';
+import {execSync} from 'node:child_process';
 import {viteSingleFile} from 'vite-plugin-singlefile';
 import {VitePWA} from 'vite-plugin-pwa';
 
 const pfad = p => fileURLToPath(new URL(p, import.meta.url));
+
+/* Versionsanzeige: Nummer = Anzahl der Commits, dazu Hash und Branch aus Git.
+   Ohne Git (z. B. CI ohne Historie) helfen die Umgebungsvariablen SP_BUILD_NUMMER, SP_BUILD_HASH und SP_BUILD_BRANCH,
+   sonst steht „?“. Angezeigt wird sie in Entwicklung und auf jedem Branch außer main. */
+const git = befehl => { try { return execSync(`git ${befehl}`, {stdio: ['ignore', 'pipe', 'ignore']}).toString().trim(); } catch { return ''; } };
+const buildInfo = command => {
+  const branch = process.env.SP_BUILD_BRANCH || git('rev-parse --abbrev-ref HEAD') || '?';
+  const nummer = process.env.SP_BUILD_NUMMER || git('rev-list --count HEAD') || '?';
+  const hash = process.env.SP_BUILD_HASH || git('rev-parse --short HEAD') || '?';
+  const datum = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  return {nummer, hash, branch, datum, anzeigen: command === 'serve' || branch !== 'main'};
+};
 
 /* Kopfzeilen nur für die Web-App: Home-Bildschirm-Symbol, Farbe der Statusleiste */
 const webAppKopf = () => ({
@@ -55,10 +68,13 @@ const webApp = () => VitePWA({
    npm run build:pwa      → dist-pwa/ (installierbare Web-App fürs Handy, für GitHub Pages)
    npm run build:artifact → dist-artifact/index.html (eine Datei fürs Claude-Artifact;
                             Schriften und Export-Bibliotheken wie bisher aus dem Netz, damit sie klein bleibt) */
-export default defineConfig(({mode}) => mode === 'pwa'
-  ? {base: './', plugins: [webAppKopf(), webApp()], build: {outDir: 'dist-pwa', chunkSizeWarningLimit: 1500}}
+export default defineConfig(({mode, command}) => {
+  const define = {__BUILD__: JSON.stringify(buildInfo(command))};
+  return mode === 'pwa'
+  ? {base: './', define, plugins: [webAppKopf(), webApp()], build: {outDir: 'dist-pwa', chunkSizeWarningLimit: 1500}}
   : mode === 'artifact'
   ? {
+      define,
       plugins: [viteSingleFile()],
       resolve: {alias: [
         {find: /^\.\/lib\/libs\.js$/, replacement: pfad('./src/lib/libs-cdn.js')},
@@ -69,4 +85,5 @@ export default defineConfig(({mode}) => mode === 'pwa'
       publicDir: false,
       build: {outDir: 'dist-artifact', minify: false, chunkSizeWarningLimit: 4000},
     }
-  : {base: './', clearScreen: false, server: {port: 5173, strictPort: true}, build: {outDir: 'dist', chunkSizeWarningLimit: 1500}});
+  : {define, base: './', clearScreen: false, server: {port: 5173, strictPort: true}, build: {outDir: 'dist', chunkSizeWarningLimit: 1500}};
+});
