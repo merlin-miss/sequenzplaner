@@ -295,6 +295,7 @@ body.dnd,body.dnd *{user-select:none;-webkit-user-select:none;cursor:grabbing!im
 .dd .cap{color:var(--mut);font-weight:500}
 .dd .c{font-weight:600}
 .dd .c .aus{color:var(--mut);font-weight:500}
+.dd.heute{box-shadow:inset 0 0 0 2px var(--ink)}
 .dd.leer{visibility:hidden}
 .dd.vor{color:var(--mut);font-weight:500}
 .dd.vor .n{font-weight:500}
