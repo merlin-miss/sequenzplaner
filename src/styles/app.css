@@ -668,3 +668,8 @@ ol.anl{margin:0;padding-left:20px}ol.anl li{margin:4px 0}
 .uc.lnS{background:color-mix(in srgb,var(--red) 9%,var(--card))}.uc.lnK{background:color-mix(in srgb,var(--amber) 12%,var(--card))}.uc.aus{opacity:.6}.uc.done{opacity:.75}
 .infol{margin:4px 0 0;padding-left:20px;font-size:14px}.infol li{margin:3px 0}
 @media print{.ampl{display:none}}
+
+.pflicht{color:var(--err)}
+input.ungueltig,select.ungueltig,textarea.ungueltig{border-color:var(--err)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--err) 18%,transparent)!important}
+fieldset.ungueltig{outline:2px solid var(--err);outline-offset:4px;border-radius:12px}
+.fehl{color:var(--err);font-size:13px;font-weight:600;margin:5px 0 0}

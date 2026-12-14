@@ -51,16 +51,25 @@ const dlgLayout = async name => { const l = await layout(); pruefe(!l.length, `H
 await p.click('.hero [data-act=start]'); await p.waitForTimeout(300);
 pruefe(await p.locator('#dlg').evaluate(d => d.open) && (await p.locator('#dlg h3').innerText()).includes('Schritt 1 von 3'), 'Assistent, Schritt 1 geöffnet');
 pruefe(await p.locator('#f-fach option').count() > 10, 'Fächerliste enthält viele Fächer, nicht nur WR und Inf');
-await p.selectOption('#f-fach', 'D'); await p.fill('#f-jgst', '8'); await p.fill('#f-name', '8a');
+await p.selectOption('#f-fach', 'D'); await p.fill('#f-jgst', '8');
+pruefe(!await p.locator('#f-fachNeu').isVisible(), 'Feld „Name des neuen Fachs“ nur bei „Anderes Fach“ sichtbar');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(300);
+pruefe((await p.locator('#dlg h3').innerText()).includes('Schritt 1 von 3') && await p.locator('#f-name.ungueltig').count() === 1 && (await p.locator('#dlg .fehl').innerText()).includes('Namen'), 'fehlender Klassenname: Feld umrandet, Hinweis am Feld, Dialog bleibt offen');
+const mg = await p.locator('#f-name').boundingBox(); pruefe(mg && (await p.evaluate(() => { const r = document.getElementById('f-name').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })), 'fehlendes Feld liegt im sichtbaren Bereich');
+await p.fill('#f-name', '8a'); pruefe(await p.locator('#dlg .fehl').count() === 0 && await p.locator('#f-name.ungueltig').count() === 0, 'Fehlermarkierung verschwindet bei Eingabe');
 await dlgLayout('Assistent Schritt 1');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 pruefe((await p.locator('#dlg h3').innerText()).includes('Schritt 2 von 3'), 'Assistent, Schritt 2 (Stundenplan)');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(300);
-pruefe((await p.locator('#dlg h3').innerText()).includes('Schritt 2 von 3'), 'ohne Stundenplan geht es nicht weiter');
+pruefe((await p.locator('#dlg h3').innerText()).includes('Schritt 2 von 3') && await p.locator('#dlg fieldset.ungueltig').count() === 1, 'ohne Stundenplan geht es nicht weiter, Stundenplan ist markiert');
 for (const s of ['1-1', '3-2', '4-3']) await p.locator(`#dlg label[title="${['', 'Mo', 'Di', 'Mi', 'Do', 'Fr'][s[0]]} ${s[2]}. Stunde"]`).first().click();
 await dlgLayout('Assistent Schritt 2');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 pruefe((await p.locator('#dlg h3').innerText()).includes('Schritt 3 von 3'), 'Assistent, Schritt 3 (Themen)');
+await p.fill('#dlg textarea[name=lehrplanText]', 'kaputt ohne Gliederung');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(300);
+pruefe((await p.locator('#dlg h3').innerText()).includes('Schritt 3 von 3') && (await p.locator('#dlg .fehl').innerText()).includes('Keine Lernbereiche'), 'Lehrplantext ohne Lernbereiche wird am Feld beanstandet');
+await p.fill('#dlg textarea[name=lehrplanText]', 'Lernbereich 1: Sprache und Sprachgebrauch (ca. 20 Std.)\nKompetenzerwartungen\nDie Schülerinnen und Schüler\n● erkennen Satzglieder\nInhalte zu den Kompetenzen\n● Subjekt, Prädikat\nLernbereich 2: Lesen (ca. 10 Std.)\n● lesen Texte');
 await p.fill('#dlg textarea[name=themenText]', '## Grammatik\nSatzglieder; 10\nZeichensetzung (6 Std.)\nErörterung 8 Std');
 await dlgLayout('Assistent Schritt 3');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(1500);
@@ -69,17 +78,38 @@ await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeo
 pruefe(await p.locator('#klList .kc').count() === 1, 'Klasse 8a (Deutsch) angelegt');
 await p.evaluate(() => { location.hash = 'planung'; }); await p.waitForTimeout(500);
 const tx = await p.locator('#sqBody').innerText();
-pruefe(tx.includes('Satzglieder') && tx.includes('Zeichensetzung'), 'Sequenz mit den eigenen Themen erzeugt');
+pruefe(tx.includes('Satzglieder') && tx.includes('Zeichensetzung') && tx.includes('Sprache und Sprachgebrauch'), 'Sequenz mit eigenen Themen und eingefügtem Lehrplan erzeugt');
+
+/* spätere Klasse im selben Fach und derselben Jahrgangsstufe: Lehrplan ist schon da */
+await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(400);
+await p.click('[data-act=start]'); await p.waitForTimeout(300);
+await p.selectOption('#f-fach', 'D'); await p.fill('#f-jgst', '8'); await p.fill('#f-name', '8b');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
+await p.locator('#dlg label[title="Fr 4. Stunde"]').first().click(); await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(1500);
+await p.evaluate(() => { location.hash = 'planung'; }); await p.waitForTimeout(500);
+pruefe((await p.locator('#sqBody').innerText()).includes('Sprache und Sprachgebrauch'), 'Klasse 8b nutzt den gespeicherten Lehrplan ohne erneute Eingabe');
+await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(400);
+await p.click('#einTabs [data-v=lehrplan]'); await p.waitForTimeout(300);
+await p.click('[data-act=lpNeu]'); await p.waitForTimeout(300);
+await p.selectOption('#f-fach', 'M'); await p.fill('#f-jgst', '9');
+await p.fill('#f-text', 'Lernbereich 1: Zahlen (ca. 15 Std.)\n● rechnen\nLernbereich 2: Geometrie (ca. 25 Std.)\n● zeichnen');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
+pruefe((await p.locator('#dlg').innerText()).includes('2 Lernbereiche erkannt') && (await p.locator('#dlg').innerText()).includes('ca. 25 Std.'), 'Lehrplan-Vorschau zeigt erkannte Lernbereiche');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(600);
+pruefe((await p.locator('#thInfo').innerText()).includes('M 9 (2)'), 'Lehrplan für Mathematik 9 gespeichert');
+
 
 /* zweites Fach, das es nicht in der Liste gibt */
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(400);
+await p.click('#einTabs [data-v=klassen]'); await p.waitForTimeout(300);
 await p.click('[data-act=start]'); await p.waitForTimeout(300);
 await p.selectOption('#f-fach', '__neu'); await p.fill('#f-fachNeu', 'Politik und Gesellschaft'); await p.fill('#f-name', 'Q11 pug'); await p.fill('#f-jgst', '11');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 await p.locator('#dlg label[title="Di 2. Stunde"]').first().click(); await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(1200);
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(500);
-pruefe(await p.locator('#klList .kc').count() === 2 && (await p.locator('#klList').innerText()).includes('Politik und Gesellschaft'), 'Assistent legt ein neues Fach samt Klasse an');
+pruefe(await p.locator('#klList .kc').count() === 3 && (await p.locator('#klList').innerText()).includes('Politik und Gesellschaft'), 'Assistent legt ein neues Fach samt Klasse an');
 await p.evaluate(() => { location.hash = 'planung'; }); await p.waitForTimeout(400);
 await ansicht('Planung (Klasse Politik und Gesellschaft)', 'planung');
 await ansicht('Woche', 'woche');

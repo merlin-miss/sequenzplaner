@@ -72,6 +72,10 @@ Reihenfolge = empfohlene Abarbeitung. Aufwand: S = bis ca. 1 Stunde, M = einige 
 - **Dateien:** neu `src/ui/start.js`; Einbindung in `src/app.js`, `src/ui/planung.js` (Startseite); Texte `src/hilfe.js`.
 - **Abnahme:** A3 deckt den Assistenten ab; Unit-Test für die Schrittlogik (welcher Schritt als Nächstes, wenn Daten fehlen); Handy-Prüfung A2 schließt ihn ein.
 
+## A15 Lehrplan einfügen (Weg A, erledigt 14.12.2026)
+- Parser `src/core/lehrplan.js` (Lernbereich, Stunden, Kompetenzen, Inhalte), Dialog „Lehrplan einfügen“ in Planung, Assistent und Einrichtung; gespeichert als Themen mit festen IDs (`lp-<Fach>-<Jgst>-<Kurs>-LB<n>`), daher gilt er für alle Klassen mit gleichem Fach, Jahrgangsstufe und Kursart und wird beim erneuten Einfügen aktualisiert.
+- **B11 teilweise erledigt:** Der Parser wurde an einer echten Kopie (Informatik 10 NTG) geprüft und angepasst (Präfix „Inf10“, Stunden in der Folgezeile, Fußzeile, „Digital“); die Vorschau warnt, wenn Fach, Stufe oder Kursart im Text nicht zur Auswahl passen. Weitere Fächer (z. B. WR, Sprachen) stehen aus; Weg B (Schulbuch-Gliederung) folgt.
+
 ## A7 KI-Themenvorschläge
 - **Was:** Knopf „Themen vorschlagen“ im Dialog „Themen hinzufügen“ und im Assistenten. Eingabe: Fach, Jahrgangsstufe, Wochenstunden, optional Stichworte. Ausgabe: Themenliste mit Stundenansatz im Textfeld, vor dem Speichern bearbeitbar.
 - **Pflicht:** Sichtbarer Hinweis „Vorschlag der KI, bitte mit dem LehrplanPLUS abgleichen“; keine erfundenen Kompetenzzitate, Themen bleiben `eigen: true`.
@@ -132,6 +136,7 @@ Reihenfolge nach Dringlichkeit. Claude kann hier nichts ersetzen, weil ein echte
 | B7 | Entscheiden: Apple-Entwicklerkonto für Notarisierung (kostet Geld; dann entfällt „Rechtsklick › Öffnen“) | Signatur in `desktop.yml` | Ja oder Nein |
 | B8 | Pages-Quelle „GitHub Actions“ prüfen; Hinweis „zieht um“ im alten Artifact anbringen | Abschluss der Ablösung | Adresse öffnet auf dem Handy; Artifact verweist auf sie |
 | B9 | Windows: .msi auf einem echten Windows-Rechner installieren, Updater prüfen | Windows-Support | Installation und Update laufen |
+| B11 | Echten LehrplanPLUS-Text (ein Fach, ein bis zwei Lernbereiche, so wie er beim Kopieren herauskommt) einfügen und prüfen, ob alles richtig erkannt wird; sonst Text an Claude geben | Treffsicherheit (Informatik 10 NTG geprüft, weitere Fächer offen) des Parsers (A15) | Vorschau zeigt Lernbereiche, Stunden, Kompetenzen und Inhalte richtig |
 | B10 | Auf dem iPhone prüfen: Fortschrittsbalken, Planung, Einrichtung (Handy-Layout) | Bestätigung von A2 | Auffälligkeiten als Screenshot |
 
 ---
