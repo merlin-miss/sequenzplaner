@@ -156,10 +156,10 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}
 .vorwort .fehl{flex-basis:100%}
 /* Assistent „Klasse anlegen und planen“: Kopf mit Fortschritt, Fuß, Karten, Trenner, Gleiten zwischen den Schritten */
 .wzz{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
-.wzkopf{position:relative}
-.wzkopf h3{margin:4px 0 0}
+.wzkopf{position:relative;padding-top:12px}
+.wzkopf h3{margin:18px 0 0}
 .wzabbr{position:absolute;top:0;right:0;border:0;background:none;padding:4px;color:var(--mut);font-size:13px;text-decoration:underline;cursor:pointer;min-height:0}
-.wzbal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 0}
+.wzbal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0 0}
 .wzbal span{height:4px;border-radius:4px;background:var(--line)}
 .wzbal span.an{background:var(--accent)}
 .wzuntertitel{margin:4px 0 0}
@@ -191,6 +191,7 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}
 .wzstift{position:absolute;top:10px;right:10px;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .wzstift:hover{border-color:var(--accent)}
 .wzhinweis{margin:0}
+.wzmittig{display:flex;width:fit-content;margin:6px auto 0}
 .sw{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 .checks{display:flex;flex-wrap:wrap;gap:4px 16px}
 .checks label{display:flex;gap:8px;align-items:center;min-height:36px}

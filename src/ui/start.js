@@ -6,7 +6,7 @@ import {newId, sumL} from '../core/datum.js';
 import {istLehrplan, lehrplanLage, lehrplanUebersicht, parseLehrplan} from '../core/lehrplan.js';
 import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
 import {erzeugen, lnAusAnzahl, regelAus, themenFuer_} from '../core/sequenz.js';
-import {stunden} from '../core/stunden.js';
+import {klassenSj, stunden} from '../core/stunden.js';
 import {S, listen} from '../core/zustand.js';
 import {$, app, esc, kLabel, kursName, toast, ui} from './helfer.js';
 import {dateiLaden, lehrplanSpeichern, promptKopieren, seqQuellen, seqUebertragen, themenSpeichern} from './einrichtung.js';
@@ -34,6 +34,18 @@ const entwurf = (d, fach) => ({id: '', sj: ui.sj, name: nameVon(d), fach: fach.k
   slots: d.slots, wechsel: !!d.wechsel && d.slots2.length > 0, slots2: d.wechsel ? d.slots2 : [], notiz: ''});
 /* gewählte Quelle für „Sequenz einer anderen Klasse übernehmen“: {q, p} oder null */
 const quelle = (d, kl) => d.von ? seqQuellen(kl).find(x => x.q.id === d.von) || null : null;
+
+/* Name schon vergeben: im selben Schuljahr gibt es die Klasse mit diesem Namen (Jahrgangsstufe vorn dran) schon */
+const namevergeben = (jgst, name) => { const voll = `${Number(jgst) || ''}${String(name ?? '')}`.trim(); return !!voll && klassenSj(ui.sj).some(k => String(k.name).trim() === voll); };
+/* Namensfeld rot markieren und die Meldung darunter setzen oder wieder entfernen */
+const nameMarkieren = vergeben => {
+  const el = $('f-name'); if (!el) return;
+  el.classList.toggle('ungueltig', vergeben);
+  if (vergeben) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+  const next = el.nextElementSibling, hat = !!next?.matches('.fehl');
+  if (vergeben && !hat) el.insertAdjacentHTML('afterend', '<p class="fehl" role="alert">Name bereits vergeben</p>');
+  else if (!vergeben && hat) next.remove();
+};
 
 /* Zustand des Assistenten: Richtung der letzten Bewegung (für das Gleiten) und größte bisher gemessene Höhe */
 const wz = {richtung: 1, hoehe: 0};
@@ -130,10 +142,13 @@ export function startAssistent() {
   ];
   const schritt1 = () => {
     schritt(1, felder1, {...d, slots2: d.slots2.length ? d.slots2 : d.slots}, async v => {
+      if (namevergeben(v.jgst, v.name)) { nameMarkieren(true); $('f-name').focus(); return false; }
       if (v.fach === NEU && !String(v.fachNeu).trim()) { feldFehler('f-fachNeu', 'Bitte den Namen des neuen Fachs eintragen.'); return false; }
       Object.assign(d, {fach: v.fach, fachNeu: v.fachNeu, jgst: v.jgst, kurs: v.kurs, name: v.name, slots: v.slots, zeitraum: v.zeitraum, wechsel: v.wechsel, slots2: v.slots2});
       weiter(schritt2);
     }, null, {untertitel: 'Fach, Stufe, Stundenplan und Zeitraum', nachRender: form => {
+      /* der Name wird beim Tippen und bei der Stufe gleich geprüft */
+      form.addEventListener('input', ev => { if (ev.target.name === 'name' || ev.target.name === 'jgst') nameMarkieren(namevergeben(form.elements.jgst.value, form.elements.name.value)); });
       const sel = form.querySelector('#f-fach'), feld = form.querySelector('#f-fachNeu')?.parentElement;
       if (sel && feld) { const z = () => { feld.hidden = sel.value !== NEU; }; z(); sel.addEventListener('change', () => { z(); if (!feld.hidden) $('f-fachNeu').focus(); }); }
     }});
@@ -175,7 +190,7 @@ export function startAssistent() {
       ta.placeholder = da ? 'Ein Thema pro Zeile, z. B. Projektarbeit; 4 Std.' : 'Ein Thema pro Zeile, z. B. Bruchrechnen; 12 Std.';
       const hin = `<p class="hint wzhinweis">${da ? 'Ein Thema pro Zeile, Stunden in Klammern, etwa Projektarbeit (4 Std.). Später in der Planung ergänzbar.' : 'Mit Stunden in Klammern oder hinter einem Semikolon. Später in der Planung ergänzbar.'}</p>`;
       if (da) ta.insertAdjacentHTML('afterend', hin);
-      else { dateiLaden(ta); ta.insertAdjacentHTML('afterend', hin + '<div class="wztrenn full"><span>oder</span></div>'); }
+      else { dateiLaden(ta); ta.parentNode.querySelector('[data-datei]')?.closest('label')?.classList.add('wzmittig'); ta.insertAdjacentHTML('afterend', hin + '<div class="wztrenn full"><span>oder</span></div>'); }
       /* Datei-Knopf steht nach dem „oder“ (dateiLaden hängt ihn direkt hinter das Textfeld) */
       /* eine übernommene Sequenz: die eingetippten Themen werden nur als eigene Themen gespeichert */
       const vs = form.querySelector('[name=von]');
