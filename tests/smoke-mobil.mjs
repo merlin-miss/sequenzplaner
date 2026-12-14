@@ -263,9 +263,9 @@ await p.locator('#lpListe label', {hasText: 'Zeichnen'}).click(); await p.waitFo
 pruefe(!(await p.locator('[data-act=lpExp][data-v=datei]').isDisabled()), 'Eingespielter Lehrplan lässt sich wieder auswählen');
 
 /* Gespeicherte Lehrpläne: ansehen, Lernbereiche ändern, löschen (jeweils mit Rückfrage) */
-const lvZ = () => p.locator('#lvListe .lv-zeile', {hasText: 'Zeichnen'});
+const lvZ = () => p.locator('#lpListe .lpzr', {hasText: 'Zeichnen'});
 const lvLb = () => p.locator('#dlg details.lv-lb');
-pruefe(await p.locator('#lvListe .lv-zeile').count() >= 2 && await lvZ().count() === 1 && !(await p.locator('#lvListe').innerText()).includes('selbst eingetragen'), 'Gespeicherte Lehrpläne: eine Zeile je Lehrplan');
+pruefe(await p.locator('#lpListe .lpzr').count() >= 2 && await lvZ().count() === 1 && await lvZ().locator('input[type=checkbox]').count() === 1 && await p.locator('#lvListe').count() === 0, 'Ein Bereich „Gespeicherte Lehrpläne“: Häkchen zum Weitergeben und Auge/Mülltonne in derselben Zeile');
 pruefe(await lvZ().locator('[data-lv=auf]').count() === 1 && await lvZ().locator('[data-lv=weg]').count() === 1 && await lvZ().locator('[data-lv=bearb]').count() === 0, 'Zeile hat Auge und Mülltonne, aber keinen Stift');
 await lvZ().locator('[data-lv=auf]').click(); await p.waitForTimeout(250);
 pruefe(await lvLb().count() === 2 && await p.locator('#dlg details.lv-lb[open]').count() === 0 && (await p.locator('#dlg').innerText()).includes('Zeichnen'), 'Auge öffnet den Lehrplan mit zugeklappten Lernbereichen');
@@ -332,6 +332,21 @@ for (const t of ['ln', 'sj', 'lehrplan']) {
   await p.locator(`#einTabs [data-v=${t}]`).click().catch(() => {}); await p.waitForTimeout(400);
   const l = await layout(); pruefe(!l.length, `Handy-Layout: Einrichtung › ${t}${l.length ? ' – ' + l.join('; ') : ''}`);
 }
+/* Schuljahr hinzufügen */
+await p.locator('#einTabs [data-v=sj]').click(); await p.waitForTimeout(300);
+await p.click('[data-act=sjNeu]'); await p.waitForTimeout(300);
+await p.fill('#f-jahr', '2031'); if (await p.locator('#f-oh').count()) await p.uncheck('#f-oh');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(700);
+pruefe(await p.locator('#selSj').inputValue() === '2031-32' && (await p.locator('#sjTitel').innerText()).includes('2031/32') && (await p.locator('#selSj option[value="2031-32"]').count()) === 1, 'Schuljahr hinzufügen: 2031/32 steht in der Auswahl und ist geöffnet');
+await p.click('[data-act=sjNeu]'); await p.waitForTimeout(300);
+await p.fill('#f-jahr', '2026');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(700);
+pruefe(await p.locator('#selSj').inputValue() === '2026-27' && !(await p.locator('#dlg').evaluate(d => d.open)), 'Schuljahr hinzufügen: ein vorhandenes Schuljahr wird nur geöffnet');
+await p.click('[data-act=sjNeu]'); await p.waitForTimeout(300);
+await p.fill('#f-jahr', '1999');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(300);
+pruefe(await p.locator('#dlg').evaluate(d => d.open) && await p.locator('#selSj option[value="1999-00"]').count() === 0, 'Schuljahr hinzufügen: unsinniges Jahr wird abgelehnt, Dialog bleibt offen');
+await p.click('#dlg button[value=x]'); await p.waitForTimeout(200);
 await p.locator('#einTabs [data-v=ln]').click(); await p.waitForTimeout(300);
 pruefe((await p.locator('#tRegeln').innerText()).includes('Deutsch'), 'Regeln für Deutsch wurden mit der Klasse angelegt');
 

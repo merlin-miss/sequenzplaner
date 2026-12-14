@@ -16,7 +16,7 @@ export const HILFE = [
       <dt>Woche</dt><dd>Der Wochenplan zeigt die Stunden dieser Woche: grün für geplant, rot für offen. Ein Klick auf eine Stunde schaltet den Status um. Oben wählst du die Klasse, mit ‹ und › wechselst du die Woche, <i>Heute</i> springt zur aktuellen zurück. Darunter stehen die To-dos dieser Woche und der Stand „Ist gegen Soll“ je Klasse. Auf dem Handy nach links oder rechts wischen, um die Woche zu wechseln.</dd>
       <dt>Planung</dt><dd>Die Sequenz der gewählten Klasse: jede Stunde mit Thema, Lernzielen und Inhalten. Hier verschiebst du, ergänzt und exportierst.</dd>
       <dt>Kalender</dt><dd>Das ganze Schuljahr auf einen Blick, mit Ferien, Feiertagen, Ausfällen und Leistungsnachweisen. Auf einen Schultag tippen trägt dort einen Termin ein.</dd>
-      <dt>Einrichtung</dt><dd>Klassen, Regeln für Leistungsnachweise, Schuljahr und Ferien, Fächer und Lehrplan.</dd>
+      <dt>Einrichtung</dt><dd>Klassen, Regeln für Leistungsnachweise, Schuljahr und Ferien (dort lässt sich auch ein weiteres Schuljahr hinzufügen), Fächer und Lehrplan.</dd>
     </dl>
     <p>Schuljahr und Klasse wählst du einmal oben, sie gelten für alle Ansichten. Die Lupe (<b>Suchen</b>) findet Klassen, Stunden, Themen, Material, Termine und Aktionen.</p>`],
   ['planung', 'Planung anpassen', `
