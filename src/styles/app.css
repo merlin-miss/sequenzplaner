@@ -771,3 +771,4 @@ dialog.stunde[open]{animation:spHoch .22s ease-out}
   .stpe b{font-size:11px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}
   .stpe span{display:none}
 }
+.todoadd .todokl{flex:0 0 auto;width:auto;max-width:220px}

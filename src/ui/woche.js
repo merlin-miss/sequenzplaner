@@ -4,9 +4,9 @@ import {P, add, heute, key, kurzD, kurzT, kw, langD, newId, stdLabel, sumL, wd} 
 import {pin, zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {sjInfo, sjLabel, sjNachDatum, tage} from '../core/schuljahr.js';
-import {todoAnsicht} from '../core/todo.js';
+import {todoAnsicht, todoVorwahl} from '../core/todo.js';
 import {ARTEN, S, allg, plan} from '../core/zustand.js';
-import {$, an, app, esc, fachName, kLabel, toast, ui} from './helfer.js';
+import {$, an, app, esc, fachName, kLabel, opts, toast, ui} from './helfer.js';
 import {openForm} from './ical.js';
 import {verlaufDlg} from './ki.js';
 import {lnWochen} from './ln.js';
@@ -207,8 +207,9 @@ function todoKarte(mo, sel, ks) {
     ? `<li class="${x.done ? 'done' : ''}"><label><input type="checkbox" data-todo-auto="${esc(x.key)}" ${x.done ? 'checked' : ''}><span>${esc(x.t)}${x.eilt && !x.done ? ' <span class="tag red">diese Woche</span>' : ''}</span></label>${x.ank && !x.done ? `<button class="x" style="width:auto;padding:0 8px;font-size:12px" data-act="ankKopie" data-v="${esc(x.ank)}" title="Ankündigungstext kopieren">Text</button>` : ''}</li>`
     : `<li class="${x.done ? 'done' : ''}"><label><input type="checkbox" data-todo="${esc(x.id)}" ${x.done ? 'checked' : ''}><span>${esc(x.t)}</span></label><button class="x" data-act="todoDel" data-v="${esc(x.id)}" aria-label="To-do löschen">×</button></li>`).join('');
   const kName = ks.find(k => k.id === ui.klasse)?.name;
+  const klOpt = opts([['', 'Allgemein'], ...ks.map(k => [k.id, kLabel(k)])], todoVorwahl(ui.klasse, ks));
   return `<section class="panel wbox wtodo"><h3>To-dos dieser Woche${offen ? ` (${offen})` : ''}</h3><ul class="todo">${todos || `<li class="hint" style="padding:4px 0">${kName ? `Noch nichts für ${esc(kName)}.` : 'Noch nichts zu tun.'}</li>`}</ul>
-      <div class="todoadd"><input id="todoNeu" type="text" placeholder="Neues To-do, z. B. Kopien für Mittwoch" aria-label="Neues To-do"><button class="btn sm" data-act="todoAdd">Hinzufügen</button></div></section>`;
+      <div class="todoadd"><input id="todoNeu" type="text" placeholder="Neues To-do, z. B. Kopien für Mittwoch" aria-label="Neues To-do"><select id="todoKl" class="todokl" aria-label="Klasse für dieses To-do">${klOpt}</select><button class="btn sm" data-act="todoAdd">Hinzufügen</button></div></section>`;
 }
 /* Ist gegen Soll: eine Zeile mit Ampel je Klasse */
 function ampelLeiste(sel) {
