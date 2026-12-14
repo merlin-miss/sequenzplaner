@@ -771,12 +771,21 @@ dialog.stunde[open]{animation:spHoch .22s ease-out}
   .stpe b{font-size:11px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}
   .stpe span{display:none}
 }
-.todoadd .todokl{flex:0 0 auto;width:auto;max-width:220px}
+.todoadd .todokl{flex:0 0 auto;width:auto;max-width:220px;border-radius:999px;padding:0 16px;min-height:44px}
 /* To-do-Zeile: Klassenetikett (Text, nicht nur Farbe), Klassenwahl und „⋯“-Menü */
 .todo-kl{display:inline-block;flex:none;align-self:center;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;line-height:1.4;white-space:nowrap;background:var(--pan);color:var(--mut)}
 .todo li.done .todo-kl{text-decoration:none}
-.todo .todo-kls{width:auto;min-width:0;max-width:170px;min-height:36px;padding:4px 8px;font-size:13px;flex:none;border-radius:10px}
 .todo summary.x{display:inline-flex;align-items:center;justify-content:center;list-style:none;cursor:pointer}
 .todo summary.x::-webkit-details-marker{display:none}
 .todo .menu>summary::after{content:none}
 .todo .menu .pop{min-width:160px}
+/* Klassenetiketten der To-dos: Farbe nach Jahrgangsstufe, Text bleibt lesbar (WCAG AA, hell und dunkel) */
+.todo-kl.kl-gruen{color:light-dark(#166534,#86efac);background:light-dark(#dcfce7,#14532d)}
+.todo-kl.kl-blau{color:light-dark(#1e40af,#93c5fd);background:light-dark(#dbeafe,#1e3a8a)}
+.todo-kl.kl-gelb{color:light-dark(#92400e,#fcd34d);background:light-dark(#fef3c7,#78350f)}
+.todo-kl.kl-rot{color:light-dark(#9f1239,#fda4af);background:light-dark(#ffe4e6,#881337)}
+.todo-kl.kl-violett{color:light-dark(#5b21b6,#c4b5fd);background:light-dark(#ede9fe,#4c1d95)}
+.todo-kl.kl-tuerkis{color:light-dark(#115e59,#5eead4);background:light-dark(#ccfbf1,#134e4a)}
+.todo-kl.kl-orange{color:light-dark(#9a3412,#fdba74);background:light-dark(#ffedd5,#7c2d12)}
+.todo-kl.kl-allg{color:light-dark(#3730a3,#c7d2fe);background:light-dark(#e0e7ff,#312e81)}
+.todo-kl.kl-grau{color:var(--mut);background:var(--pan)}

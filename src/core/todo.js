@@ -29,5 +29,6 @@ export function neuesTodo(text, kl, id) {
   return t ? {id, t, done: false, kl: kl || ''} : null;
 }
 
-/* Klasse eines bestehenden To-dos ändern (leer = allgemein). Gibt eine neue Liste zurück. */
-export const klasseSetzen = (items, id, kl) => items.map(x => x.id === id ? {...x, kl: kl || ''} : x);
+/* Farbe des Klassenetiketts nach Jahrgangsstufe (6 grün, 7 blau, …), allgemein eigene Farbe. k ist die Klasse oder null. */
+const JG_FARBE = {5: 'rose', 6: 'gruen', 7: 'blau', 8: 'gelb', 9: 'rot', 10: 'violett', 11: 'tuerkis', 12: 'orange'};
+export const todoFarbe = k => k ? `kl-${JG_FARBE[Number(k.jgst)] || 'grau'}` : 'kl-allg';

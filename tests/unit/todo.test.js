@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {todoAnsicht, todoVorwahl, neuesTodo, klasseSetzen, istAllgemein} from '../../src/core/todo.js';
+import {todoAnsicht, todoVorwahl, neuesTodo, todoFarbe, istAllgemein} from '../../src/core/todo.js';
 
 const KLASSEN = [{id: 'k6a', name: '6a'}, {id: 'k7b', name: '7b'}];
 const NAMEN = t => t.map(x => x.t);
@@ -63,23 +63,11 @@ describe('Vorbelegung und Eingabe', () => {
   });
 });
 
-describe('Klassenwechsel eines bestehenden To-dos', () => {
-  it('ändert nur die Klasse des gewählten To-dos und wirkt sofort auf den Filter', () => {
-    const liste = [{id: 'a', t: 'Kopien', done: false, kl: 'k6a'}, {id: 'b', t: 'Anderes', done: true, kl: 'k7b'}];
-    const neu = klasseSetzen(liste, 'a', 'k7b');
-    expect(neu.find(x => x.id === 'a').kl).toBe('k7b');
-    expect(neu.find(x => x.id === 'b')).toEqual(liste[1]);
-    expect(NAMEN(todoAnsicht(neu, 'k6a', KLASSEN).sichtbar)).toEqual([]);
-    expect(NAMEN(todoAnsicht(neu, 'k7b', KLASSEN).sichtbar)).toEqual(['Kopien', 'Anderes']);
-  });
-  it('auf allgemein gesetzt erscheint es in jeder Klassenansicht', () => {
-    const neu = klasseSetzen([{id: 'a', t: 'Kopien', done: false, kl: 'k6a'}], 'a', '');
-    expect(NAMEN(todoAnsicht(neu, 'k7b', KLASSEN).sichtbar)).toEqual(['Kopien']);
-  });
-  it('die Originalliste bleibt unverändert', () => {
-    const liste = [{id: 'a', t: 'Kopien', done: false, kl: 'k6a'}];
-    klasseSetzen(liste, 'a', 'k7b');
-    expect(liste[0].kl).toBe('k6a');
+describe('Farbe der Klassenetiketten', () => {
+  it('richtet sich nach der Jahrgangsstufe, allgemein hat eine eigene Farbe', () => {
+    expect(todoFarbe({jgst: 6})).toBe('kl-gruen');
+    expect(todoFarbe({jgst: 7})).toBe('kl-blau');
+    expect(todoFarbe(null)).toBe('kl-allg');
   });
 });
 
