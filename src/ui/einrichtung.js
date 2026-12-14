@@ -36,7 +36,7 @@ export function editKlasse(k) {
   const neu = !k, L = listen();
   k = k || {id: newId('k'), sj: ui.sj, name: '', fach: L.faecher[0].k, jgst: 9, kurs: L.kurse[0].k, zeitraum: 'jahr', slots: [], notiz: ''};
   openForm(neu ? 'Klasse anlegen' : 'Klasse bearbeiten', [
-    {k: 'name', l: 'Klasse oder Kurs (z. B. 9a, Q12 inf1)'}, {k: 'fach', l: 'Fach', t: 'select', o: L.faecher.map(f => [f.k, f.n])},
+    {k: 'name', l: 'Klasse oder Kurs (z. B. 9a, Q12 inf1)', req: 'Bitte einen Namen für die Klasse eintragen, z. B. 9a.'}, {k: 'fach', l: 'Fach', t: 'select', o: L.faecher.map(f => [f.k, f.n])},
     {k: 'jgst', l: 'Jahrgangsstufe', t: 'num'}, {k: 'kurs', l: 'Kursart', t: 'select', o: L.kurse.map(f => [f.k, f.n])},
     {k: 'zeitraum', l: 'Zeitraum', t: 'select', o: [['jahr', 'ganzes Schuljahr'], ['hj1', 'nur 1. Halbjahr'], ['hj2', 'nur 2. Halbjahr']], full: true},
     {k: 'foto', t: 'foto', ziel: 'slots', l: 'Die KI liest deinen Stundenplan (Foto oder Screenshot) und kreuzt die Stunden dieser Klasse unten an.'},
@@ -47,7 +47,6 @@ export function editKlasse(k) {
     ...(neu ? [{k: 'regelnAnl', l: 'Regeln für Leistungsnachweise vorschlagen (nur wenn es für dieses Fach noch keine gibt)', t: 'check', full: true},
       {k: 'themenText', l: 'Themen für diese Klasse (optional): ein Thema pro Zeile, wenn du magst mit Stunden, z. B. „Bruchrechnen; 12“. Geht auch später in der Planung.', t: 'area'}] : [])
   ], {...k, wechsel: !!k.wechsel, slots2: k.slots2 || k.slots || [], regelnAnl: true, themenText: ''}, async v => {
-    if (!v.name.trim()) { toast('Bitte einen Namen angeben.'); return false; }
     if (neu) ui.klasse = k.id;
     const kl = {...k, name: v.name.trim(), fach: v.fach, jgst: Number(v.jgst) || '', kurs: v.kurs, zeitraum: v.zeitraum, slots: v.slots, wechsel: v.wechsel && v.slots2.length > 0, slots2: v.wechsel ? v.slots2 : [], notiz: v.notiz.trim()};
     if (!await put('klassen', kl)) return;

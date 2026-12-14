@@ -14,22 +14,23 @@ const NEU = '__neu';
 export function startAssistent() {
   const L = listen(), d = {fach: L.faecher[0].k, fachNeu: '', jgst: 8, kurs: L.kurse[0].k, name: '', zeitraum: 'jahr', slots: [], themenText: '', regelnAnl: true, erzeugen: true};
   const weiter = f => setTimeout(f, 60);
-  const schritt1 = () => openForm('Einrichtung · Schritt 1 von 3: Fach und Klasse', [
+  const schritt1 = () => { openForm('Einrichtung · Schritt 1 von 3: Fach und Klasse', [
     {k: 'fach', l: 'Fach', t: 'select', o: [...L.faecher.map(f => [f.k, f.n]), [NEU, 'Anderes Fach …']], full: true},
-    {k: 'fachNeu', l: 'Name des neuen Fachs (nur bei „Anderes Fach“)', full: true},
+    {k: 'fachNeu', l: 'Name des neuen Fachs', full: true},
     {k: 'jgst', l: 'Jahrgangsstufe', t: 'num'}, {k: 'kurs', l: 'Kursart', t: 'select', o: L.kurse.map(f => [f.k, f.n])},
-    {k: 'name', l: 'Name der Klasse oder des Kurses (z. B. 8a, Q12 inf1)', full: true}
+    {k: 'name', l: 'Name der Klasse oder des Kurses (z. B. 8a, Q12 inf1)', full: true, req: 'Bitte einen Namen für die Klasse eintragen, z. B. 8a.'}
   ], d, async v => {
-    if (v.fach === NEU && !String(v.fachNeu).trim()) { toast('Bitte den Namen des neuen Fachs eintragen.'); return false; }
-    if (!String(v.name).trim()) { toast('Bitte einen Namen für die Klasse angeben.'); return false; }
+    if (v.fach === NEU && !String(v.fachNeu).trim()) { const el = $('f-fachNeu'); el.classList.add('ungueltig'); el.setAttribute('aria-invalid', 'true'); el.insertAdjacentHTML('afterend', '<p class="fehl" role="alert">Bitte den Namen des neuen Fachs eintragen.</p>'); el.focus(); return false; }
     Object.assign(d, {fach: v.fach, fachNeu: v.fachNeu, jgst: v.jgst, kurs: v.kurs, name: v.name}); weiter(schritt2);
   }, null, [], 'Weiter');
+    const sel = $('f-fach'), feld = $('f-fachNeu')?.parentElement;
+    if (sel && feld) { const z = () => { feld.hidden = sel.value !== NEU; }; z(); sel.addEventListener('change', () => { z(); if (!feld.hidden) $('f-fachNeu').focus(); }); }
+  };
   const schritt2 = () => openForm('Einrichtung · Schritt 2 von 3: Stundenplan', [
     {k: 'foto', t: 'foto', ziel: 'slots', l: 'Die KI liest deinen Stundenplan (Foto oder Screenshot) und kreuzt die Stunden dieser Klasse unten an.'},
-    {k: 'slots', l: 'Stunden im Stundenplan (antippen)', t: 'plan'},
+    {k: 'slots', l: 'Stunden im Stundenplan (antippen)', t: 'plan', req: 'Bitte mindestens eine Stunde im Stundenplan antippen.'},
     {k: 'zeitraum', l: 'Zeitraum', t: 'select', o: [['jahr', 'ganzes Schuljahr'], ['hj1', 'nur 1. Halbjahr'], ['hj2', 'nur 2. Halbjahr']], full: true}
   ], d, async v => {
-    if (!(v.slots || []).length) { toast('Bitte mindestens eine Stunde im Stundenplan antippen.'); return false; }
     Object.assign(d, {slots: v.slots, zeitraum: v.zeitraum}); weiter(schritt3);
   }, null, [['Zurück', () => weiter(schritt1)]], 'Weiter');
   const schritt3 = () => {

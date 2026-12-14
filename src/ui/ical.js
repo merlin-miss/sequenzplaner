@@ -103,6 +103,11 @@ export function openForm(title, fields, val, onSave, onDelete, extras = [], save
   };
   d.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3><div class="gen">${fields.map(feld).join('')}</div><div class="acts"><button class="btn pri" value="save">${esc(saveL)}</button><button class="btn" value="x">Abbrechen</button>${extras.map(([l], i) => `<button class="btn" value="extra${i}">${esc(l)}</button>`).join('')}${onDelete ? '<button class="btn red" value="del" style="margin-left:auto">Löschen</button>' : ''}</div></form>`;
   const form = d.querySelector('form');
+  /* Pflichtfelder (req) mit Stern kennzeichnen; Fehler erscheinen am Feld selbst und verschwinden bei Eingabe */
+  for (const f of fields.filter(x => x.req)) form.querySelector(f.t === 'plan' ? `fieldset[data-k=${f.k}] legend` : `label[for="f-${f.k}"]`)?.insertAdjacentHTML('beforeend', ' <span class="pflicht" aria-hidden="true">*</span>');
+  const fehlerWeg = el => { el.classList.remove('ungueltig'); el.removeAttribute('aria-invalid'); if (el.nextElementSibling?.matches('.fehl')) el.nextElementSibling.remove(); };
+  form.addEventListener('input', ev => { fehlerWeg(ev.target); const fs = ev.target.closest('fieldset.ungueltig'); if (fs) { fs.classList.remove('ungueltig'); fs.querySelector(':scope > .fehl')?.remove(); } });
+  form.addEventListener('change', ev => { const fs = ev.target.closest('fieldset.ungueltig'); if (fs) { fs.classList.remove('ungueltig'); fs.querySelector(':scope > .fehl')?.remove(); } else fehlerWeg(ev.target); });
   const planN = () => { form.querySelectorAll('.planN').forEach(sp => { sp.textContent = '· ' + form.querySelectorAll(`input[name="${sp.dataset.for}"]:checked`).length + ' Wochenstunden'; }); const w = form.elements.wechsel, fs = form.querySelector('fieldset[data-k=slots2]'); if (w && fs) fs.hidden = !w.checked; };
   form.addEventListener('change', planN); planN(); matPickWire(form);
   form.onsubmit = async ev => {
@@ -118,6 +123,21 @@ export function openForm(title, fields, val, onSave, onDelete, extras = [], save
       else if (f.t === 'plan') out[f.k] = [...form.querySelectorAll(`input[name="${f.k}"]:checked`)].map(c => { const [t, s] = c.value.split('-').map(Number); return {tag: t, std: s}; });
       else if (f.t === 'check') out[f.k] = form.elements[f.k].checked;
       else out[f.k] = form.elements[f.k].value;
+    }
+    const fehlt = fields.filter(f => f.req && (f.t === 'plan' || f.t === 'multi' ? !(out[f.k] || []).length : !String(out[f.k] ?? '').trim()));
+    form.querySelectorAll('.fehl').forEach(x => x.remove()); form.querySelectorAll('.ungueltig').forEach(x => x.classList.remove('ungueltig'));
+    if (fehlt.length) {
+      let erst = null;
+      for (const f of fehlt) {
+        const msg = typeof f.req === 'string' ? f.req : 'Bitte ausfüllen.';
+        const el = f.t === 'plan' || f.t === 'multi' ? form.querySelector(`fieldset[data-k=${f.k}]`) || form.querySelector(`input[name="${f.k}"]`)?.closest('fieldset') : form.elements[f.k];
+        if (!el) continue;
+        el.classList.add('ungueltig'); el.setAttribute('aria-invalid', 'true');
+        el.insertAdjacentHTML(el.tagName === 'FIELDSET' ? 'beforeend' : 'afterend', `<p class="fehl" role="alert">${esc(msg)}</p>`);
+        erst = erst || el;
+      }
+      (erst?.matches?.('fieldset') ? erst.querySelector('input') : erst)?.focus?.({preventScroll: true}); erst?.scrollIntoView?.({block: 'center', behavior: 'smooth'});
+      return;
     }
     if (await onSave(out) !== false) { closeDlg(); render(); }
   };
