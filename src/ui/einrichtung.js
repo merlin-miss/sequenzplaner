@@ -271,7 +271,7 @@ export async function ferienAuto() {
 export async function sjSpeichern(patch) { const s = sjInfo(ui.sj); await put('schuljahre', {id: ui.sj, start: s.start, ende: s.ende, hj: s.hj, ferien: s.ferien, aus: s.aus, ...patch}); }
 
 
-/* ----- Eigene Lehrplanthemen (ohne Aufgabenwerkstatt, für jedes Fach) ----- */
+/* ----- Eigene Lehrplanthemen (für jedes Fach) ----- */
 export const eigenThemen = k => S.themen.filter(t => t.eigen && t.fach === k.fach && Number(t.jgst) === Number(k.jgst) && (t.kurs || '') === (k.kurs || ''));
 export async function themenSpeichern(k, text) {
   const neu = parseThemen(text), basis = Date.now().toString(36); let n = 0;

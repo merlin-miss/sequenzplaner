@@ -9,7 +9,6 @@ Vollständiger Plan (mit Vergleich der Optionen): Claude-Doc „Sequenzplaner al
 - **KI:** bleibt, mit eigenem Anthropic-API-Schlüssel (macOS-Schlüsselbund), abschaltbar. Ohne Schlüssel
   werden KI-Knöpfe ausgeblendet.
 - **Apple-Entwicklerkonto:** vorerst nicht. Beim ersten Start „Rechtsklick › Öffnen“.
-- **Aufgabenwerkstatt:** später nach demselben Muster; bis dahin Austausch per JSON-Datei.
 - Repo privat.
 
 ## Was ersetzt wird

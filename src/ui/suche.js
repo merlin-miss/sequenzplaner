@@ -50,7 +50,7 @@ function cmdEintraege() {
   /* Aktionen */
   const A = [['Neuer Termin', 'Ausfall, Klassenfahrt, Sperrzeit …', () => geh('kalender', () => cmdTun('tmNeu'))], ['Neue Klasse anlegen', 'Fach, Jahrgangsstufe, Stundenplan', () => cmdTun('klNeu')],
     ['Wochenplan kopieren', 'alle Stunden der Woche als Text', () => geh('woche', () => cmdTun('kbWoche'))], ['Woche als PDF drucken', 'A4 mit Stunden, HA, Material, To-dos', () => wocheDruck(wocheStart())], ['In den Mac-Kalender übernehmen', 'Stunden als .ics-Datei', () => cmdTun('macOpen')],
-    ['Material und Lehrplan aus der Werkstatt übernehmen', 'Export-Datei einspielen', () => cmdTun('thOpen')]];
+    ['Themen und Material aus Datei einspielen', 'Export-Datei einspielen', () => cmdTun('thOpen')]];
   if (kA && plan(kA.id)) A.push(['Themen und Prüfungen ändern', kLabel(kA), () => geh('planung', () => cmdTun('cfgOpen'))], ['KI: fehlende Lernziele ergänzen', kLabel(kA), () => geh('planung', () => cmdTun('kiTitel'))], ['Letzte Änderung rückgängig', kLabel(kA), () => geh('planung', () => cmdTun('undo'))],
     ...EXPORTE.map(([v, t, sub]) => ['Exportieren: ' + t, kLabel(kA) + ' · ' + sub, () => geh('planung', () => cmdTun('ex', v))]));
   for (const [v, t] of THEMEN) A.push(['Darstellung: ' + t, 'Farbmodus', () => cmdTun('theme', v)]);
@@ -80,7 +80,7 @@ function cmdRender(neu) {
   cmd.list = cmdFilter(); cmd.i = Math.min(cmd.i, Math.max(0, cmd.list.length - 1));
   let g = '', h = '';
   cmd.list.forEach((e, i) => { if (e.g !== g) { g = e.g; h += `<div class="cg">${esc(g)}</div>`; } h += `<button type="button" class="ci${i === cmd.i ? ' on' : ''}" role="option" aria-selected="${i === cmd.i}" data-ci="${i}" id="ci-${i}"><span class="ic">${esc(e.ic)}</span><span class="tx"><b>${esc(e.t)}</b>${e.sub ? `<small>${esc(e.sub)}</small>` : ''}</span><span class="rt">${esc(e.rt || '')}</span></button>`; });
-  $('cmdL').innerHTML = h || `<div class="leer">Nichts gefunden für „${esc(cmd.q)}“.${S.material.length ? '' : '<br><span class="hint">Material aus der Werkstatt ist noch nicht übernommen.</span>'}</div>`;
+  $('cmdL').innerHTML = h || `<div class="leer">Nichts gefunden für „${esc(cmd.q)}“.${S.material.length ? '' : '<br><span class="hint">Noch kein Material eingespielt.</span>'}</div>`;
   $('cmdQ').setAttribute('aria-activedescendant', cmd.list.length ? 'ci-' + cmd.i : '');
 }
 export function cmdkAuf() {

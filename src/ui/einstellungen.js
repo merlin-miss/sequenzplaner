@@ -50,7 +50,7 @@ export function renderEinst() {
 }
 export function renderLehrplan() {
   const zahl = {}; for (const t of S.themen) { const x = t.fach + ' ' + t.jgst; zahl[x] = (zahl[x] || 0) + 1; }
-  $('thInfo').textContent = (S.themen.length ? `${S.themen.length} Themen vorhanden: ` + Object.entries(zahl).sort().map(([x, n]) => `${x} (${n})`).join(', ') + '.' : 'Noch keine Lehrplanthemen vorhanden.') + (S.material.length ? ` ${S.material.length} Aufgaben als Material.` : ' Noch kein Material übernommen.');
+  $('thInfo').textContent = (S.themen.length ? `${S.themen.length} Themen vorhanden: ` + Object.entries(zahl).sort().map(([x, n]) => `${x} (${n})`).join(', ') + '.' : 'Noch keine Lehrplanthemen vorhanden.') + (S.material.length ? ` ${S.material.length} Aufgaben als Material.` : ' Noch kein Material eingespielt.');
   for (const [art, box] of [['faecher', 'lstFaecher'], ['kurse', 'lstKurse']]) {
     const arr = listen()[art];
     $(box).innerHTML = '<table class="t"><tbody>' + arr.map((x, i) => `<tr><td><strong>${esc(x.n)}</strong><br><span class="hint">Kürzel: ${esc(x.k)}</span></td><td class="n"><button class="btn sm" data-act="lstEdit" data-v="${art}" data-i="${i}">Ändern</button></td></tr>`).join('') + '</tbody></table>';

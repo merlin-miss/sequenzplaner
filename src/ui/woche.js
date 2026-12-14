@@ -304,7 +304,7 @@ export function editItem(k, p, id) {
     {k: 'fix', l: 'Termin (nur für Schulaufgaben und Kurzarbeiten fest)', t: 'select', o: L},
     {k: 'titel', l: 'Stundenthema', full: true}, {k: 'ziele', l: 'Lernziele (eins pro Zeile)', t: 'area'}, {k: 'inhalte', l: 'Inhalte (eine pro Zeile)', t: 'area'}, {k: 'notiz', l: 'Notiz', t: 'area'}, {k: 'ha', l: 'Hausaufgabe', t: 'area'},
     {k: 'ex', l: 'Hier ist eine Stegreifaufgabe möglich', t: 'check', full: true},
-    ...(an('material') ? [{k: 'material', l: 'Material aus der Aufgabenwerkstatt', t: 'mat', th: themenVon(k, p, it)}] : [])
+    ...(an('material') ? [{k: 'material', l: 'Material', t: 'mat', th: themenVon(k, p, it)}] : [])
   ], {...it, material: it.material || [], fix: it.fix || (row ? key(row) : ''), inhalte: (it.inhalte || []).join('\n'), ziele: (it.ziele || []).join('\n'), ex: !!it.ex}, async v => {
     const neu = {...it, typ: v.typ, titel: v.titel.trim(), inhalte: v.inhalte.split('\n').map(x => x.trim()).filter(Boolean), ziele: v.ziele.split('\n').map(x => x.trim()).filter(Boolean), notiz: v.notiz.trim(), ha: v.ha.trim(), ex: v.ex, material: v.material ?? it.material ?? []};
     if (v.typ === 'sa' || v.typ === 'ka') neu.fix = v.fix; else delete neu.fix;
@@ -347,7 +347,7 @@ function mehrMenu(k, r, it, v) {
   const hd = heute(), ln = it.typ === 'sa' || it.typ === 'ka', b = (act, t, sm, extra = '') => `<button data-act="${act}" data-v="${v}"${extra}>${t}<small>${sm}</small></button>`;
   return lnMenu(k, r, it, v)
     + b('haEdit', it.ha ? 'Hausaufgabe ändern' : 'Hausaufgabe eintragen', 'erscheint in der nächsten Stunde zum Kontrollieren')
-    + (an('material') && !ln ? b('matWahl', (it.material || []).length ? 'Material ändern' : 'Material zuordnen', 'Aufgaben aus der Aufgabenwerkstatt') : '')
+    + (an('material') && !ln ? b('matWahl', (it.material || []).length ? 'Material ändern' : 'Material zuordnen', 'Aufgaben zuordnen') : '')
     + (app.ki && an('verlauf') && !ln ? b('verlauf', it.verlauf ? 'Stundenverlauf ansehen' : 'Stundenverlauf mit KI', 'Phasen mit Minuten und Tafelbild') : '')
     + (r.d <= hd && !it.gehalten && !ln ? b('ist', 'Nur teilweise geschafft', 'Rest wird in der nächsten Stunde nachgeholt', ' data-a="teil"') : '')
     + (!it.gehalten && !ln && !it.fix ? b('ist', r.d <= hd ? 'Ist ausgefallen' : 'Fällt aus', 'mit einem Klick: der Stoff rückt eine Stunde nach', ' data-a="weg"') : '')

@@ -120,7 +120,7 @@ export function initHilfeTasten1() {
 }
 
 export async function themenImport(text) {
-  let o; try { o = JSON.parse(text); } catch { toast('Das ist kein gültiger Export der Aufgabenwerkstatt.'); return; }
+  let o; try { o = JSON.parse(text); } catch { toast('Das ist keine gültige Themen- oder Material-Datei.'); return; }
   const arr = Array.isArray(o) ? o : (findArr(o, 'themen') || []), auf = Array.isArray(o) ? [] : (findArr(o, 'aufgaben') || []);
   if (!arr.length && !auf.length) { toast('Im Export sind weder Lehrplanthemen noch Aufgaben.'); return; }
   let neu = 0, akt = 0, gleich = 0;
@@ -130,7 +130,7 @@ export async function themenImport(text) {
     if (alt && JSON.stringify({...alt, id: doc.id}) === JSON.stringify({...doc})) { gleich++; continue; }
     if (await put('themen', doc)) alt ? akt++ : neu++;
   }
-  /* Material: neue und geänderte schreiben, in der Werkstatt gelöschte entfernen */
+  /* Material: neue und geänderte schreiben, im Export fehlende entfernen */
   let mN = 0, mA = 0, mW = 0;
   if (auf.length) {
     const docs = auf.map(matDoc).filter(Boolean), ids = new Set(docs.map(d => d.id)), jobs = [];
@@ -143,7 +143,7 @@ export async function themenImport(text) {
   const teile = [];
   if (arr.length) teile.push(`Lehrplan: ${neu} neu, ${akt} aktualisiert${gleich ? ', ' + gleich + ' unverändert' : ''}`);
   if (auf.length) teile.push(`Material: ${mN} neu, ${mA} aktualisiert${mW ? ', ' + mW + ' entfernt' : ''}`);
-  else teile.push('keine Aufgaben im Export (in der Werkstatt „Alles exportieren“ wählen)');
+  else teile.push('keine Aufgaben im Export (Datei prüfen)');
   toast(teile.join(' · ') + '.');
 }
 /* Hover-Tipp im Kalender: was an diesem Tag unterrichtet wird */

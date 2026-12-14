@@ -50,7 +50,7 @@ export async function vertretungPdf(tmId) {
       if (x.vor) zeile(`Stand des Unterrichts: ${x.vor.titel}`, 10, 'italic', 3);
       zeile('Arbeitsauftrag', 11, 'bold', 1); zeile(vt.hinweis || '', 10, 'normal', 5);
       ms.forEach((m, j) => { zeile(`Aufgabe ${j + 1}${Number(m.minuten) ? '  (ca. ' + m.minuten + ' min)' : ''}`, 11, 'bold', 1); zeile(m.text, 10, 'normal', 5); });
-      if (!ms.length) zeile('Keine Aufgaben aus der Werkstatt ausgewählt.', 10, 'italic', 3);
+      if (!ms.length) zeile('Keine Aufgaben ausgewählt.', 10, 'italic', 3);
       txt += `${kLabel(x.k)} · ${langD(x.s.d)}, ${stdLabel(x.s)}\n${vt.hinweis || ''}\n${ms.map((m, j) => `${j + 1}. ${m.text}`).join('\n')}\n\n`; });
     await speichern(`Vertretung_${tm.von}.pdf`, doc.output('blob'), txt);
   } catch (e) { toast('PDF fehlgeschlagen: ' + (e?.message || 'Fehler')); }
@@ -66,7 +66,7 @@ export function vtStundeDlg(v) {
     {k: 'ziel', l: 'Ziel der Stunde (eins pro Zeile)', t: 'area'},
     {k: 'hinweis', l: 'Arbeitsauftrag', t: 'area'},
     {k: 'info', l: 'Hinweise für die Vertretung (optional, z. B. Raum, Sitzplan, Material im Fach)', t: 'area'},
-    ...(an('material') ? [{k: 'material', l: 'Aufgaben aus der Werkstatt', t: 'mat', th}] : [])
+    ...(an('material') ? [{k: 'material', l: 'Aufgaben', t: 'mat', th}] : [])
   ], {ziel: alt.ziel ?? (it.ziele || []).join('\n'), hinweis: auftrag, info: alt.info || '', material: alt.material || it.material || []}, async val => {
     const vt = {ziel: val.ziel.trim(), hinweis: val.hinweis.trim(), info: val.info.trim(), material: val.material || []};
     const cur = plan(k.id); await put('plaene', {...cur, items: cur.items.map(x => x.id === it.id ? {...x, vertretung: vt} : x)});
