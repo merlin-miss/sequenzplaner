@@ -59,7 +59,7 @@ export function startAssistent() {
       toast(meldung); location.hash = 'planung';
     }, null, [['Zurück', () => weiter(schritt2)]], 'Fertig');
     dateiLaden($('dlg').querySelector('textarea[name=themenText]'));
-    lehrplanHinweis($('dlg').querySelector('form'), () => ({fach: d.fach, jgst: Number(d.jgst) || '', kurs: d.kurs}));
+    lehrplanHinweis($('dlg').querySelector('form'), () => ({fach: d.fach === NEU ? '' : d.fach, fachName: d.fach === NEU ? String(d.fachNeu || '').trim() : undefined, jgst: Number(d.jgst) || '', kurs: d.kurs}));
   };
   schritt1();
 }
