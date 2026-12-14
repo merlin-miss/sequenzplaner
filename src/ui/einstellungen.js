@@ -146,8 +146,10 @@ function lpListe() {
   const box = $('lpListe'); if (!box) return;
   const g = lehrplanGruppen(S.themen), L = listen(), nm = (a, k) => (a.find(x => x.k === k) || {}).n || k;
   for (const k of [...lpWahl]) if (!g.some(x => x.key === k)) lpWahl.delete(k);
-  box.innerHTML = g.length ? g.map(x => `<label class="chk lpz"><input type="checkbox" data-lpw="${esc(x.key)}" ${lpWahl.has(x.key) ? 'checked' : ''}><span><b>${esc(nm(L.faecher, x.fach))} · Jahrgangsstufe ${esc(x.jgst)}${x.kurs ? ' · ' + esc(nm(L.kurse, x.kurs)) : ''}</b><br><span class="hint">${x.n} ${x.n === 1 ? 'Thema' : 'Themen'}${x.std ? `, zusammen ca. ${x.std} Std.` : ''}${x.eigen ? ' · selbst eingetragen' : ''}</span></span></label>`).join('')
+  box.innerHTML = g.length ? g.map(x => `<label class="chk lpz"><input type="checkbox" data-lpw="${esc(x.key)}" ${lpWahl.has(x.key) ? 'checked' : ''}><span><b>${esc(nm(L.faecher, x.fach))} · Jahrgangsstufe ${esc(x.jgst)}${x.kurs ? ' · ' + esc(nm(L.kurse, x.kurs)) : ''}</b><br><span class="hint">${x.n} ${x.n === 1 ? 'Thema' : 'Themen'}${x.std ? `, zusammen ca. ${x.std} Std.` : ''}${x.eigen ? ` · davon ${x.eigen} selbst eingetragen` : ''}</span></span></label>`).join('')
     : '<p class="hint" style="margin:0">Noch keine Lehrpläne gespeichert. Mit „Lehrplan einfügen …“ geht es los.</p>';
+  const wand = g.filter(x => x.eigen);
+  if (wand.length) box.insertAdjacentHTML('beforeend', `<div class="lpstat" style="margin-top:10px"><p class="hint" style="margin:0 0 6px">Selbst eingetragene Themen kannst du als Lehrplan übernehmen, wenn sie einer sind. Sie lassen sich dann wie die anderen Lehrpläne auswählen und weitergeben.</p>${wand.map(x => `<button type="button" class="btn sm" data-act="lpWandeln" data-v="${esc(x.key)}">${esc(nm(L.faecher, x.fach))} ${esc(x.jgst)}${x.kurs ? ' · ' + esc(nm(L.kurse, x.kurs)) : ''}: ${x.eigen} ${x.eigen === 1 ? 'Thema' : 'Themen'} als Lehrplan übernehmen</button>`).join(' ')}</div>`);
   const n = lpWahl.size, aus = n ? '' : ' disabled';
   $('lpAkt').innerHTML = g.length ? `<button class="btn sm" type="button" data-act="lpAlle">${n === g.length ? 'Auswahl aufheben' : 'Alle auswählen'}</button>
     <button class="btn pri" type="button" data-act="lpExp" data-v="datei"${aus}>${n ? `${n} ${n === 1 ? 'Lehrplan' : 'Lehrpläne'} als Datei speichern` : 'Als Datei speichern'}</button>
