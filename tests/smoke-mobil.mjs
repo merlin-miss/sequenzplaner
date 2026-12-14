@@ -105,8 +105,15 @@ await p.click('#dlg button[value=save]'); await p.waitForTimeout(600);
 pruefe((await p.locator('#thInfo').innerText()).includes('M 9 (2)'), 'Lehrplan für Mathematik 9 gespeichert');
 /* KI-Prompt für den Lehrplan */
 await p.evaluate(() => { window.__prompt = ''; Object.defineProperty(navigator, 'clipboard', {value: {writeText: async t => { window.__prompt = t; }}, configurable: true}); });
-await p.click('[data-act=lpPrompt][data-v=leer]'); await p.waitForTimeout(200);
-pruefe((await p.evaluate(() => window.__prompt)).includes('[Fach eintragen]'), 'Lehrplan-Seite: KI-Prompt mit Platzhaltern in der Zwischenablage');
+await p.click('[data-act=lpPrompt][data-v=leer]'); await p.waitForTimeout(300);
+pruefe((await p.locator('#dlg').innerText()).includes('KI-Prompt für den Lehrplan'), 'Lehrplan-Seite: Mini-Popup fragt Fach und Jahrgangsstufe ab');
+await p.selectOption('#f-fach', 'M');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(200);
+pruefe((await p.evaluate(() => window.__prompt)) === '' && await p.locator('#dlg').evaluate(d => d.open), 'Mini-Popup: ohne Jahrgangsstufe wird nichts kopiert und der Dialog bleibt offen');
+await p.fill('#f-jgst', '8');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(300);
+const pp = await p.evaluate(() => window.__prompt);
+pruefe(pp.includes('- Fach: Mathematik') && pp.includes('- Jahrgangsstufe: 8') && !pp.includes('eintragen]') && !(await p.locator('#dlg').evaluate(d => d.open)), 'Mini-Popup: Prompt ohne Platzhalter in der Zwischenablage, Dialog schließt');
 await p.click('[data-act=lpNeu]'); await p.waitForTimeout(300);
 await p.selectOption('#f-fach', 'M'); await p.fill('#f-jgst', '7');
 await p.click('#dlg [data-lpprompt]'); await p.waitForTimeout(200);

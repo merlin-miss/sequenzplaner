@@ -136,16 +136,14 @@ Die Schülerinnen und Schüler
 * …
 Inhalte zu den Kompetenzen
 * …`;
-/* ziel: {fach, jgst, kurs} mit Namen statt Kürzeln; fehlende Angaben werden zu Platzhaltern in eckigen Klammern */
+/* ziel: {fach, jgst, kurs} mit Namen statt Kürzeln. Fach und Jahrgangsstufe müssen vorher erfragt sein; fehlende Angaben werden weggelassen, nie durch Platzhalter ersetzt. */
 export function lehrplanPrompt({fach, jgst, kurs} = {}) {
-  const f = String(fach || '').trim() || '[Fach eintragen]', j = String(jgst || '').trim() || '[Jahrgangsstufe eintragen]';
-  const k = String(kurs || '').trim(), kursZeile = k && !/^regul/i.test(k) ? `\n- Kursart bzw. Ausbildungsrichtung: ${k}` : '';
+  const f = String(fach || '').trim(), j = String(jgst || '').trim(), k = String(kurs || '').trim();
+  const zeilen = [`- Bundesland und Schulart: Bayern, Gymnasium (LehrplanPLUS, https://www.lehrplanplus.bayern.de)`, f && `- Fach: ${f}`, j && `- Jahrgangsstufe: ${j}`, k && !/^regul/i.test(k) && `- Kursart bzw. Ausbildungsrichtung: ${k}`].filter(Boolean).join('\n');
   return `Du hilfst mir bei der Unterrichtsplanung an einem bayerischen Gymnasium. Recherchiere den offiziellen Lehrplan und gib ihn mir in genau dem unten beschriebenen Textformat zurück. Ich füge deine Antwort unverändert in ein Planungsprogramm ein.
 
 GEWÜNSCHTER LEHRPLAN
-- Bundesland und Schulart: Bayern, Gymnasium (LehrplanPLUS, https://www.lehrplanplus.bayern.de)
-- Fach: ${f}
-- Jahrgangsstufe: ${j}${kursZeile}
+${zeilen}
 
 Nimm den aktuell gültigen Fachlehrplan genau dieser Jahrgangsstufe (bei Fächern mit Varianten genau die genannte). Brauchst du dafür einen Internetzugriff und hast keinen, sag es mir ausdrücklich, statt etwas aus dem Gedächtnis zu schreiben. Erfinde nichts und lass nichts weg. Bist du bei einer Stelle unsicher, schreibe sie trotzdem hin und setze danach „[unsicher]“.
 

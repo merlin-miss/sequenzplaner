@@ -415,10 +415,29 @@ export async function eigeneUebernehmen(key) {
 
 /* ----- KI-Prompt für den Lehrplan in die Zwischenablage ----- */
 export const PROMPT_HINWEIS = 'Prompt kopiert. In eine KI mit Internetzugang einfügen (z. B. Claude oder ChatGPT), die Antwort kopieren und hier als Lehrplantext einfügen.';
-/* ziel: {fach, jgst, kurs} mit Kürzeln oder null (dann Platzhalter); nach: Element, hinter dem im Notfall der Text zum Kopieren erscheint */
+/* Prompt in die Zwischenablage; fehlen Fach oder Jahrgangsstufe, fragt ein kleines Popup sie ab (nie Platzhalter im Text).
+   ziel: {fach, jgst, kurs, fachName?} mit Kürzeln oder null; nach: Element, hinter dem im Notfall der Text zum Kopieren erscheint */
 export async function promptKopieren(ziel, nach) {
-  const text = lehrplanPrompt(ziel ? {fach: ziel.fach ? fachName(ziel.fach) : '', jgst: ziel.jgst, kurs: ziel.kurs ? kursName(ziel.kurs) : ''} : {});
-  try { await navigator.clipboard.writeText(text); toast(ziel ? PROMPT_HINWEIS : PROMPT_HINWEIS.replace('Prompt kopiert.', 'Prompt kopiert. Fach und Jahrgangsstufe in den eckigen Klammern noch eintragen.')); return true; }
+  if (ziel && (ziel.fach || ziel.fachName) && Number(ziel.jgst)) return promptSchreiben(ziel, nach);
+  if ($('dlg').open) {
+    toast('Bitte erst Fach und Jahrgangsstufe eintragen, dann den Prompt kopieren.');
+    $('dlg').querySelector('input[name=jgst]')?.focus();
+    return false;
+  }
+  const L = listen();
+  openForm('KI-Prompt für den Lehrplan', [
+    {k: 'fach', l: 'Für welches Fach?', t: 'select', o: L.faecher.map(f => [f.k, f.n]), full: true},
+    {k: 'jgst', l: 'Jahrgangsstufe', t: 'num', req: 'Bitte die Jahrgangsstufe eintragen.'},
+    {k: 'kurs', l: 'Kursart (nur falls der Lehrplan sich unterscheidet)', t: 'select', o: [['', 'keine Angabe'], ...L.kurse.map(f => [f.k, f.n])]}
+  ], {fach: ziel?.fach || L.faecher[0].k, jgst: ziel?.jgst || '', kurs: ziel?.kurs || ''}, async v => {
+    const ok = await promptSchreiben({fach: v.fach, jgst: Number(v.jgst), kurs: v.kurs}, $('dlg').querySelector('.gen'));
+    if (!ok) return false;
+  }, null, [], 'Prompt kopieren');
+  return true;
+}
+async function promptSchreiben(ziel, nach) {
+  const text = lehrplanPrompt({fach: ziel.fachName || fachName(ziel.fach), jgst: ziel.jgst, kurs: ziel.kurs ? kursName(ziel.kurs) : ''});
+  try { await navigator.clipboard.writeText(text); toast(PROMPT_HINWEIS); return true; }
   catch {
     if (!nach) { toast('Kopieren hat nicht geklappt.'); return false; }
     let ta = nach.parentNode.querySelector('textarea[data-promptnotfall]');

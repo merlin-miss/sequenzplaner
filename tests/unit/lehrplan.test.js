@@ -172,10 +172,10 @@ describe('KI-Prompt für den Lehrplan', () => {
     expect(p).toContain('- Fach: Informatik'); expect(p).toContain('- Jahrgangsstufe: 10'); expect(p).toContain('Kursart bzw. Ausbildungsrichtung: NTG');
     expect(p).toContain('lehrplanplus.bayern.de'); expect(p).toContain('Lernbereich 1:'); expect(p).toContain('Inhalte zu den Kompetenzen');
   });
-  it('lässt die Kursart „regulärer Unterricht“ weg und setzt Platzhalter für fehlende Angaben', () => {
+  it('lässt die Kursart „regulärer Unterricht“ weg und nie Platzhalter im Text', () => {
     expect(lehrplanPrompt({fach: 'Deutsch', jgst: 8, kurs: 'regulärer Unterricht'})).not.toContain('Kursart');
     const leer = lehrplanPrompt();
-    expect(leer).toContain('[Fach eintragen]'); expect(leer).toContain('[Jahrgangsstufe eintragen]');
+    expect(leer).not.toContain('eintragen]'); expect(leer).not.toContain('- Fach:'); expect(leer).not.toContain('- Jahrgangsstufe:');
   });
   it('das Beispiel im Prompt wird vom Programm selbst richtig gelesen', () => {
     const r = parseLehrplan(PROMPT_BEISPIEL);
