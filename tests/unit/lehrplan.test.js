@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {lehrplanUebersicht, fehlende, lehrplanGruppen, lehrplanPaket, lehrplanKopf, lehrplanPasst, lehrplanThemen, parseLehrplan} from '../../src/core/lehrplan.js';
+import {eigeneAlsLehrplan, istLehrplan, lehrplanUebersicht, fehlende, lehrplanGruppen, lehrplanPaket, lehrplanKopf, lehrplanPasst, lehrplanThemen, parseLehrplan} from '../../src/core/lehrplan.js';
 import {lbNr, lbStd, stdVorschlag} from '../../src/core/sequenz.js';
 
 const MIT_PUNKTEN = `Informatik 11 (NTG)
@@ -147,5 +147,21 @@ describe('Hinweis beim Anlegen einer Klasse', () => {
     const eigen = [{id: 'x', fach: 'MUS', jgst: 7, titel: 'Rhythmus', lernbereich: '', std: 4, eigen: true}];
     expect(lehrplanUebersicht(eigen)).toMatchObject({n: 1, lehrplan: 0, eigen: 1, std: 4});
     expect(lehrplanUebersicht([])).toMatchObject({n: 0, lehrplan: 0, eigen: 0, std: 0});
+  });
+});
+
+describe('Selbst eingetragene Themen als Lehrplan', () => {
+  const alt = {id: 'wr-9-1', fach: 'WR', jgst: 9, kurs: '', lernbereich: 'Lernbereich 1: Markt (ca. 10 Std.)', titel: 'Markt'};
+  const eigen = [1, 2].map(i => ({id: 'eigen-' + i, eigen: true, fach: 'WR', jgst: 9, kurs: '', lernbereich: 'Eigene Themen', titel: 'T' + i, std: 4}));
+  it('früher eingespielte Themen zählen als Lehrplan, nur „eigen“ als selbst eingetragen', () => {
+    expect(istLehrplan(alt)).toBe(true); expect(istLehrplan(eigen[0])).toBe(false); expect(istLehrplan({...eigen[0], lehrplan: true})).toBe(true);
+    expect(lehrplanUebersicht([alt, ...eigen])).toMatchObject({lehrplan: 1, eigen: 2});
+    expect(lehrplanGruppen([alt, ...eigen])[0].eigen).toBe(2);
+  });
+  it('Übernehmen ändert nur die Kennzeichnung und behält die IDs', () => {
+    const r = eigeneAlsLehrplan([alt, ...eigen, {...eigen[0], id: 'x', fach: 'D'}], 'WR|9|');
+    expect(r.map(t => t.id)).toEqual(['eigen-1', 'eigen-2']);
+    expect(r.every(t => t.lehrplan === true && !('eigen' in t) && t.std === 4)).toBe(true);
+    expect(eigeneAlsLehrplan(r, 'WR|9|')).toEqual([]);
   });
 });

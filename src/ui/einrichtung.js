@@ -3,7 +3,7 @@ import {OH_URL, angleichen, ferienAusOH, ferienUnterschiede, ohZeitraum, partner
 import {TAGE, add, heute, key, kurzD, langD, newId, sumL, tageZw} from '../core/datum.js';
 import {sjAktuell, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
 import {parseThemen, stdRegeln} from '../core/fachvorlagen.js';
-import {lehrplanKopf, lehrplanPaket, lehrplanPasst, lehrplanThemen, lehrplanUebersicht, parseLehrplan} from '../core/lehrplan.js';
+import {lehrplanKopf, lehrplanPaket, lehrplanPasst, eigeneAlsLehrplan, istLehrplan, lehrplanThemen, lpSchluessel, lehrplanUebersicht, parseLehrplan} from '../core/lehrplan.js';
 import {themenFuer_, zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {ARTEN, S, allg, listen, plan} from '../core/zustand.js';
@@ -322,7 +322,7 @@ export async function lehrplanSpeichern(ziel, text) {
   const neu = lehrplanThemen(lb, ziel), ids = new Set(neu.map(t => t.id));
   let n = 0; for (const t of neu) if (await put('themen', t)) n++;
   /* ein neuer Text ersetzt den bisherigen Lehrplan dieser Gruppe, übrig gebliebene alte Lernbereiche fallen weg */
-  for (const t of S.themen.filter(t => t.lehrplan && t.fach === ziel.fach && Number(t.jgst) === Number(ziel.jgst) && (t.kurs || '') === (ziel.kurs || '') && !ids.has(t.id))) await del('themen', t.id);
+  for (const t of S.themen.filter(t => istLehrplan(t) && t.fach === ziel.fach && Number(t.jgst) === Number(ziel.jgst) && (t.kurs || '') === (ziel.kurs || '') && !ids.has(t.id))) await del('themen', t.id);
   for (const x in cfgEdit) delete cfgEdit[x];
   return n;
 }
@@ -347,7 +347,7 @@ export function lehrplanEinfuegen(vorgabe, danach) {
     const ta = $('f-text'); if (ta) ta.rows = 9;
   };
   const dialog2 = (ziel, lb) => {
-    const vorhanden = S.themen.filter(t => t.lehrplan && t.fach === ziel.fach && Number(t.jgst) === Number(ziel.jgst) && (t.kurs || '') === (ziel.kurs || '')).length;
+    const vorhanden = S.themen.filter(t => istLehrplan(t) && t.fach === ziel.fach && Number(t.jgst) === Number(ziel.jgst) && (t.kurs || '') === (ziel.kurs || '')).length;
     const L2 = listen(), name = (a, k) => (a.find(x => x.k === k) || {}).n || k;
     const warn = lehrplanPasst(lehrplanKopf(d.text), {jgst: ziel.jgst, fachName: name(L2.faecher, ziel.fach), kurs: ziel.kurs, kursName: name(L2.kurse, ziel.kurs)});
     openForm('Lehrplan prüfen · ' + ziele(ziel), [
@@ -387,14 +387,25 @@ export function lehrplanHinweis(form, holeZiel) {
     const wo = `${fachName(z.fach)} · Jahrgangsstufe ${z.jgst || '?'}${z.kurs ? ' · ' + kursName(z.kurs) : ''}`;
     let h;
     if (u.lehrplan) h = `<p class="lpok"><b>✓ Für ${esc(wo)} ist schon ein Lehrplan gespeichert.</b> Er wird für diese Klasse verwendet.</p><ul class="infol">${u.titel.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${u.eigen ? `<p class="hint">Dazu ${u.eigen} selbst eingetragene${u.eigen === 1 ? 's Thema' : ' Themen'}.</p>` : ''}`;
-    else if (u.eigen) h = `<p class="lpok"><b>Für ${esc(wo)} sind ${u.eigen} selbst eingetragene ${u.eigen === 1 ? 'Thema' : 'Themen'} gespeichert, aber noch kein Lehrplan.</b></p>`;
+    else if (u.eigen) h = `<p class="lpok"><b>Für ${esc(wo)} sind ${u.eigen} selbst eingetragene ${u.eigen === 1 ? 'Thema' : 'Themen'} gespeichert, aber noch kein Lehrplan.</b></p><p class="hint" style="margin:4px 0 0">Passen sie als Lehrplan, kannst du sie als solchen übernehmen. Dann gelten sie wie ein eingefügter Lehrplan.</p><p style="margin:6px 0 0"><button type="button" class="btn sm" data-lpwandeln>${u.eigen === 1 ? 'Dieses Thema' : 'Diese ' + u.eigen + ' Themen'} als Lehrplan übernehmen</button></p>`;
     else h = `<p class="lpnein"><b>Für ${esc(wo)} gibt es noch keinen Lehrplan.</b> Am schnellsten ist es, ihn von lehrplanplus.bayern.de zu kopieren und einzufügen. Er gilt dann auch für alle späteren Klassen.</p>`;
     h += `<p style="margin:6px 0 0"><button type="button" class="btn sm${u.lehrplan || offen ? '' : ' pri'}" data-lpknopf>${offen ? 'Eingabefeld ausblenden' : u.lehrplan ? 'Anderen Lehrplantext einfügen (ersetzt den gespeicherten) …' : 'Lehrplantext einfügen …'}</button></p>`;
     if (offen && u.lehrplan) h += '<p class="hint" style="margin:6px 0 0">Der eingefügte Text ersetzt den gespeicherten Lehrplan für dieses Fach, diese Stufe und Kursart.</p>';
-    box.innerHTML = h;
+    if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; } /* unveränderten Inhalt nicht ersetzen: sonst geht ein Klick verloren, der gerade ein Feld verlässt */
   };
-  box.addEventListener('click', ev => { if (!ev.target.closest('[data-lpknopf]')) return; wrap.hidden = !wrap.hidden; zeige(); if (!wrap.hidden) ta.focus(); });
-  form.addEventListener('change', ev => { if (ev.target !== ta) zeige(); });
+  box.addEventListener('click', async ev => {
+    if (ev.target.closest('[data-lpwandeln]')) { const z = holeZiel(); await eigeneUebernehmen(lpSchluessel({fach: z.fach, jgst: z.jgst, kurs: z.kurs})); zeige(); return; }
+    if (!ev.target.closest('[data-lpknopf]')) return; wrap.hidden = !wrap.hidden; zeige(); if (!wrap.hidden) ta.focus(); });
+  form.addEventListener('change', ev => { if (['fach', 'jgst', 'kurs'].includes(ev.target.name)) zeige(); });
   form.addEventListener('input', ev => { if (ev.target.name === 'jgst') zeige(); });
   zeige();
+}
+
+/* Selbst eingetragene Themen einer Gruppe (Fach, Jahrgangsstufe, Kursart) als Lehrplan übernehmen */
+export async function eigeneUebernehmen(key) {
+  const docs = eigeneAlsLehrplan(S.themen, key); let n = 0;
+  for (const d of docs) if (await put('themen', d)) n++;
+  for (const x in cfgEdit) delete cfgEdit[x];
+  if (n) toast(`${n} ${n === 1 ? 'Thema' : 'Themen'} als Lehrplan übernommen. Sie gelten wie ein eingefügter Lehrplan für alle Klassen dieses Fachs und dieser Stufe.`);
+  return n;
 }

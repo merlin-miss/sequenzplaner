@@ -111,7 +111,18 @@ pruefe((await p.locator('#dlg .lpstat').innerText()).includes('schon ein Lehrpla
 await p.fill('#f-jgst', '5'); await p.dispatchEvent('#f-jgst', 'input'); await p.waitForTimeout(150);
 pruefe((await p.locator('#dlg .lpstat').innerText()).includes('noch keinen Lehrplan'), 'Klasse anlegen: Hinweis wechselt mit der Jahrgangsstufe');
 await p.click('#dlg button[value=x]'); await p.waitForTimeout(200);
+/* selbst eingetragene Themen als Lehrplan übernehmen */
+await p.click('[data-act=klNeu]'); await p.waitForTimeout(300);
+await p.selectOption('#f-fach', 'M'); await p.fill('#f-jgst', '6'); await p.fill('#f-name', '6a'); await p.fill('#dlg textarea[name=themenText]', 'Brüche; 10\nDezimalzahlen; 8');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(600);
+await p.click('[data-act=klNeu]'); await p.waitForTimeout(300);
+await p.selectOption('#f-fach', 'M'); await p.fill('#f-jgst', '6'); await p.waitForTimeout(150);
+pruefe((await p.locator('#dlg .lpstat').innerText()).includes('2 selbst eingetragene Themen') && await p.locator('#dlg [data-lpwandeln]').count() === 1, 'Klasse anlegen: selbst eingetragene Themen werden erkannt und zum Übernehmen angeboten');
+await p.click('#dlg [data-lpwandeln]'); await p.waitForTimeout(500); /* Jahrgangsstufe war zuletzt im Feld: der Klick darf nicht verloren gehen */
+pruefe((await p.locator('#dlg .lpstat').innerText()).includes('schon ein Lehrplan gespeichert') && await p.locator('#dlg [data-lpwandeln]').count() === 0, 'Nach dem Übernehmen gilt es als gespeicherter Lehrplan');
+await p.click('#dlg button[value=x]'); await p.waitForTimeout(200);
 await p.click('#einTabs [data-v=lehrplan]'); await p.waitForTimeout(300);
+pruefe(await p.locator('#lpListe label', {hasText: 'Mathematik'}).filter({hasText: 'Jahrgangsstufe 6'}).count() === 1 && await p.locator('#lpListe [data-act=lpWandeln]', {hasText: 'Mathematik'}).count() === 0, 'Übernommene Themen stehen in der Liste der Lehrpläne zum Weitergeben');
 /* Lehrpläne weitergeben: auswählen, kopieren, bei jemand anderem einspielen */
 await p.evaluate(() => { window.__kopie = ''; Object.defineProperty(navigator, 'clipboard', {value: {writeText: async t => { window.__kopie = t; }}, configurable: true}); });
 pruefe(await p.locator('[data-act=lpExp][data-v=datei]').isDisabled(), 'Export ist ohne Auswahl gesperrt');
@@ -124,7 +135,7 @@ pruefe(!!dl && dl.suggestedFilename().endsWith('.sqlehrplan.json'), 'Export als 
 await p.click('[data-act=lpExp][data-v=kopie]'); await p.waitForTimeout(300);
 const kopie = JSON.parse(await p.evaluate(() => window.__kopie));
 pruefe(kopie.format === 'sequenzplaner-lehrplaene' && kopie.themen.some(t => t.fach === 'M' && t.jgst === 9 && t.lehrplan), 'Kopierter Export enthält die Lehrpläne');
-const fremd = {...kopie, faecher: [{k: 'ZZZ', n: 'Zeichnen'}], kurse: [], themen: kopie.themen.filter(t => t.fach === 'M').map(t => ({...t, id: t.id.replace('-M-', '-ZZZ-'), fach: 'ZZZ'}))};
+const fremd = {...kopie, faecher: [{k: 'ZZZ', n: 'Zeichnen'}], kurse: [], themen: kopie.themen.filter(t => t.fach === 'M' && t.jgst === 9 && t.lehrplan).map(t => ({...t, id: t.id.replace('-M-', '-ZZZ-'), fach: 'ZZZ'}))};
 await p.fill('#thJson', JSON.stringify(fremd)); await p.dispatchEvent('#thJson', 'paste'); await p.waitForTimeout(700);
 pruefe((await p.locator('#thInfo').innerText()).includes('ZZZ 9') && (await p.locator('#lstFaecher').innerText()).includes('Zeichnen'), 'Eingespielte Datei legt unbekanntes Fach und dessen Lehrplan an');
 await p.locator('#lpListe label', {hasText: 'Zeichnen'}).click(); await p.waitForTimeout(150);
@@ -140,7 +151,7 @@ await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 await p.locator('#dlg label[title="Di 2. Stunde"]').first().click(); await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(1200);
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(500);
-pruefe(await p.locator('#klList .kc').count() === 3 && (await p.locator('#klList').innerText()).includes('Politik und Gesellschaft'), 'Assistent legt ein neues Fach samt Klasse an');
+pruefe(await p.locator('#klList .kc').count() === 4 && (await p.locator('#klList').innerText()).includes('Politik und Gesellschaft'), 'Assistent legt ein neues Fach samt Klasse an');
 await p.evaluate(() => { location.hash = 'planung'; }); await p.waitForTimeout(400);
 await ansicht('Planung (Klasse Politik und Gesellschaft)', 'planung');
 await ansicht('Woche', 'woche');

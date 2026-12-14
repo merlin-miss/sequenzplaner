@@ -88,13 +88,16 @@ export function lehrplanPasst(kopf, ziel) {
 /* ----- Lehrpläne weitergeben: Auswahl exportieren, Datei lesen ----- */
 export const LP_FORMAT = 'sequenzplaner-lehrplaene';
 const std = t => Number(t.std) > 0 ? Number(t.std) : (Number((String(t.lernbereich).match(/ca\.?\s*(\d+)\s*Std/i) || [])[1]) || 0);
+/* Lehrplan sind eingefügte Lernbereiche und alles, was nicht ausdrücklich „selbst eingetragen“ ist (z. B. früher eingespielte Themen).
+   Selbst eingetragen (eigen) gilt nur, solange es nicht in einen Lehrplan übernommen wurde. */
+export const istLehrplan = t => !!t.lehrplan || !t.eigen;
 export const lpSchluessel = t => `${t.fach}|${t.jgst}|${t.kurs || ''}`;
 /* gespeicherte Themen, zusammengefasst je Fach, Jahrgangsstufe und Kursart */
 export function lehrplanGruppen(themen) {
   const m = new Map();
   for (const t of themen) {
     const k = lpSchluessel(t), g = m.get(k) || {key: k, fach: t.fach, jgst: t.jgst, kurs: t.kurs || '', n: 0, std: 0, eigen: 0};
-    g.n++; g.std += std(t); if (t.eigen) g.eigen++; m.set(k, g);
+    g.n++; g.std += std(t); if (!istLehrplan(t)) g.eigen++; m.set(k, g);
   }
   return [...m.values()].sort((a, b) => String(a.fach).localeCompare(String(b.fach)) || Number(a.jgst) - Number(b.jgst) || a.kurs.localeCompare(b.kurs));
 }
@@ -110,6 +113,9 @@ export const fehlende = (vorhanden, neu) => (Array.isArray(neu) ? neu : []).filt
 
 /* Was für ein Fach/eine Jahrgangsstufe/eine Kursart schon gespeichert ist (für den Hinweis beim Anlegen einer Klasse) */
 export function lehrplanUebersicht(themen) {
-  const lp = themen.filter(t => t.lehrplan), eigen = themen.filter(t => !t.lehrplan);
+  const lp = themen.filter(istLehrplan), eigen = themen.filter(t => !istLehrplan(t));
   return {n: themen.length, lehrplan: lp.length, eigen: eigen.length, std: themen.reduce((s, t) => s + std(t), 0), titel: lp.map(t => t.lernbereich || t.titel)};
 }
+
+/* Selbst eingetragene Themen einer Gruppe als Lehrplan übernehmen: Kennzeichnung ändern, IDs bleiben (bestehende Sequenzen verweisen darauf) */
+export const eigeneAlsLehrplan = (themen, key) => themen.filter(t => lpSchluessel(t) === key && !istLehrplan(t)).map(t => { const neu = {...t, lehrplan: true}; delete neu.eigen; return neu; });
