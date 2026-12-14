@@ -107,3 +107,9 @@ export function lehrplanPaket(themen, keys, {faecher = [], kurse = []} = {}, dat
 }
 /* Fächer oder Kursarten aus einer Datei, die es hier noch nicht gibt */
 export const fehlende = (vorhanden, neu) => (Array.isArray(neu) ? neu : []).filter(x => x && x.k && x.n && !vorhanden.some(v => v.k === x.k)).map(({k, n, typ}) => ({k, n, ...(typ ? {typ} : {})}));
+
+/* Was für ein Fach/eine Jahrgangsstufe/eine Kursart schon gespeichert ist (für den Hinweis beim Anlegen einer Klasse) */
+export function lehrplanUebersicht(themen) {
+  const lp = themen.filter(t => t.lehrplan), eigen = themen.filter(t => !t.lehrplan);
+  return {n: themen.length, lehrplan: lp.length, eigen: eigen.length, std: themen.reduce((s, t) => s + std(t), 0), titel: lp.map(t => t.lernbereich || t.titel)};
+}
