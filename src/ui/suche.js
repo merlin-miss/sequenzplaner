@@ -48,7 +48,7 @@ function cmdEintraege() {
   if (an('material')) for (const m of S.material) E.push({g: 'Material', ic: artK(m.art).slice(0, 3), t: m.titel, sub: [m.art, m.afb ? 'AFB ' + m.afb : '', (m.themaIds || []).map(x => thema(x)?.titel).filter(Boolean)[0] || ''].filter(Boolean).join(' · '), run: () => matZeig(m.id), s: matSuch(m), mat: 1});
   for (const t of termineSj(ui.sj)) add('Termine', 'tm', t.titel, `${kurzD(t.von)}${t.bis && t.bis !== t.von ? ' – ' + kurzD(t.bis) : ''} · ${ARTEN[t.art]?.n || t.art || 'Termin'}`, () => { geh('kalender', () => cmdTun('tmEdit', t.id)); });
   /* Aktionen */
-  const A = [['Neuer Termin', 'Ausfall, Klassenfahrt, Sperrzeit …', () => geh('kalender', () => cmdTun('tmNeu'))], ['Neue Klasse anlegen', 'Fach, Jahrgangsstufe, Stundenplan', () => cmdTun('klNeu')],
+  const A = [['Neuer Termin', 'Ausfall, Klassenfahrt, Sperrzeit …', () => geh('kalender', () => cmdTun('tmNeu'))], ['Klasse anlegen und planen', 'Stundenplan, Lehrplan, Leistungsnachweise, Sequenz', () => cmdTun('klNeu')],
     ['Wochenplan kopieren', 'alle Stunden der Woche als Text', () => geh('woche', () => cmdTun('kbWoche'))], ['Woche als PDF drucken', 'A4 mit Stunden, HA, Material, To-dos', () => wocheDruck(wocheStart())], ['In den Mac-Kalender übernehmen', 'Stunden als .ics-Datei', () => cmdTun('macOpen')],
     ['Themen und Material aus Datei einspielen', 'Export-Datei einspielen', () => cmdTun('thOpen')]];
   if (kA && plan(kA.id)) A.push(['Themen und Prüfungen ändern', kLabel(kA), () => geh('planung', () => cmdTun('cfgOpen'))], ['KI: fehlende Lernziele ergänzen', kLabel(kA), () => geh('planung', () => cmdTun('kiTitel'))], ['Letzte Änderung rückgängig', kLabel(kA), () => geh('planung', () => cmdTun('undo'))],

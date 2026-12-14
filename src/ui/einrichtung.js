@@ -3,8 +3,8 @@ import {OH_URL, angleichen, ferienAusOH, ferienUnterschiede, ohZeitraum, partner
 import {TAGE, add, heute, key, kurzD, langD, newId, sumL, tageZw} from '../core/datum.js';
 import {wochentagDatum} from '../core/kalender.js';
 import {sjAktuell, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
-import {parseThemen, stdRegeln} from '../core/fachvorlagen.js';
-import {lehrplanKopf, lehrplanPaket, lehrplanPasst, eigeneAlsLehrplan, istLehrplan, lehrplanPrompt, lehrplanThemen, lpSchluessel, lehrplanUebersicht, parseLehrplan} from '../core/lehrplan.js';
+import {parseThemen} from '../core/fachvorlagen.js';
+import {lehrplanKopf, lehrplanLage, lehrplanPaket, lehrplanPasst, eigeneAlsLehrplan, istLehrplan, lehrplanPrompt, lehrplanThemen, lpSchluessel, lehrplanUebersicht, parseLehrplan} from '../core/lehrplan.js';
 import {themenFuer_, zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {ARTEN, S, allg, listen, plan} from '../core/zustand.js';
@@ -36,9 +36,9 @@ export function renderKlassen() {
     : `<div class="empty">Für ${sjLabel(ui.sj)} sind noch keine Klassen angelegt.</div>`;
 }
 export function editKlasse(k) {
-  const neu = !k, L = listen();
-  k = k || {id: newId('k'), sj: ui.sj, name: '', fach: L.faecher[0].k, jgst: 9, kurs: L.kurse[0].k, zeitraum: 'jahr', slots: [], notiz: ''};
-  openForm(neu ? 'Klasse anlegen' : 'Klasse bearbeiten', [
+  if (!k) return; /* z. B. veraltete Kennung; neue Klassen legt der Assistent an */
+  const L = listen();
+  openForm('Klasse bearbeiten', [
     {k: 'name', l: 'Klasse oder Kurs (z. B. 9a, Q12 inf1)', req: 'Bitte einen Namen für die Klasse eintragen, z. B. 9a.'}, {k: 'fach', l: 'Fach', t: 'select', o: L.faecher.map(f => [f.k, f.n])},
     {k: 'jgst', l: 'Jahrgangsstufe', t: 'num'}, {k: 'kurs', l: 'Kursart', t: 'select', o: L.kurse.map(f => [f.k, f.n])},
     {k: 'zeitraum', l: 'Zeitraum', t: 'select', o: [['jahr', 'ganzes Schuljahr'], ['hj1', 'nur 1. Halbjahr'], ['hj2', 'nur 2. Halbjahr']], full: true},
@@ -46,27 +46,11 @@ export function editKlasse(k) {
     {k: 'slots', l: 'Stunden im Stundenplan (antippen)', t: 'plan'},
     {k: 'wechsel', l: 'Ab dem 2. Halbjahr gilt ein anderer Stundenplan', t: 'check', full: true},
     {k: 'slots2', l: 'Stundenplan ab dem 2. Halbjahr', t: 'plan', hide: !k.wechsel},
-    {k: 'notiz', l: 'Notiz (optional)', t: 'area'},
-    ...(neu ? [{k: 'regelnAnl', l: 'Regeln für Leistungsnachweise vorschlagen (nur wenn es für dieses Fach noch keine gibt)', t: 'check', full: true},
-      {k: 'lehrplanText', l: 'Lehrplantext von lehrplanplus.bayern.de (Lernbereiche kopieren und hier einfügen)', t: 'area'},
-      {k: 'themenText', l: 'Themen für diese Klasse (optional): ein Thema pro Zeile, wenn du magst mit Stunden, z. B. „Bruchrechnen; 12“. Geht auch später in der Planung.', t: 'area'}] : [])
-  ], {...k, wechsel: !!k.wechsel, slots2: k.slots2 || k.slots || [], regelnAnl: true, themenText: '', lehrplanText: ''}, async v => {
-    if (neu && String(v.lehrplanText || '').trim() && !parseLehrplan(v.lehrplanText).length) {
-      const el = $('f-lehrplanText'); el.closest('div').hidden = false; el.classList.add('ungueltig'); el.setAttribute('aria-invalid', 'true');
-      el.insertAdjacentHTML('afterend', '<p class="fehl" role="alert">Keine Lernbereiche gefunden. Der Text muss Zeilen wie „Lernbereich 1: … (ca. 20 Std.)“ enthalten, oder das Feld leer lassen.</p>'); el.focus(); return false;
-    }
-    if (neu) ui.klasse = k.id;
+    {k: 'notiz', l: 'Notiz (optional)', t: 'area'}
+  ], {...k, wechsel: !!k.wechsel, slots2: k.slots2 || k.slots || []}, async v => {
     const kl = {...k, name: v.name.trim(), fach: v.fach, jgst: Number(v.jgst) || '', kurs: v.kurs, zeitraum: v.zeitraum, slots: v.slots, wechsel: v.wechsel && v.slots2.length > 0, slots2: v.wechsel ? v.slots2 : [], notiz: v.notiz.trim()};
-    if (!await put('klassen', kl)) return;
-    if (neu && v.regelnAnl) for (const r of stdRegeln(L.faecher.filter(f => f.k === kl.fach), S.regeln)) await put('regeln', {id: newId('r'), ...r});
-    if (neu && String(v.lehrplanText || '').trim()) await lehrplanSpeichern({fach: kl.fach, jgst: kl.jgst, kurs: kl.kurs}, v.lehrplanText);
-    if (neu && String(v.themenText || '').trim()) await themenSpeichern(kl, v.themenText);
-  }, neu ? null : async () => { await del('klassen', k.id); });
-  if (neu) {
-    const f = $('dlg').querySelector('form');
-    dateiLaden(f.querySelector('textarea[name=themenText]'));
-    lehrplanHinweis(f, () => ({fach: f.elements.fach.value, jgst: Number(f.elements.jgst.value) || '', kurs: f.elements.kurs.value}));
-  }
+    await put('klassen', kl);
+  }, async () => { await del('klassen', k.id); });
 }
 /* Sequenz einer anderen Klasse (auch aus einem anderen Schuljahr) übernehmen */
 export function seqQuellen(k) {
@@ -86,7 +70,7 @@ export function seqUebernehmenDlg(k) {
     if (await put('plaene', np)) { delete cfgEdit[k.id]; toast(`Sequenz von ${kLabel(q)} übernommen: ${np.items.length} Einheiten. Leistungsnachweise liegen an der entsprechenden Stelle im Jahr, bitte Termine prüfen.`); }
   });
 }
-function seqUebertragen(q, p, k, o) {
+export function seqUebertragen(q, p, k, o) {
   const Zs = zuordnen(q, p), src = Zs.rows.filter(r => r.it).map(r => r.it).concat(Zs.rest);
   const sjT = sjInfo(k.sj), Lt = stunden(k, sjT, tage(sjT)).filter(s => !s.grund), nS = Math.max(1, Zs.rows.length - 1), nT = Math.max(1, Lt.length - 1);
   const belegt = new Set(); let prevI = -9, prevJ = -9;
@@ -387,24 +371,31 @@ export async function lehrplanExport(art) {
 
 /* ----- Hinweis beim Anlegen einer Klasse: liegt für Fach, Stufe und Kursart schon ein Lehrplan vor? -----
    Der Textkasten „Lehrplantext einfügen“ (Feld lehrplanText) bleibt hinter einem Knopf. Ist schon ein Lehrplan gespeichert,
-   steht das oben mit den Lernbereichen und wird für die Klasse einfach verwendet; der Knopf ersetzt ihn dann bewusst. */
-export function lehrplanHinweis(form, holeZiel) {
+   steht das oben mit den Lernbereichen und wird für die Klasse einfach verwendet; der Knopf ersetzt ihn dann bewusst.
+   o.vormerken {ist(), setzen(an)}: „Als Lehrplan übernehmen“ wird nur vorgemerkt statt sofort gespeichert (Assistent, speichert erst am Ende). */
+export function lehrplanHinweis(form, holeZiel, o = {}) {
   const ta = form.querySelector('textarea[name=lehrplanText]'); if (!ta) return;
   const wrap = ta.closest('div'), box = document.createElement('div');
   box.className = 'full lpstat'; wrap.before(box); wrap.hidden = !ta.value.trim();
   const zeige = () => {
-    const z = holeZiel(), th = z.fach && z.fach !== '__neu' ? themenFuer_({fach: z.fach, jgst: z.jgst, kurs: z.kurs}) : [], u = lehrplanUebersicht(th), offen = !wrap.hidden;
-    const wo = `${fachName(z.fach)} · Jahrgangsstufe ${z.jgst || '?'}${z.kurs ? ' · ' + kursName(z.kurs) : ''}`;
+    const z = holeZiel(), th = z.fach && z.fach !== '__neu' ? themenFuer_({fach: z.fach, jgst: z.jgst, kurs: z.kurs}) : [], u = lehrplanUebersicht(th), lage = lehrplanLage(th), offen = !wrap.hidden;
+    const wo = `${z.fachName || fachName(z.fach)} · Jahrgangsstufe ${z.jgst || '?'}${z.kurs ? ' · ' + kursName(z.kurs) : ''}`;
     let h;
-    if (u.lehrplan) h = `<p class="lpok"><b>✓ Für ${esc(wo)} ist schon ein Lehrplan gespeichert.</b> Er wird für diese Klasse verwendet.</p><ul class="infol">${u.titel.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${u.eigen ? `<p class="hint">Dazu ${u.eigen} selbst eingetragene${u.eigen === 1 ? 's Thema' : ' Themen'}.</p>` : ''}`;
-    else if (u.eigen) h = `<p class="lpok"><b>Für ${esc(wo)} sind ${u.eigen} selbst eingetragene ${u.eigen === 1 ? 'Thema' : 'Themen'} gespeichert, aber noch kein Lehrplan.</b></p><p class="hint" style="margin:4px 0 0">Passen sie als Lehrplan, kannst du sie als solchen übernehmen. Dann gelten sie wie ein eingefügter Lehrplan.</p><p style="margin:6px 0 0"><button type="button" class="btn sm" data-lpwandeln>${u.eigen === 1 ? 'Dieses Thema' : 'Diese ' + u.eigen + ' Themen'} als Lehrplan übernehmen</button></p>`;
+    if (lage === 'da') h = `<p class="lpok"><b>✓ Für ${esc(wo)} ist schon ein Lehrplan gespeichert.</b> Er wird für diese Klasse verwendet.</p><ul class="infol">${u.titel.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${u.eigen ? `<p class="hint">Dazu ${u.eigen} selbst eingetragene${u.eigen === 1 ? 's Thema' : ' Themen'}.</p>` : ''}`;
+    else if (lage === 'eigen' && o.vormerken?.ist()) h = `<p class="lpok"><b>✓ ${u.eigen === 1 ? 'Das selbst eingetragene Thema wird' : `Die ${u.eigen} selbst eingetragenen Themen werden`} beim Anlegen als Lehrplan übernommen.</b> Bis dahin ist nichts gespeichert.</p><p style="margin:6px 0 0"><button type="button" class="btn sm" data-lpbehalten>Doch nicht als Lehrplan übernehmen</button></p>`;
+    else if (lage === 'eigen') h = `<p class="lpok"><b>Für ${esc(wo)} sind ${u.eigen} selbst eingetragene ${u.eigen === 1 ? 'Thema' : 'Themen'} gespeichert, aber noch kein Lehrplan.</b></p><p class="hint" style="margin:4px 0 0">Passen sie als Lehrplan, kannst du sie als solchen übernehmen. Dann gelten sie wie ein eingefügter Lehrplan.</p><p style="margin:6px 0 0"><button type="button" class="btn sm" data-lpwandeln>${u.eigen === 1 ? 'Dieses Thema' : 'Diese ' + u.eigen + ' Themen'} als Lehrplan übernehmen</button></p>`;
     else h = `<p class="lpnein"><b>Für ${esc(wo)} gibt es noch keinen Lehrplan.</b> Am schnellsten ist es, ihn von lehrplanplus.bayern.de zu kopieren und einzufügen. Er gilt dann auch für alle späteren Klassen.</p>`;
     h += `<p style="margin:6px 0 0"><button type="button" class="btn sm${u.lehrplan || offen ? '' : ' pri'}" data-lpknopf>${offen ? 'Eingabefeld ausblenden' : u.lehrplan ? 'Anderen Lehrplantext einfügen (ersetzt den gespeicherten) …' : 'Lehrplantext einfügen …'}</button> <button type="button" class="btn sm" data-lpprompt title="Legt eine fertige Anweisung in die Zwischenablage, mit der eine beliebige KI den Lehrplan recherchiert und im passenden Format ausgibt">KI-Prompt kopieren</button></p>`;
     if (offen && u.lehrplan) h += '<p class="hint" style="margin:6px 0 0">Der eingefügte Text ersetzt den gespeicherten Lehrplan für dieses Fach, diese Stufe und Kursart.</p>';
     if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; } /* unveränderten Inhalt nicht ersetzen: sonst geht ein Klick verloren, der gerade ein Feld verlässt */
   };
   box.addEventListener('click', async ev => {
-    if (ev.target.closest('[data-lpwandeln]')) { const z = holeZiel(); await eigeneUebernehmen(lpSchluessel({fach: z.fach, jgst: z.jgst, kurs: z.kurs})); zeige(); return; }
+    if (ev.target.closest('[data-lpwandeln]')) {
+      if (o.vormerken) o.vormerken.setzen(true);
+      else { const z = holeZiel(); await eigeneUebernehmen(lpSchluessel({fach: z.fach, jgst: z.jgst, kurs: z.kurs})); }
+      zeige(); return;
+    }
+    if (ev.target.closest('[data-lpbehalten]')) { o.vormerken?.setzen(false); zeige(); return; }
     if (ev.target.closest('[data-lpprompt]')) { promptKopieren(holeZiel(), ev.target.closest('[data-lpprompt]')); return; }
     if (!ev.target.closest('[data-lpknopf]')) return; wrap.hidden = !wrap.hidden; zeige(); if (!wrap.hidden) ta.focus(); });
   form.addEventListener('change', ev => { if (['fach', 'jgst', 'kurs'].includes(ev.target.name)) zeige(); });

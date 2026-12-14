@@ -1,8 +1,9 @@
 import {describe, it, expect, beforeEach} from 'vitest';
 import {S} from '../../src/core/zustand.js';
 import {sjInfo, tage} from '../../src/core/schuljahr.js';
-import {themenFuer, stdVorschlag, lnStandard, regelFuer, erzeugen, pufferVerteilen, zuordnen, verschieben, sperrTage, pruef} from '../../src/core/sequenz.js';
+import {themenFuer, stdVorschlag, lnStandard, lnAusAnzahl, regelAus, regelFuer, erzeugen, pufferVerteilen, zuordnen, verschieben, sperrTage, pruef} from '../../src/core/sequenz.js';
 import {key} from '../../src/core/datum.js';
+import {stdRegeln} from '../../src/core/fachvorlagen.js';
 import {laden, klasse} from './helfer.js';
 
 /* wie cfgFuer() in der App für eine frische Klasse */
@@ -26,6 +27,52 @@ describe('Lehrplanthemen und Regeln', () => {
     expect(ln.filter(x => x.typ === 'sa').map(x => x.hj)).toEqual([1, 2]);
     expect(ln.filter(x => x.typ === 'ex')).toHaveLength(4);
     expect(regelFuer(klasse('k10b'))).toMatchObject({sa: 0, ka: 0, ex: 0});
+  });
+  it('regelAus wählt die spezifischste passende Regel, sonst den Rückfall', () => {
+    const regeln = [{id: 'a', fach: 'm'}, {id: 'b', fach: 'm', jgst: 9}, {id: 'c', fach: 'm', jgst: 9, kurs: 'x'}, {id: 'd', fach: 'm', jgst: 10}];
+    expect(regelAus(regeln, {fach: 'm', jgst: 9, kurs: 'x'}).id).toBe('c');
+    expect(regelAus(regeln, {fach: 'm', jgst: 9, kurs: 'y'}).id).toBe('b');
+    expect(regelAus(regeln, {fach: 'm', jgst: 8, kurs: ''}).id).toBe('a');
+    expect(regelAus(regeln, {fach: 'q', jgst: 9, kurs: ''})).toEqual({sa: 0, ka: 0, ex: 0, abstand: 2, saDauer: 45});
+    expect(regelAus([], {fach: 'm', jgst: 9, kurs: ''})).toEqual({sa: 0, ka: 0, ex: 0, abstand: 2, saDauer: 45});
+  });
+  it('lnAusAnzahl verteilt die Anzahlen auf die Halbjahre der Klasse', () => {
+    const ganz = lnAusAnzahl({zeitraum: 'ganz'}, {sa: 3, ka: 1, ex: 0});
+    expect(ganz.filter(x => x.typ === 'sa').map(x => x.hj)).toEqual([1, 1, 2]);
+    expect(ganz.filter(x => x.typ === 'ka').map(x => x.hj)).toEqual([1, 2]);
+    expect(ganz.filter(x => x.typ === 'ex')).toHaveLength(0);
+    expect(ganz.every(x => x.wunsch === '' && x.id)).toBe(true);
+    const h1 = lnAusAnzahl({zeitraum: 'hj1'}, {sa: 3, ka: 1, ex: 2});
+    expect(h1.every(x => x.hj === 1)).toBe(true);
+    expect(h1.filter(x => x.typ === 'sa')).toHaveLength(3);
+    expect(h1).toHaveLength(6);
+    expect(lnAusAnzahl({zeitraum: 'hj2'}, {sa: 1, ka: 0, ex: 0}).map(x => x.hj)).toEqual([2]);
+  });
+  it('Vorbelegung im Assistenten: ohne gespeicherte Regel der erste passende Vorschlag aus stdRegeln', () => {
+    const fach = {k: 'D', n: 'Deutsch'}, kl = {fach: 'D', jgst: 9, kurs: ''};
+    const vorschlaege = stdRegeln([fach], []), erster = vorschlaege.find(r => r.fach === 'D' && (!r.jgst || r.jgst === 9) && (!r.kurs || r.kurs === kl.kurs));
+    const v = regelAus(vorschlaege, kl);
+    expect({sa: v.sa, ka: v.ka, ex: v.ex}).toEqual({sa: erster.sa, ka: erster.ka, ex: erster.ex});
+    expect({sa: v.sa, ka: v.ka, ex: v.ex}).toEqual({sa: 3, ka: 0, ex: 2});
+    /* eine gespeicherte Regel geht vor; stdRegeln schlägt dann nichts mehr vor */
+    const eigene = [{fach: 'D', jgst: '', kurs: '', sa: 4, ka: 1, ex: 1}];
+    expect(stdRegeln([fach], eigene)).toEqual([]);
+    expect(regelAus([...eigene, ...stdRegeln([fach], eigene)], kl)).toMatchObject({sa: 4, ka: 1, ex: 1});
+  });
+  it('Geänderte Anzahlen erzeugen nur Leistungsnachweise im Zeitraum der Klasse (hjsVon)', () => {
+    const k = {...klasse('k9a'), zeitraum: 'hj1'}, sj = sjInfo(k.sj);
+    const ln = lnAusAnzahl(k, {sa: 2, ka: 1, ex: 1});
+    expect(ln).toHaveLength(4);
+    expect(ln.every(x => x.hj === 1)).toBe(true);
+    const cfg = {...cfgNeu(k), ln, lnAuto: false}, p = erzeugen(k, cfg);
+    const lns = zuordnen(k, p).rows.filter(r => ['sa', 'ka', 'ex'].includes(r.it.typ));
+    expect(lns.length).toBeGreaterThan(0);
+    expect(lns.every(r => r.d <= sj.hj)).toBe(true);
+  });
+  it('lnStandard liefert dasselbe wie lnAusAnzahl mit der Regel der Klasse', () => {
+    const k = klasse('k9a'), r = regelFuer(k);
+    const norm = l => l.map(({typ, hj, wunsch}) => ({typ, hj, wunsch}));
+    expect(norm(lnStandard(k))).toEqual(norm(lnAusAnzahl(k, r)));
   });
 });
 
