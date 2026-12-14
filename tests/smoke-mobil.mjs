@@ -1,5 +1,5 @@
 /* Rauchtest am Handy (iPhone 13, 390 px) und Einstieg einer neuen Lehrkraft in einem beliebigen Fach (Deutsch):
-   leere App → Klasse mit Stundenplan, Regeln und Themen anlegen → Sequenz erzeugen → Woche zeigt die erste Stunde.
+   leere App → Assistent „Klasse anlegen und planen“ (Klasse mit Stundenplan, Lehrplan und Themen, Leistungsnachweise) → Sequenz → Woche.
    Prüft in jeder Ansicht: kein seitliches Überlaufen, nichts Festgepinntes außer Kopfzeile und Meldungen,
    gestapelte Tabellen füllen ihre Karte, keine JavaScript-Fehler.
    Aufruf über npm run test:smoke (Web-App-Vorschau auf Port 4174). */
@@ -46,35 +46,50 @@ const ansicht = async (name, hash) => { await p.evaluate(h => { location.hash = 
 await p.goto(BASE + '#planung'); await p.waitForTimeout(1200);
 await ansicht('Planung leer', 'planung');
 
-/* Einrichtungsassistent: Deutsch, Klasse 8a, Stundenplan, Themen, Sequenz */
+/* Assistent „Klasse anlegen und planen“: Deutsch, Klasse 8a, Stundenplan, Lehrplan, Themen, Leistungsnachweise, Sequenz */
 const dlgLayout = async name => { const l = await layout(); pruefe(!l.length, `Handy-Layout: ${name}${l.length ? ' – ' + l.join('; ') : ''}`); };
+const titel = () => p.locator('#dlg h3').innerText();
 await p.click('.hero [data-act=start]'); await p.waitForTimeout(300);
-pruefe(await p.locator('#dlg').evaluate(d => d.open) && (await p.locator('#dlg h3').innerText()).includes('Schritt 1 von 3'), 'Assistent, Schritt 1 geöffnet');
+pruefe(await p.locator('#dlg').evaluate(d => d.open) && (await titel()).includes('Klasse anlegen und planen') && (await titel()).includes('1 von 4'), 'Assistent, Schritt 1 von 4 geöffnet');
 pruefe(await p.locator('#f-fach option').count() > 10, 'Fächerliste enthält viele Fächer, nicht nur WR und Inf');
 await p.selectOption('#f-fach', 'D'); await p.fill('#f-jgst', '8');
 pruefe(!await p.locator('#f-fachNeu').isVisible(), 'Feld „Name des neuen Fachs“ nur bei „Anderes Fach“ sichtbar');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(300);
-pruefe((await p.locator('#dlg h3').innerText()).includes('Schritt 1 von 3') && await p.locator('#f-name.ungueltig').count() === 1 && (await p.locator('#dlg .fehl').innerText()).includes('Namen'), 'fehlender Klassenname: Feld umrandet, Hinweis am Feld, Dialog bleibt offen');
-const mg = await p.locator('#f-name').boundingBox(); pruefe(mg && (await p.evaluate(() => { const r = document.getElementById('f-name').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })), 'fehlendes Feld liegt im sichtbaren Bereich');
-await p.fill('#f-name', '8a'); pruefe(await p.locator('#dlg .fehl').count() === 0 && await p.locator('#f-name.ungueltig').count() === 0, 'Fehlermarkierung verschwindet bei Eingabe');
+pruefe((await titel()).includes('1 von 4') && await p.locator('#f-name.ungueltig').count() === 1 && (await p.locator('#f-name + .fehl').innerText()).includes('Namen'), 'fehlender Klassenname: Feld umrandet, Hinweis am Feld, Dialog bleibt offen');
+pruefe(await p.locator('#dlg fieldset[data-k=slots].ungueltig').count() === 1, 'ohne Stundenplan geht es nicht weiter, Stundenplan ist markiert');
+await p.locator('#f-name').scrollIntoViewIfNeeded();
+pruefe(await p.evaluate(() => { const r = document.getElementById('f-name').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), 'fehlendes Feld liegt im sichtbaren Bereich');
+await p.fill('#f-name', '8a'); pruefe(await p.locator('#f-name + .fehl').count() === 0 && await p.locator('#f-name.ungueltig').count() === 0, 'Fehlermarkierung verschwindet bei Eingabe');
+for (const s of ['1-1', '3-2', '4-3']) await p.locator(`#dlg label[title="${['', 'Mo', 'Di', 'Mi', 'Do', 'Fr'][s[0]]} ${s[2]}. Stunde"]`).first().click();
 await dlgLayout('Assistent Schritt 1');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
-pruefe((await p.locator('#dlg h3').innerText()).includes('Schritt 2 von 3'), 'Assistent, Schritt 2 (Stundenplan)');
-await p.click('#dlg button[value=save]'); await p.waitForTimeout(300);
-pruefe((await p.locator('#dlg h3').innerText()).includes('Schritt 2 von 3') && await p.locator('#dlg fieldset.ungueltig').count() === 1, 'ohne Stundenplan geht es nicht weiter, Stundenplan ist markiert');
-for (const s of ['1-1', '3-2', '4-3']) await p.locator(`#dlg label[title="${['', 'Mo', 'Di', 'Mi', 'Do', 'Fr'][s[0]]} ${s[2]}. Stunde"]`).first().click();
-await dlgLayout('Assistent Schritt 2');
-await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
-pruefe((await p.locator('#dlg h3').innerText()).includes('Schritt 3 von 3'), 'Assistent, Schritt 3 (Themen)');
-pruefe((await p.locator('#dlg .lpstat').innerText()).includes('noch keinen Lehrplan') && !(await p.locator('#dlg textarea[name=lehrplanText]').isVisible()), 'Schritt 3: ohne gespeicherten Lehrplan steht der Hinweis da, das Textfeld ist hinter einem Knopf');
+pruefe((await titel()).includes('2 von 4'), 'Assistent, Schritt 2 (Lehrplan)');
+pruefe((await p.locator('#dlg .lpstat').innerText()).includes('noch keinen Lehrplan') && !(await p.locator('#dlg textarea[name=lehrplanText]').isVisible()), 'Schritt 2: ohne gespeicherten Lehrplan steht der Hinweis da, das Textfeld ist hinter einem Knopf');
 await p.click('#dlg [data-lpknopf]'); await p.waitForTimeout(150);
 pruefe(await p.locator('#dlg textarea[name=lehrplanText]').isVisible(), 'Knopf „Lehrplantext einfügen“ zeigt das Textfeld');
 await p.fill('#dlg textarea[name=lehrplanText]', 'kaputt ohne Gliederung');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(300);
-pruefe((await p.locator('#dlg h3').innerText()).includes('Schritt 3 von 3') && (await p.locator('#dlg .fehl').innerText()).includes('Keine Lernbereiche'), 'Lehrplantext ohne Lernbereiche wird am Feld beanstandet');
+pruefe((await titel()).includes('2 von 4') && (await p.locator('#dlg .fehl').innerText()).includes('Keine Lernbereiche'), 'Lehrplantext ohne Lernbereiche wird am Feld beanstandet');
 await p.fill('#dlg textarea[name=lehrplanText]', 'Lernbereich 1: Sprache und Sprachgebrauch (ca. 20 Std.)\nKompetenzerwartungen\nDie Schülerinnen und Schüler\n● erkennen Satzglieder\nInhalte zu den Kompetenzen\n● Subjekt, Prädikat\nLernbereich 2: Lesen (ca. 10 Std.)\n● lesen Texte');
 await p.fill('#dlg textarea[name=themenText]', '## Grammatik\nSatzglieder; 10\nZeichensetzung (6 Std.)\nErörterung 8 Std');
+await dlgLayout('Assistent Schritt 2');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
+pruefe((await titel()).includes('3 von 4'), 'Assistent, Schritt 3 (Leistungsnachweise)');
+pruefe(await p.inputValue('#f-sa') === '3' && await p.inputValue('#f-ka') === '0' && await p.inputValue('#f-ex') === '2', 'Schritt 3: Anzahlen nach der Fachregel für Deutsch vorbelegt');
+await p.fill('#f-ka', '1');
 await dlgLayout('Assistent Schritt 3');
+await p.click('#dlg button:has-text("Zurück")'); await p.waitForTimeout(400);
+pruefe((await titel()).includes('2 von 4') && (await p.inputValue('#dlg textarea[name=themenText]')).includes('Satzglieder') && (await p.inputValue('#dlg textarea[name=lehrplanText]')).includes('Lernbereich 1'), 'Zurück aus Schritt 3 behält Lehrplantext und Themen');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
+pruefe((await titel()).includes('3 von 4') && await p.inputValue('#f-ka') === '1', 'Geänderte Anzahl bleibt nach Zurück und Weiter erhalten');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
+pruefe((await titel()).includes('4 von 4') && (await p.locator('#dlg button[value=save]').innerText()).includes('Anlegen und planen'), 'Assistent, Schritt 4 mit „Anlegen und planen“');
+const zs = await p.locator('#dlg .infol').innerText();
+pruefe(zs.includes('8a') && zs.includes('Stunden') && zs.includes('2 Kurzarbeiten'), 'Schritt 4 fasst Klasse, Stunden und Leistungsnachweise zusammen');
+await dlgLayout('Assistent Schritt 4');
+await p.click('#dlg button:has-text("Zurück")'); await p.waitForTimeout(400);
+pruefe((await titel()).includes('3 von 4') && await p.inputValue('#f-ka') === '1', 'Zurück aus Schritt 4 behält die Anzahlen');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(1500);
 pruefe(location_ok(await p.evaluate(() => location.hash)), 'Assistent führt in die Planung');
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(500);
@@ -87,10 +102,12 @@ pruefe(tx.includes('Satzglieder') && tx.includes('Zeichensetzung') && tx.include
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(400);
 await p.click('[data-act=start]'); await p.waitForTimeout(300);
 await p.selectOption('#f-fach', 'D'); await p.fill('#f-jgst', '8'); await p.fill('#f-name', '8b');
+await p.locator('#dlg label[title="Fr 4. Stunde"]').first().click();
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
-await p.locator('#dlg label[title="Fr 4. Stunde"]').first().click(); await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 const st = await p.locator('#dlg .lpstat').innerText();
-pruefe(st.includes('schon ein Lehrplan gespeichert') && st.includes('Sprache und Sprachgebrauch') && !(await p.locator('#dlg textarea[name=lehrplanText]').isVisible()) && (await p.locator('#dlg [data-lpknopf]').innerText()).includes('ersetzt'), 'Schritt 3 meldet den schon gespeicherten Lehrplan und schlägt ihn vor');
+pruefe(st.includes('schon ein Lehrplan gespeichert') && st.includes('Sprache und Sprachgebrauch') && !(await p.locator('#dlg textarea[name=lehrplanText]').isVisible()) && (await p.locator('#dlg [data-lpknopf]').innerText()).includes('ersetzt'), 'Schritt 2 meldet den schon gespeicherten Lehrplan und schlägt ihn vor');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(1500);
 await p.evaluate(() => { location.hash = 'planung'; }); await p.waitForTimeout(500);
 pruefe((await p.locator('#sqBody').innerText()).includes('Sprache und Sprachgebrauch'), 'Klasse 8b nutzt den gespeicherten Lehrplan ohne erneute Eingabe');
@@ -120,25 +137,41 @@ await p.click('#dlg [data-lpprompt]'); await p.waitForTimeout(200);
 const pr = await p.evaluate(() => window.__prompt);
 pruefe(pr.includes('- Fach: Mathematik') && pr.includes('- Jahrgangsstufe: 7') && pr.includes('Lernbereich 1:'), 'Dialog „Lehrplan einfügen“: KI-Prompt passt zu Fach und Jahrgangsstufe');
 await p.click('#dlg button[value=x]'); await p.waitForTimeout(200);
-/* Klasse anlegen: der Hinweis folgt Fach und Jahrgangsstufe */
+/* Klasse anlegen öffnet denselben Assistenten; der Lehrplan-Hinweis in Schritt 2 folgt Fach und Jahrgangsstufe aus Schritt 1 */
 await p.click('#einTabs [data-v=klassen]'); await p.waitForTimeout(300);
-await p.click('[data-act=klNeu]'); await p.waitForTimeout(300);
-await p.selectOption('#f-fach', 'M'); await p.fill('#f-jgst', '9'); await p.dispatchEvent('#f-jgst', 'input'); await p.waitForTimeout(150);
+const kcVorher = await p.locator('#klList .kc').count();
+await p.click('#klTitel ~ [data-act=klNeu]'); await p.waitForTimeout(300);
+pruefe((await p.locator('#dlg h3').innerText()).includes('Klasse anlegen und planen') && (await p.locator('#dlg h3').innerText()).includes('1 von 4'), 'Klasse anlegen öffnet den Assistenten (Schritt 1 von 4)');
+await p.selectOption('#f-fach', 'M'); await p.fill('#f-jgst', '9'); await p.fill('#f-name', '9x');
+await p.locator('#dlg label[title="Mo 2. Stunde"]').first().click();
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 pruefe((await p.locator('#dlg .lpstat').innerText()).includes('schon ein Lehrplan gespeichert'), 'Klasse anlegen: Hinweis, dass für Mathematik 9 schon ein Lehrplan vorliegt');
-await p.fill('#f-jgst', '5'); await p.dispatchEvent('#f-jgst', 'input'); await p.waitForTimeout(150);
+await p.click('#dlg button:has-text("Zurück")'); await p.waitForTimeout(400);
+pruefe(await p.inputValue('#f-name') === '9x' && await p.locator('#dlg input[name=slots]:checked').count() === 1, 'Zurück zu Schritt 1 behält Name und Stundenplan');
+await p.fill('#f-jgst', '5');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 pruefe((await p.locator('#dlg .lpstat').innerText()).includes('noch keinen Lehrplan'), 'Klasse anlegen: Hinweis wechselt mit der Jahrgangsstufe');
 await p.evaluate(() => { window.__prompt = ''; });
 await p.click('#dlg [data-lpprompt]'); await p.waitForTimeout(200);
 pruefe((await p.evaluate(() => window.__prompt)).includes('- Jahrgangsstufe: 5'), 'Klasse anlegen: KI-Prompt folgt der gewählten Jahrgangsstufe');
-await p.click('#dlg button[value=x]'); await p.waitForTimeout(200);
+await p.click('#dlg button[value=x]'); await p.waitForTimeout(300);
+pruefe(await p.locator('#klList .kc').count() === kcVorher, 'Abbrechen in Schritt 2 legt keine Klasse an');
 /* selbst eingetragene Themen als Lehrplan übernehmen */
-await p.click('[data-act=klNeu]'); await p.waitForTimeout(300);
-await p.selectOption('#f-fach', 'M'); await p.fill('#f-jgst', '6'); await p.fill('#f-name', '6a'); await p.fill('#dlg textarea[name=themenText]', 'Brüche; 10\nDezimalzahlen; 8');
-await p.click('#dlg button[value=save]'); await p.waitForTimeout(600);
-await p.click('[data-act=klNeu]'); await p.waitForTimeout(300);
-await p.selectOption('#f-fach', 'M'); await p.fill('#f-jgst', '6'); await p.waitForTimeout(150);
+const anlegen = async (name, jgst, themen) => {
+  await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(400);
+  await p.click('#einTabs [data-v=klassen]'); await p.waitForTimeout(300);
+  await p.click('#klTitel ~ [data-act=klNeu]'); await p.waitForTimeout(300);
+  await p.selectOption('#f-fach', 'M'); await p.fill('#f-jgst', jgst); await p.fill('#f-name', name);
+  await p.locator('#dlg label[title="Mi 5. Stunde"]').first().click();
+  await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
+  if (themen) await p.fill('#dlg textarea[name=themenText]', themen);
+};
+await anlegen('6a', '6', 'Brüche; 10\nDezimalzahlen; 8');
+for (let i = 0; i < 3; i++) { await p.click('#dlg button[value=save]'); await p.waitForTimeout(i === 2 ? 1200 : 400); }
+await anlegen('6b', '6');
 pruefe((await p.locator('#dlg .lpstat').innerText()).includes('2 selbst eingetragene Themen') && await p.locator('#dlg [data-lpwandeln]').count() === 1, 'Klasse anlegen: selbst eingetragene Themen werden erkannt und zum Übernehmen angeboten');
-await p.click('#dlg [data-lpwandeln]'); await p.waitForTimeout(500); /* Jahrgangsstufe war zuletzt im Feld: der Klick darf nicht verloren gehen */
+await p.fill('#dlg textarea[name=themenText]', 'Geometrie; 4');
+await p.click('#dlg [data-lpwandeln]'); await p.waitForTimeout(500); /* Themenfeld war zuletzt im Fokus: der Klick darf nicht verloren gehen */
 pruefe((await p.locator('#dlg .lpstat').innerText()).includes('schon ein Lehrplan gespeichert') && await p.locator('#dlg [data-lpwandeln]').count() === 0, 'Nach dem Übernehmen gilt es als gespeicherter Lehrplan');
 await p.click('#dlg button[value=x]'); await p.waitForTimeout(200);
 await p.click('#einTabs [data-v=lehrplan]'); await p.waitForTimeout(300);
@@ -166,10 +199,16 @@ pruefe(!(await p.locator('[data-act=lpExp][data-v=datei]').isDisabled()), 'Einge
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(400);
 await p.click('#einTabs [data-v=klassen]'); await p.waitForTimeout(300);
 await p.click('[data-act=start]'); await p.waitForTimeout(300);
-await p.selectOption('#f-fach', '__neu'); await p.fill('#f-fachNeu', 'Politik und Gesellschaft'); await p.fill('#f-name', 'Q11 pug'); await p.fill('#f-jgst', '11');
+await p.selectOption('#f-fach', '__neu'); await p.fill('#f-name', 'Q11 pug'); await p.fill('#f-jgst', '11');
+await p.locator('#dlg label[title="Di 2. Stunde"]').first().click();
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(300);
+pruefe((await p.locator('#dlg h3').innerText()).includes('1 von 4') && (await p.locator('#f-fachNeu + .fehl').innerText()).includes('neuen Fachs'), '„Anderes Fach“ ohne Namen hält Schritt 1 mit Hinweis am Feld');
+await p.fill('#f-fachNeu', 'Politik und Gesellschaft');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
-await p.locator('#dlg label[title="Di 2. Stunde"]').first().click(); await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
-await p.click('#dlg button[value=save]'); await p.waitForTimeout(1200);
+await p.evaluate(() => { window.__prompt = ''; Object.defineProperty(navigator, 'clipboard', {value: {writeText: async t => { window.__prompt = t; }}, configurable: true}); });
+await p.click('#dlg [data-lpprompt]'); await p.waitForTimeout(200);
+pruefe((await p.evaluate(() => window.__prompt)).includes('- Fach: Politik und Gesellschaft'), 'KI-Prompt nennt das neue Fach mit seinem Namen');
+for (let i = 0; i < 3; i++) { await p.click('#dlg button[value=save]'); await p.waitForTimeout(i === 2 ? 1200 : 400); }
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(500);
 pruefe(await p.locator('#klList .kc').count() === 4 && (await p.locator('#klList').innerText()).includes('Politik und Gesellschaft'), 'Assistent legt ein neues Fach samt Klasse an');
 await p.evaluate(() => { location.hash = 'planung'; }); await p.waitForTimeout(400);

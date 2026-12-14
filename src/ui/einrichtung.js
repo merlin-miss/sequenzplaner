@@ -2,7 +2,7 @@
 import {OH_URL, angleichen, ferienAusOH, ferienUnterschiede, ohZeitraum, partner, sjAusFerien} from '../core/alltag.js';
 import {TAGE, add, heute, key, kurzD, langD, newId, sumL, tageZw} from '../core/datum.js';
 import {sjAktuell, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
-import {parseThemen, stdRegeln} from '../core/fachvorlagen.js';
+import {parseThemen} from '../core/fachvorlagen.js';
 import {lehrplanKopf, lehrplanPaket, lehrplanPasst, eigeneAlsLehrplan, istLehrplan, lehrplanPrompt, lehrplanThemen, lpSchluessel, lehrplanUebersicht, parseLehrplan} from '../core/lehrplan.js';
 import {themenFuer_, zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
@@ -14,6 +14,7 @@ import {$, PRESETS, an, esc, fachName, kLabel, kursName, norm, opts, saveUi, toa
 import {openForm} from './ical.js';
 import {cfgEdit} from './planung.js';
 import {del, fixAbbild, put} from './speicher.js';
+import {startAssistent} from './start.js';
 import {merk} from './verschieben.js';
 
 /* ----- Klassen ----- */
@@ -35,9 +36,9 @@ export function renderKlassen() {
     : `<div class="empty">Für ${sjLabel(ui.sj)} sind noch keine Klassen angelegt.</div>`;
 }
 export function editKlasse(k) {
-  const neu = !k, L = listen();
-  k = k || {id: newId('k'), sj: ui.sj, name: '', fach: L.faecher[0].k, jgst: 9, kurs: L.kurse[0].k, zeitraum: 'jahr', slots: [], notiz: ''};
-  openForm(neu ? 'Klasse anlegen' : 'Klasse bearbeiten', [
+  if (!k) { startAssistent(); return; } /* neue Klassen entstehen nur zusammen mit ihrer Planung */
+  const L = listen();
+  openForm('Klasse bearbeiten', [
     {k: 'name', l: 'Klasse oder Kurs (z. B. 9a, Q12 inf1)', req: 'Bitte einen Namen für die Klasse eintragen, z. B. 9a.'}, {k: 'fach', l: 'Fach', t: 'select', o: L.faecher.map(f => [f.k, f.n])},
     {k: 'jgst', l: 'Jahrgangsstufe', t: 'num'}, {k: 'kurs', l: 'Kursart', t: 'select', o: L.kurse.map(f => [f.k, f.n])},
     {k: 'zeitraum', l: 'Zeitraum', t: 'select', o: [['jahr', 'ganzes Schuljahr'], ['hj1', 'nur 1. Halbjahr'], ['hj2', 'nur 2. Halbjahr']], full: true},
@@ -45,27 +46,11 @@ export function editKlasse(k) {
     {k: 'slots', l: 'Stunden im Stundenplan (antippen)', t: 'plan'},
     {k: 'wechsel', l: 'Ab dem 2. Halbjahr gilt ein anderer Stundenplan', t: 'check', full: true},
     {k: 'slots2', l: 'Stundenplan ab dem 2. Halbjahr', t: 'plan', hide: !k.wechsel},
-    {k: 'notiz', l: 'Notiz (optional)', t: 'area'},
-    ...(neu ? [{k: 'regelnAnl', l: 'Regeln für Leistungsnachweise vorschlagen (nur wenn es für dieses Fach noch keine gibt)', t: 'check', full: true},
-      {k: 'lehrplanText', l: 'Lehrplantext von lehrplanplus.bayern.de (Lernbereiche kopieren und hier einfügen)', t: 'area'},
-      {k: 'themenText', l: 'Themen für diese Klasse (optional): ein Thema pro Zeile, wenn du magst mit Stunden, z. B. „Bruchrechnen; 12“. Geht auch später in der Planung.', t: 'area'}] : [])
-  ], {...k, wechsel: !!k.wechsel, slots2: k.slots2 || k.slots || [], regelnAnl: true, themenText: '', lehrplanText: ''}, async v => {
-    if (neu && String(v.lehrplanText || '').trim() && !parseLehrplan(v.lehrplanText).length) {
-      const el = $('f-lehrplanText'); el.closest('div').hidden = false; el.classList.add('ungueltig'); el.setAttribute('aria-invalid', 'true');
-      el.insertAdjacentHTML('afterend', '<p class="fehl" role="alert">Keine Lernbereiche gefunden. Der Text muss Zeilen wie „Lernbereich 1: … (ca. 20 Std.)“ enthalten, oder das Feld leer lassen.</p>'); el.focus(); return false;
-    }
-    if (neu) ui.klasse = k.id;
+    {k: 'notiz', l: 'Notiz (optional)', t: 'area'}
+  ], {...k, wechsel: !!k.wechsel, slots2: k.slots2 || k.slots || []}, async v => {
     const kl = {...k, name: v.name.trim(), fach: v.fach, jgst: Number(v.jgst) || '', kurs: v.kurs, zeitraum: v.zeitraum, slots: v.slots, wechsel: v.wechsel && v.slots2.length > 0, slots2: v.wechsel ? v.slots2 : [], notiz: v.notiz.trim()};
-    if (!await put('klassen', kl)) return;
-    if (neu && v.regelnAnl) for (const r of stdRegeln(L.faecher.filter(f => f.k === kl.fach), S.regeln)) await put('regeln', {id: newId('r'), ...r});
-    if (neu && String(v.lehrplanText || '').trim()) await lehrplanSpeichern({fach: kl.fach, jgst: kl.jgst, kurs: kl.kurs}, v.lehrplanText);
-    if (neu && String(v.themenText || '').trim()) await themenSpeichern(kl, v.themenText);
-  }, neu ? null : async () => { await del('klassen', k.id); });
-  if (neu) {
-    const f = $('dlg').querySelector('form');
-    dateiLaden(f.querySelector('textarea[name=themenText]'));
-    lehrplanHinweis(f, () => ({fach: f.elements.fach.value, jgst: Number(f.elements.jgst.value) || '', kurs: f.elements.kurs.value}));
-  }
+    await put('klassen', kl);
+  }, async () => { await del('klassen', k.id); });
 }
 /* Sequenz einer anderen Klasse (auch aus einem anderen Schuljahr) übernehmen */
 export function seqQuellen(k) {
