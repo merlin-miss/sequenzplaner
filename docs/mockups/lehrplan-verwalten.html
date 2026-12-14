@@ -27,7 +27,7 @@ h2,h3{font-family:Sora,Inter,system-ui,sans-serif;margin:0;letter-spacing:-.02em
 .chip{display:inline-block;background:var(--soft);border-radius:999px;padding:3px 10px;font-size:13px;margin-right:4px}
 .lb{border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
 .lb>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:11px 14px;font-weight:700;background:var(--pan)}
-.lb>summary::-webkit-details-marker{display:none}.lb>summary i{margin-left:auto;font-style:normal;font-weight:500;color:var(--mut);font-size:14px}
+.lb>summary::-webkit-details-marker{display:none}.lb>summary:hover{background:var(--soft)}.chev{width:22px;height:22px;display:grid;place-items:center;border-radius:6px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--mut);transition:transform .15s}.lb[open]>summary .chev{transform:rotate(90deg);color:var(--blue)}.tools{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;color:var(--mut)}.tools button{background:none;border:0;color:var(--blue);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;padding:0}.lb>summary i{margin-left:auto;font-style:normal;font-weight:500;color:var(--mut);font-size:14px}
 .lb>summary .n{width:26px;height:26px;border-radius:8px;background:var(--grad);color:#fff;display:grid;place-items:center;font-size:13px}
 .lb .in{padding:10px 16px 14px}.lb h4{margin:8px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
 .lb ul{margin:0;padding-left:18px;font-size:14.5px}.lb li{margin:2px 0}
@@ -38,9 +38,9 @@ label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:12px 
 input,textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;background:var(--card)}textarea{min-height:110px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;display:none;z-index:9}.toast.on{display:block}
 </style></head><body>
-<div class="note"><b>Mockup zu Issue #46 · Lehrpläne anzeigen, bearbeiten, löschen.</b> Alles ist anklickbar: <b>Stift</b> = ansehen und bearbeiten in einem Dialog, <b>Mülltonne</b> = löschen (mit Rückfrage). Der Bereich steht auf der Seite „Lehrplan“ zwischen „Lehrplan einfügen“ und „Lehrpläne weitergeben“.</div>
+<div class="note"><b>Mockup zu Issue #46 · Lehrpläne anzeigen, bearbeiten, löschen.</b> Alles ist anklickbar: <b>Auge</b> = Lehrplan öffnen (ansehen), darin gibt es zu jedem Lernbereich einen <b>Stift</b> zum Bearbeiten, <b>Mülltonne</b> = löschen (jeweils mit Rückfrage). Der Bereich steht auf der Seite „Lehrplan“ zwischen „Lehrplan einfügen“ und „Lehrpläne weitergeben“.</div>
 <div class="page">
- <div class="panel"><h3>Gespeicherte Lehrpläne</h3><p class="hint">Hier siehst du alle Lehrpläne, die im Planer liegen. Stift: ansehen und bearbeiten · Mülltonne: löschen.</p><div id="liste"></div></div>
+ <div class="panel"><h3>Gespeicherte Lehrpläne</h3><p class="hint">Hier siehst du alle Lehrpläne, die im Planer liegen. Auge: ansehen · Mülltonne: löschen. Bearbeiten kannst du im geöffneten Lehrplan.</p><div id="liste"></div></div>
 </div>
 <div class="ov" id="ov"></div><div class="toast" id="toast"></div>
 <script>
@@ -61,34 +61,40 @@ const name=l=>`${l.fach} · Jgst. ${l.jgst}${l.kurs?' · '+l.kurs:''}`, std=l=>l
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)};
 const zu=()=>{ov.classList.remove('on');ov.innerHTML=''};
 const dlg=(h,sub,body,foot,s)=>{ov.innerHTML=`<div class="dlg ${s?'s':''}"><div class="dh"><h2>${h}</h2>${sub?`<p>${sub}</p>`:''}</div><div class="db">${body}</div><div class="df">${foot}</div></div>`;ov.classList.add('on')};
-function liste(){ $('liste').innerHTML=LP.map(l=>`<div class="lp"><div><div class="t">${name(l)}</div><div class="m">${l.lb.length} Lernbereich${l.lb.length>1?'e':''} · ca. ${std(l)} Std. · ${l.klassen.length?'genutzt von '+l.klassen.join(', '):'noch keine Klasse'}</div></div><span class="sp"></span>
- <div class="acts"><button class="ib" title="Ansehen und bearbeiten" aria-label="Ansehen und bearbeiten" data-a="stift" data-i="${l.id}">${IC.stift}</button><button class="ib del" title="Löschen" aria-label="Löschen" data-a="tonne" data-i="${l.id}">${IC.tonne}</button></div></div>`).join('')||'<p class="hint">Noch kein Lehrplan gespeichert. Oben kannst du einen einfügen.</p>';
- document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>({stift,tonne})[b.dataset.a](LP.find(l=>l.id==b.dataset.i)));}
-function stift(l){
- dlg(name(l),'Ansehen und bearbeiten. Klicke einen Lernbereich an, um Kompetenzen und Inhalte zu sehen.',
- `<div class="facts"><span><b>${l.lb.length}</b>Lernbereiche</span><span><b>${std(l)}</b>Stunden (ca.)</span><span><b>${l.klassen.length}</b>Klassen</span></div>
+function liste(){ $('liste').innerHTML=LP.map(l=>`<div class="lp"><div><div class="t">${name(l)}</div><div class="m">${l.lb.length} Lernbereich${l.lb.length>1?'e':''} · ca. ${std(l)} Std.${l.klassen.length?' · genutzt von '+l.klassen.join(', '):''}</div></div><span class="sp"></span>
+ <div class="acts"><button class="ib" title="Ansehen" aria-label="Ansehen" data-a="auge" data-i="${l.id}">${IC.auge}</button><button class="ib del" title="Löschen" aria-label="Löschen" data-a="tonne" data-i="${l.id}">${IC.tonne}</button></div></div>`).join('')||'<p class="hint">Noch kein Lehrplan gespeichert. Oben kannst du einen einfügen.</p>';
+ document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>({auge,tonne})[b.dataset.a](LP.find(l=>l.id==b.dataset.i)));}
+function auge(l){
+ dlg(name(l),'',
+ `<div class="facts"><span><b>${l.lb.length}</b>Lernbereiche</span><span><b>${std(l)}</b>Stunden (ca.)</span>${l.klassen.length?`<span><b>${l.klassen.length}</b>Klassen</span>`:''}</div>
  ${l.klassen.length?`<p style="margin:0 0 12px">Genutzt von: ${l.klassen.map(k=>`<span class="chip">${k}</span>`).join('')}</p>`:''}
- ${l.lb.map((b,i)=>`<details class="lb" ${i==0?'open':''}><summary><span class="n">${i+1}</span><span class="tt">${b.t}</span><i>ca. ${b.std} Std.</i><button class="ib sm" title="Lernbereich bearbeiten" data-e="${i}">${IC.stift}</button><button class="ib sm del" title="Lernbereich löschen" data-d="${i}">${IC.tonne}</button></summary><div class="in"><h4>Kompetenzen</h4><ul>${b.k.map(x=>`<li>${x}</li>`).join('')||'<li>–</li>'}</ul><h4>Inhalte</h4><ul>${b.i.map(x=>`<li>${x}</li>`).join('')||'<li>–</li>'}</ul></div></details>`).join('')}
+ <div class="tools"><span>Klicke einen Lernbereich an, um Kompetenzen und Inhalte zu sehen.</span><span style="flex:1"></span><button id="all">Alle aufklappen</button></div>
+ ${l.lb.map((b,i)=>`<details class="lb"><summary><span class="chev">▸</span><span class="n">${i+1}</span><span class="tt">${b.t}</span><i>ca. ${b.std} Std.</i><button class="ib sm" title="Lernbereich bearbeiten" data-e="${i}">${IC.stift}</button><button class="ib sm del" title="Lernbereich löschen" data-d="${i}">${IC.tonne}</button></summary><div class="in"><h4>Kompetenzen</h4><ul>${b.k.map(x=>`<li>${x}</li>`).join('')||'<li>–</li>'}</ul><h4>Inhalte</h4><ul>${b.i.map(x=>`<li>${x}</li>`).join('')||'<li>–</li>'}</ul></div></details>`).join('')}
  <div class="acts" style="margin-top:10px"><button class="btn sm" id="neu">+ Lernbereich hinzufügen</button><button class="btn sm" id="txt">Als Text bearbeiten</button></div>
  ${l.klassen.length?`<div class="box warn">Änderungen gelten sofort auch für ${l.klassen.join(', ')}. Bereits geplante Stunden behalten ihren Titel.</div>`:''}`,
  `<span class="sp"></span><button class="btn pri" id="c">Schließen</button>`);
  $('c').onclick=()=>{zu();liste()};
+ $('all').onclick=()=>{const ds=[...ov.querySelectorAll('details.lb')],o=ds.some(d=>!d.open);ds.forEach(d=>d.open=o);$('all').textContent=o?'Alle zuklappen':'Alle aufklappen'};
  ov.querySelectorAll('[data-e],[data-d]').forEach(b=>b.addEventListener('click',e=>e.preventDefault()));
  ov.querySelectorAll('[data-e]').forEach(b=>b.onclick=e=>{e.preventDefault();lbForm(l,+b.dataset.e)});
- ov.querySelectorAll('[data-d]').forEach(b=>b.onclick=e=>{e.preventDefault();const i=+b.dataset.d;l.lb.splice(i,1);toast('Lernbereich gelöscht');stift(l)});
+ ov.querySelectorAll('[data-d]').forEach(b=>b.onclick=e=>{e.preventDefault();lbLoesch(l,+b.dataset.d)});
  $('neu').onclick=()=>{l.lb.push({t:'Neuer Lernbereich',std:10,k:[],i:[]});lbForm(l,l.lb.length-1)};
  $('txt').onclick=()=>toast('Öffnet den Lehrplantext zum Bearbeiten, danach die bekannte Vorschau')}
+function lbLoesch(l,i){const b=l.lb[i];
+ dlg('Lernbereich löschen?',name(l),`<p style="margin-top:0">Willst du den Lernbereich <b>${i+1} · ${b.t}</b> (ca. ${b.std} Std.) wirklich löschen?</p>${l.klassen.length?`<div class="box warn">Bereits geplante Stunden in ${l.klassen.join(', ')} behalten ihren Titel.</div>`:''}`,
+ `<button class="btn" id="a">Abbrechen</button><span class="sp"></span><button class="btn danger" id="d">Ja, löschen</button>`,true);
+ $('a').onclick=()=>auge(l);$('d').onclick=()=>{l.lb.splice(i,1);toast('Lernbereich gelöscht');auge(l)}}
 function lbForm(l,i){const b=l.lb[i];
  dlg('Lernbereich '+(i+1)+' bearbeiten',name(l),
  `<label>Titel</label><input id="ft" value="${b.t}"><label>Stunden (ca.)</label><input id="fs" type="number" value="${b.std}" style="max-width:140px">
  <label>Kompetenzen (eine pro Zeile)</label><textarea id="fk">${b.k.join('\n')}</textarea><label>Inhalte (eine pro Zeile)</label><textarea id="fi">${b.i.join('\n')}</textarea>`,
  `<button class="btn" id="a">Abbrechen</button><span class="sp"></span><button class="btn pri" id="s">Speichern</button>`);
- $('a').onclick=()=>stift(l);
- $('s').onclick=()=>{b.t=$('ft').value;b.std=+$('fs').value;b.k=$('fk').value.split('\n').filter(Boolean);b.i=$('fi').value.split('\n').filter(Boolean);toast('Gespeichert');stift(l)}}
+ $('a').onclick=()=>auge(l);
+ $('s').onclick=()=>{b.t=$('ft').value;b.std=+$('fs').value;b.k=$('fk').value.split('\n').filter(Boolean);b.i=$('fi').value.split('\n').filter(Boolean);toast('Gespeichert');auge(l)}}
 function tonne(l){
  dlg('Lehrplan löschen?',name(l),
  `<p style="margin-top:0">Willst du diesen Lehrplan wirklich löschen? Er hat <b>${l.lb.length} Lernbereich${l.lb.length>1?'e':''}</b> (ca. ${std(l)} Std.).</p>
- ${l.klassen.length?`<div class="box warn"><b>Wird von ${l.klassen.join(', ')} genutzt.</b> Die bestehenden Sequenzen bleiben erhalten und behalten ihre Titel. Neue Pläne und der Lehrplan-Check können diesen Lehrplan danach aber nicht mehr verwenden.</div>`:'<div class="box">Keine Klasse nutzt diesen Lehrplan.</div>'}
+ ${l.klassen.length?`<div class="box warn"><b>Wird von ${l.klassen.join(', ')} genutzt.</b> Die bestehenden Sequenzen bleiben erhalten und behalten ihre Titel. Neue Pläne und der Lehrplan-Check können diesen Lehrplan danach aber nicht mehr verwenden.</div>`:''}
  <p class="hint" style="margin-bottom:0">Das lässt sich nicht rückgängig machen. Mit „Lehrpläne weitergeben“ kannst du ihn vorher sichern.</p>`,
  `<button class="btn" id="a">Abbrechen</button><span class="sp"></span><button class="btn danger" id="d">Ja, löschen</button>`,true);
  $('a').onclick=zu;$('d').onclick=()=>{LP=LP.filter(x=>x!==l);zu();liste();toast('Lehrplan gelöscht')}}
