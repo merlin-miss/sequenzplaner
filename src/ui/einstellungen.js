@@ -1,18 +1,18 @@
 /* Sequenzplaner – Einstellungen (Zahnrad) (aus app.js ausgelagert) */
-import {D, MONATE, MONLANG, P, add, heute, kurzD, kw, langD, sumL, tageZw, wd} from '../core/datum.js';
+import {MONLANG, P, heute, langD} from '../core/datum.js';
 import {ERINNERN, STARTS} from '../core/einstellungen.js';
+import {imHalbjahr, kurzDatumZ, monatsListe, relativ, tagMarkierung, wochenRaster} from '../core/kalender.js';
 import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
 import {lehrplanGruppen} from '../core/lehrplan.js';
 import {zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
-import {ARTEN, COLL, S, allg, listen, plan} from '../core/zustand.js';
+import {COLL, S, allg, listen, plan} from '../core/zustand.js';
 import {platform} from '../platform/index.js';
 import {abglOrdnerNamen, abglStatus} from './abgleich.js';
 import {darst_} from './ansichten.js';
 import {lpWahl, renderTermine} from './einrichtung.js';
 import {$, ES, FUNKTIONEN, an, app, esc, kLabel, opts, ui} from './helfer.js';
 import {menusZu, tastenTabelle} from './hilfe-tasten.js';
-import {korrLastHtml} from './ln.js';
 import {zeiten} from './planung.js';
 import {BK_NAMEN, sbRender} from './sicherung.js';
 import {MAC} from './suche.js';
@@ -59,85 +59,64 @@ export function renderLehrplan() {
 }
 
 export let kTag = {};
+/* CSS-Klasse der Tageskachel je Art (Farben und Schraffur stehen in app.css) */
+const KACHEL = {unterricht: 'u', ausfall: 'aus', ferien: 'fe', feiertag: 'ft', schultag: 'sch', frei: 'vor'};
+/* Tageskachel: Zahl oben links, Beschriftung und Stunden darunter, Punkt für den Leistungsnachweis. Screenreader hört das Label. */
+function tagKachel(mk, d) {
+  const inner = `<span class="n">${P(d).getDate()}</span>${mk.caption ? `<span class="cap">${esc(mk.caption)}</span>` : ''}`
+    + (mk.art === 'unterricht' ? `<span class="c">${mk.std} Std.${mk.ausStd ? ` <span class="aus">−${mk.ausStd}</span>` : ''}</span>` : mk.art === 'ausfall' ? `<span class="c aus">${mk.ausStd} Std.</span>` : '')
+    + (mk.lnTyp ? `<i class="lnp ${mk.lnTyp}" aria-hidden="true"></i>` : '');
+  const cls = `dd ${KACHEL[mk.art]}`;
+  return mk.art === 'frei' ? `<span class="${cls}" data-d="${d}" aria-hidden="true">${inner}</span>`
+    : `<button type="button" class="${cls}" data-act="tag" data-v="${d}" data-d="${d}" aria-label="${esc(mk.label)}">${inner}</button>`;
+}
 export function renderKalender() {
-  const sj = sjInfo(ui.sj), T = tage(sj), ks = klassenSj(ui.sj), hjF = ui.kalHj || '';
-  const kSel = ks.find(k => k.id === ui.klasse);
-  $('kTitel').textContent = kSel ? kLabel(kSel) : 'Schuljahr ' + sjLabel(ui.sj);
-  $('kEyebrow').textContent = kSel ? 'Kalender · Schuljahr ' + sjLabel(ui.sj) : 'Kalender · alle Klassen';
-  const schultage = Object.values(T).filter(x => x.t === 'sch').length;
-  const hj1 = Object.entries(T).filter(([d, x]) => x.t === 'sch' && d <= sj.hj).length;
-  $('kSub').textContent = `${langD(sj.start)} bis ${langD(sj.ende)} · ${schultage} Schultage (${hj1} im 1., ${schultage - hj1} im 2. Halbjahr) · Zwischenzeugnis am ${langD(sj.hj)}`;
-  const sel = kSel ? [kSel] : ks;
-  const all = sel.flatMap(k => stunden(k, sj, T).map(s => ({...s, k})));
-  const proTag = {};
-  for (const s of all) { const p = proTag[s.d] || (proTag[s.d] = {ok: 0, weg: 0}); if (s.grund) p.weg += s.len; else p.ok += s.len; }
-  const ok = all.filter(s => !s.grund), weg = all.filter(s => s.grund);
+  const sj = sjInfo(ui.sj), T = tage(sj), ks = klassenSj(ui.sj), hjF = ui.kalHj || '', heuteD = heute();
+  const kSel = ks.find(k => k.id === ui.klasse), sel = kSel ? [kSel] : ks;
+  /* Kopf: Überschrift und Zeitraum links, Klassenwahl rechts (Alle Klassen, dann jede Klasse) */
+  $('kTitel').textContent = kSel ? kLabel(kSel) : 'Alle Klassen';
+  $('kEyebrow').textContent = 'Kalender · Schuljahr ' + sjLabel(ui.sj);
+  $('kSub').textContent = `${langD(sj.start)} bis ${langD(sj.ende)} · Zwischenzeugnis am ${langD(sj.hj)}`;
+  $('kKlassen').hidden = !ks.length;
+  $('kKlassen').innerHTML = [['', 'Alle Klassen'], ...ks.map(k => [k.id, kLabel(k)])].map(([v, t]) => `<button type="button" class="chip" data-act="kl" data-v="${esc(v)}" aria-pressed="${(ui.klasse || '') === v}">${esc(t)}</button>`).join('');
+  $('kHj').innerHTML = [['', 'Ganzes Jahr'], ['1', '1. Halbjahr'], ['2', '2. Halbjahr']].map(([v, t]) => `<button type="button" data-act="kalHj" data-v="${v}" aria-pressed="${hjF === v}">${t}</button>`).join('');
+  const tm = termineSj(ui.sj).filter(t => !kSel || betrifft(t, kSel));
+  /* Stunden je Tag: Unterricht, und Ausfall mit Grund */
+  const std = {}, aus = {}, grund = {};
+  for (const k of sel) for (const s of stunden(k, sj, T)) {
+    if (!s.grund) { std[s.d] = (std[s.d] || 0) + s.len; continue; }
+    aus[s.d] = (aus[s.d] || 0) + s.len;
+    (grund[s.d] || (grund[s.d] = new Set())).add(s.grund);
+  }
+  /* Leistungsnachweise je Tag, Stunden mit Thema für den Hover-Tipp */
   const lnTag = {};
-  /* Stunden je Tag mit Thema für den Hover-Tipp */
   kTag = {};
   for (const k of sel) { const p = plan(k.id); const rs = p ? [...zuordnen(k, p).rows, ...stunden(k, sj, T).filter(s => s.grund)] : stunden(k, sj, T); for (const r of rs) (kTag[r.d] || (kTag[r.d] = [])).push({k, r, it: p ? r.it || null : undefined}); }
   for (const l of Object.values(kTag)) l.sort((a, b) => a.r.std - b.r.std);
   for (const k of sel) { const p = plan(k.id); if (!p) continue; const {rows} = zuordnen(k, p); for (const r of rows) if (r.it && (r.it.typ === 'sa' || r.it.typ === 'ka' || r.it.ex)) (lnTag[r.d] || (lnTag[r.d] = [])).push({typ: r.it.typ === 'stoff' ? 'ex' : r.it.typ, t: (sel.length > 1 ? kLabel(k) + ': ' : '') + (r.it.typ === 'stoff' ? 'Stegreifaufgabe möglich' : r.it.titel.replace(/ \(.*$/, ''))}); }
-  $('kStats').innerHTML = [[sumL(ok), kSel ? 'Stunden verfügbar' : 'Stunden aller Klassen'], [sumL(ok.filter(s => s.hj === 1)), '1. Halbjahr'], [sumL(ok.filter(s => s.hj === 2)), '2. Halbjahr'], [sumL(weg), 'Stunden fallen aus']]
-    .map(([n, l]) => `<div class="stat"><b>${n}</b><span>${esc(l)}</span></div>`).join('');
-  $('kHj').innerHTML = [['', 'Ganzes Jahr'], ['1', '1. Halbjahr'], ['2', '2. Halbjahr']].map(([v, t]) => `<button data-act="kalHj" data-v="${v}" aria-pressed="${hjF === v}">${t}</button>`).join('');
-  /* Monatskarten: nur Mo–Fr, mit Kalenderwoche und Notizen zum Monat */
-  const tm = termineSj(ui.sj).filter(t => !kSel || betrifft(t, kSel)), heuteD = heute();
-  const monate = []; for (let d = sj.start.slice(0, 8) + '01'; d <= sj.ende; d = D(new Date(P(d).getFullYear(), P(d).getMonth() + 1, 1, 12))) monate.push(d);
-  const wt = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  /* Monatskacheln, nach Halbjahr gefiltert */
   let h = '';
-  for (const m of monate) {
-    const y = P(m).getFullYear(), mo = P(m).getMonth(), len = new Date(y, mo + 1, 0).getDate(), last = m.slice(0, 8) + String(len).padStart(2, '0');
-    if (hjF === '1' && m > sj.hj) continue;
-    if (hjF === '2' && last <= sj.hj) continue;
-    let g = '<span></span>' + [1, 2, 3, 4, 5].map(i => `<span class="wh">${wt[i]}</span>`).join(''), std = 0;
-    let mo1 = m; while (wd(mo1) !== 1) mo1 = add(mo1, -1);
-    for (let w = mo1; w <= last; w = add(w, 7)) {
-      const days = [0, 1, 2, 3, 4].map(i => add(w, i));
-      if (!days.some(d => d.slice(0, 7) === m.slice(0, 7))) continue;
-      g += `<span class="kw">${kw(w)}</span>`;
-      for (const d of days) {
-        if (d.slice(0, 7) !== m.slice(0, 7)) { g += '<span class="dd o"></span>'; continue; }
-        const x = T[d] || {t: 'vor', n: ''}, p = proTag[d], tt = tm.filter(t => t.von <= d && (t.bis || t.von) >= d), lt = lnTag[d] || [];
-        if (p) std += p.ok;
-        const cls = ['dd', x.t, p?.ok ? 'u' : '', tt.some(t => ARTEN[t.art]?.aus) ? 'tm' : tt.length ? 'hw' : '', d === sj.hj ? 'hj' : '', d === heuteD ? 'heute' : ''].filter(Boolean).join(' ');
-        const tip = [wt[wd(d)] + ', ' + langD(d), x.n, ...tt.map(t => t.titel), ...lt.map(l => l.t), p ? `${p.ok} Std.${p.weg ? ', ' + p.weg + ' fallen aus' : ''}` : ''].filter(Boolean).join(' · ');
-        const inner = `<span class="n">${P(d).getDate()}</span>${p?.ok ? `<span class="c">${p.ok} Std.</span>` : p?.weg ? '<span class="c">aus</span>' : ''}${lt.length ? `<i class="ln ${lt.some(l => l.typ === 'sa') ? 'sa' : ''}"></i>` : ''}`;
-        g += x.t === 'sch' ? `<button class="${cls}" data-act="tag" data-v="${d}" data-d="${d}" aria-label="${esc(tip)}">${inner}</button>` : `<span class="${cls}" data-d="${d}">${inner}</span>`;
-      }
+  for (const m of monatsListe(sj).filter(x => imHalbjahr(x, hjF))) {
+    const p = P(m), id = 'mon-' + m.slice(0, 7);
+    let g = ['Mo', 'Di', 'Mi', 'Do', 'Fr'].map(w => `<span class="wh" aria-hidden="true">${w}</span>`).join(''), sum = 0;
+    for (const w of wochenRaster(m)) for (const d of w.tage) {
+      if (!d) { g += '<span class="dd leer" aria-hidden="true"></span>'; continue; }
+      const mk = tagMarkierung(d, T[d] || {t: 'vor', n: ''}, {std: std[d] || 0, ausStd: aus[d] || 0, ausGrund: [...(grund[d] || [])], termine: tm.filter(t => t.von <= d && (t.bis || t.von) >= d).map(t => t.titel), leistung: lnTag[d] || []});
+      sum += mk.std;
+      g += tagKachel(mk, d);
     }
-    /* Notizen: Ferien, Feiertage, Termine, Leistungsnachweise dieses Monats */
-    const notes = [];
-    const inM = d => d.slice(0, 7) === m.slice(0, 7);
-    for (const f of sj.ferien) { if (inM(f.von)) notes.push([f.von, 'fe', f.n, `${P(f.von).getDate()}.–${P(f.bis).getDate()}.${inM(f.bis) ? '' : (P(f.bis).getMonth() + 1) + '.'}`]); else if (inM(f.bis)) notes.push([m, 'fe', f.n + ' (Fortsetzung)', `bis ${P(f.bis).getDate()}.`]); }
-    for (const f of sj.ft) if (f.aktiv && inM(f.d) && T[f.d]?.t === 'ft') notes.push([f.d, 'ft', f.n, P(f.d).getDate() + '.']);
-    for (const t of tm) if (inM(t.von)) notes.push([t.von, ARTEN[t.art]?.aus ? 'tm' : 'hw', t.titel, P(t.von).getDate() + '.' + (t.bis && t.bis !== t.von ? '–' + P(t.bis).getDate() + '.' : '')]);
-    for (const [d, lt] of Object.entries(lnTag)) if (inM(d)) for (const l of lt) notes.push([d, 'ln' + l.typ, l.t, P(d).getDate() + '.']);
-    if (inM(sj.hj)) notes.push([sj.hj, 'hj', 'Zwischenzeugnis, Ende 1. Halbjahr', P(sj.hj).getDate() + '.']);
-    notes.sort((a, b) => a[0].localeCompare(b[0]));
-    h += `<article class="mon"><div class="monh"><b>${MONLANG[mo]}</b><span>${y}</span>${std ? `<em>${std} Std.</em>` : ''}</div><div class="mg">${g}</div>${notes.length ? `<ul class="mnotes">${notes.map(([, c, t, dt]) => `<li><i class="nd ${c}"></i><b>${esc(dt)}</b><span>${esc(t)}</span></li>`).join('')}</ul>` : ''}</article>`;
+    /* Der Monatsname öffnet später die Einzelansicht des Monats */
+    h += `<article class="mon"><header class="monh"><button type="button" class="monname" id="${id}" data-act="kalMonat" data-v="${m}">${MONLANG[p.getMonth()]}</button><span class="monsum">${sum} Std.</span></header><div class="mg">${g}</div></article>`;
   }
   $('grid').innerHTML = h;
-  /* Als Nächstes */
+  /* Als Nächstes: Ferien, Feiertage, Termine und Leistungsnachweise ab heute */
   const ab = heuteD < sj.start ? sj.start : heuteD, nx = [];
-  for (const f of sj.ferien) if (f.von >= ab) nx.push([f.von, 'fe', f.n, 'bis ' + kurzD(f.bis)]);
-  for (const f of sj.ft) if (f.aktiv && f.d >= ab && T[f.d]?.t === 'ft') nx.push([f.d, 'ft', f.n, 'Feiertag']);
-  for (const t of tm) if ((t.bis || t.von) >= ab) nx.push([t.von, ARTEN[t.art]?.aus ? 'tm' : 'hw', t.titel, ARTEN[t.art]?.n || '']);
-  for (const [d, lt] of Object.entries(lnTag)) if (d >= ab) for (const l of lt) if (l.typ !== 'ex') nx.push([d, 'ln' + l.typ, l.t, 'Leistungsnachweis']);
+  for (const f of sj.ferien) if (f.von >= ab) nx.push([f.von, f.n, relativ(f.von, heuteD)]);
+  for (const f of sj.ft) if (f.aktiv && f.d >= ab && T[f.d]?.t === 'ft') nx.push([f.d, f.n, 'Feiertag']);
+  for (const t of tm) if ((t.bis || t.von) >= ab) nx.push([t.von, t.titel, relativ(t.von, heuteD)]);
+  for (const [d, lt] of Object.entries(lnTag)) if (d >= ab) for (const l of lt) if (l.typ !== 'ex') nx.push([d, l.t, relativ(d, heuteD)]);
   nx.sort((a, b) => a[0].localeCompare(b[0]));
-  const inT = d => { const n = tageZw(heuteD, d); return n <= 0 ? 'heute' : n === 1 ? 'morgen' : n < 14 ? `in ${n} Tagen` : `in ${Math.round(n / 7)} Wochen`; };
-  $('kNext').innerHTML = nx.slice(0, 7).map(([d, c, t, s]) => `<li><div class="dchip ${c}"><span>${MONATE[P(d).getMonth()]}</span><b>${P(d).getDate()}</b></div><div><div class="t">${esc(t)}</div><div class="s">${esc(s)} · ${inT(d)}</div></div></li>`).join('') || '<li class="hint">Nichts mehr in diesem Schuljahr.</li>';
-  $('kLast').innerHTML = korrLastHtml(); $('kLast').closest('.panel').hidden = !an('korr');
-  /* Summen je Klasse */
-  const rows = ks.map(k => { const st = stunden(k, sj, T), o = st.filter(s => !s.grund); return {k, h1: sumL(o.filter(s => s.hj === 1)), h2: sumL(o.filter(s => s.hj === 2)), ges: sumL(o), aus: sumL(st) - sumL(o)}; });
-  const max = Math.max(1, ...rows.map(r => r.ges + r.aus));
-  $('tSum').innerHTML = rows.length ? rows.map(r => `<div class="ksum${r.k.id === ui.klasse ? ' on' : ''}"><div class="ksh"><strong>${esc(kLabel(r.k))}</strong><b>${r.ges}</b></div><div class="bar"><i style="width:${(r.ges / max * 100).toFixed(1)}%"></i></div><div class="hint">${r.h1} im 1. · ${r.h2} im 2. Halbjahr${r.aus ? ` · ${r.aus} fallen aus` : ''}</div></div>`).join('')
-    : '<div class="acts"><span class="hint">Noch keine Klassen.</span><button class="btn sm pri" data-act="klNeu">Erste Klasse anlegen</button></div>';
-  /* Ausfallliste */
-  $('ausTitel').textContent = `Ausfälle anzeigen (${sumL(weg)} Std.)`;
-  const grp = {}; for (const s of weg) { const key = s.d + '|' + s.grund; (grp[key] || (grp[key] = {d: s.d, grund: s.grund, n: 0, k: new Set()})).n += s.len; grp[key].k.add(kLabel(s.k)); }
-  const gl = Object.values(grp).sort((a, b) => a.d.localeCompare(b.d));
-  $('ausList').innerHTML = gl.length ? '<table class="t"><tbody>' + gl.map(g => `<tr><td class="nw">${esc(kurzD(g.d))}</td><td>${esc(g.grund)}${kSel ? '' : `<br><span class="hint">${esc([...g.k].join(', '))}</span>`}</td><td class="n">${g.n} Std.</td></tr>`).join('') + '</tbody></table>' : '<p class="hint" style="margin:0">Keine Ausfälle.</p>';
+  $('kNext').innerHTML = nx.slice(0, 5).map(([d, t, r]) => `<li><time datetime="${d}">${kurzDatumZ(d)}</time><span class="t">${esc(t)}</span><span class="s">${esc(r)}</span></li>`).join('') || '<li class="hint">Nichts mehr in diesem Schuljahr.</li>';
   renderTermine();
 }
 
