@@ -52,7 +52,7 @@ const titel = () => p.locator('#dlg .wzkopf').textContent();
 await p.click('.hero [data-act=klNeu]'); await p.waitForTimeout(300);
 pruefe(await p.locator('#dlg').evaluate(d => d.open) && (await titel()).includes('Klasse anlegen und planen') && (await titel()).includes('1 von 4'), 'Assistent, Schritt 1 von 4 geöffnet');
 pruefe(await p.locator('#f-fach option').count() > 10, 'Fächerliste enthält viele Fächer, nicht nur WR und Inf');
-await p.selectOption('#f-fach', 'D'); await p.fill('#f-jgst', '8'); await p.fill('#f-name', ''); /* Standard ist „b“ (8b) */
+await p.selectOption('#f-fach', 'D'); await p.fill('#f-jgst', '8'); await p.fill('#f-name', ''); /* Standard ist „a“ (8a) */
 pruefe(!await p.locator('#f-fachNeu').isVisible(), 'Feld „Name des neuen Fachs“ nur bei „Anderes Fach“ sichtbar');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(300);
 pruefe((await titel()).includes('1 von 4') && await p.locator('#f-name.ungueltig').count() === 1 && (await p.locator('#f-name + .fehl').innerText()).includes('Namen'), 'fehlender Klassenname: Feld umrandet, Hinweis am Feld, Dialog bleibt offen');

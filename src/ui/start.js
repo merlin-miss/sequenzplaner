@@ -27,7 +27,7 @@ const vorbelegung = (fach, kl) => ln(regelAus([...S.regeln, ...stdRegeln([fach],
 
 /* Fach der Eingabe: vorhandenes aus der Liste oder das neue (Kürzel wie beim Speichern) */
 const fachVon = d => d.fach === NEU ? neuesFach(d.fachNeu, listen().faecher) : listen().faecher.find(f => f.k === d.fach);
-/* Klassenname: die Jahrgangsstufe steht als fester Vorsatz vor dem Eingabefeld, d.name ist nur der Rest („b“ → „8b“) */
+/* Klassenname: die Jahrgangsstufe steht als fester Vorsatz vor dem Eingabefeld, d.name ist nur der Rest („a“ → „8a“) */
 const nameVon = d => `${Number(d.jgst) || ''}${String(d.name ?? '')}`.trim();
 /* ungespeicherter Entwurf der Klasse aus dem Zustand; wird erst in speichern() mit Kennung abgelegt */
 const entwurf = (d, fach) => ({id: '', sj: ui.sj, name: nameVon(d), fach: fach.k, jgst: Number(d.jgst) || '', kurs: d.kurs, zeitraum: d.zeitraum,
@@ -112,7 +112,7 @@ function bedienungEinrichten() {
 
 export function startAssistent() {
   bedienungEinrichten(); wz.hoehe = 0; wz.richtung = 1;
-  const L = listen(), d = {fach: L.faecher[0].k, fachNeu: '', jgst: 8, kurs: L.kurse[0].k, name: 'b', zeitraum: 'jahr', slots: [], wechsel: false, slots2: [],
+  const L = listen(), d = {fach: L.faecher[0].k, fachNeu: '', jgst: 8, kurs: L.kurse[0].k, name: 'a', zeitraum: 'jahr', slots: [], wechsel: false, slots2: [],
     lehrplanText: '', themenText: '', von: '', ln: null, lnFuer: '', erzeugen: ui.kiAuto !== false};
 
   /* Schritt 1: Fach und Kursart, dann Jahrgangsstufe und Name (der Vorsatz zeigt die Stufe) */
