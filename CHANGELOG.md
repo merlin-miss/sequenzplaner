@@ -6,7 +6,7 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 
 ### Woche
 - Neu gestaltete Wochenansicht: Klassenwahl oben auf der Seite, drei Kennzahlen (Wochenstunden, Leistungsnachweise, noch nicht geplant), ein Wochenplan mit KW-Navigation (vier Wochen zurück, drei voraus; „Heute“ springt zur aktuellen Woche) und die To-dos als eigene Karte darunter.
-- Stunden erscheinen als grüne („✓ Geplant“) oder rote („! Offen, nicht geplant“) Blöcke; ein Klick schaltet den Planungsstatus um (gleiche Markierung wie „Vorbereitet?“). Die bisherigen Karten bleiben unter „Karten“ erreichbar.
+- Stunden erscheinen als grüne („✓ Geplant“) oder rote („! Offen, nicht geplant“) Blöcke; ein Klick schaltet den Planungsstatus um (neues Attribut `geplant` an den Plan-Einträgen, unabhängig von „Vorbereitet?“). Die bisherigen Karten bleiben unter „Karten“ erreichbar.
 
 ### Für alle Fächer
 - Der Sequenzplaner ist nicht mehr auf Wirtschaft und Recht sowie Informatik zugeschnitten: 21 Fächer des bayerischen Gymnasiums sind vorbelegt, eigene lassen sich hinzufügen.

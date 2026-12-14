@@ -153,9 +153,9 @@ function klassenWahl() {
   const ks = klassenSj(ui.sj), el = $('wKlassen');
   el.innerHTML = ks.length ? `<div class="seg2 wseg" role="group" aria-label="Klasse wählen"><button type="button" data-act="kl" data-v="" aria-pressed="${!ui.klasse}">Alle Klassen</button>${ks.map(k => `<button type="button" data-act="kl" data-v="${esc(k.id)}" aria-pressed="${ui.klasse === k.id}">${esc(kLabel(k))}</button>`).join('')}</div>` : '';
 }
-/* Planungsstatus einer Stunde: geplant = Plan-Eintrag vorhanden und als vorbereitet markiert (it.mat) oder schon gehalten */
+/* Planungsstatus einer Stunde: geplant = Plan-Eintrag mit gesetztem Attribut `geplant` oder schon gehalten */
 const planAus = o => !!o.aus || o.it?.ist === 'weg';
-const istGeplant = o => !!(o.it && !planAus(o) && (o.it.mat || o.it.gehalten));
+const istGeplant = o => !!(o.it && !planAus(o) && (o.it.geplant || o.it.gehalten));
 const stdName = r => (r.len || 1) > 1 ? `${r.std}.–${r.bis}. Stunde` : `${r.std}. Stunde`;
 function slotHtml(o, kSel) {
   const {k, r, it} = o, kl = kSel ? '' : esc(k.name);
@@ -164,7 +164,7 @@ function slotHtml(o, kSel) {
   const aria = `${stdName(r)}, ${fach}${kSel ? '' : ', Klasse ' + k.name}${ln ? ', ' + TYPEN[it.typ].n : ''}, ${ok ? 'geplant' : it ? 'nicht geplant' : 'nicht geplant, noch nicht verplant'}. Klicken, um den Planungsstatus umzuschalten.`;
   return `<button type="button" class="slot ${ok ? 'ok' : 'no'}" data-act="wSlot" data-v="${esc(k.id + '|' + key(r))}" aria-label="${esc(aria)}"><span class="sh">${esc(stdName(r))}</span><span class="ss">${esc(fach)}</span>${kl ? `<span class="sc">${kl}</span>` : ''}${thema ? `<span class="sti">${esc(kurzT(thema, 60))}</span>` : ''}<span class="sst"><span aria-hidden="true">${ok ? '✓' : '!'}</span> ${ok ? 'Geplant' : 'Offen, nicht geplant'}</span>${ln ? '<span class="sln">Leistungsnachweis</span>' : ''}</button>`;
 }
-/* Klick auf einen Stundenblock: Planungsstatus umschalten (speichert wie „Vorbereitet?“ in plan.items[].mat) */
+/* Klick auf einen Stundenblock: Planungsstatus umschalten (speichert plan.items[].geplant) */
 export async function slotUmschalten(v) {
   const {k, r} = stundeVon(v); if (!k || !r) return;
   const p = plan(k.id), it = r.it;
@@ -172,7 +172,7 @@ export async function slotUmschalten(v) {
   if (!it) { toast('Diese Stunde ist noch nicht verplant. Das geht unter „Planung“.'); return; }
   if (it.ist === 'weg') return;
   if (it.gehalten) { toast('Diese Stunde ist schon als gehalten abgehakt und gilt damit als geplant.'); return; }
-  await planSetzen(p, p.items.map(x => x.id === it.id ? {...x, mat: !x.mat} : x), it.mat ? 'Als nicht geplant markiert.' : 'Als geplant markiert.');
+  await planSetzen(p, p.items.map(x => x.id === it.id ? {...x, geplant: !x.geplant} : x), it.geplant ? 'Als nicht geplant markiert.' : 'Als geplant markiert.');
 }
 function wochenplanHtml(mo, out, kSel, T, tm) {
   const hd = heute(), sj = sjInfo(ui.sj), {min, max} = wocheGrenzen(), ersteW = mo <= min, letzteW = mo >= max;
