@@ -258,7 +258,7 @@ body.dnd,body.dnd *{user-select:none;-webkit-user-select:none;cursor:grabbing!im
 .pop small{display:block;color:var(--mut);font-size:12px}
 /* Kalender: Monatskarten */
 /* Kalender: ruhige Kacheln, wenige klar unterscheidbare Markierungen. Farben als Tokens, hell und dunkel über light-dark(). */
-#v-kalender{--kal-akz:light-dark(#be123c,#fda4af);--kal-akz-weich:light-dark(#ffe4e8,color-mix(in srgb,#fb7185 20%,var(--card)));--kal-lila:light-dark(#5b21b6,#ddd6fe);--kal-lila-weich:light-dark(#dcd2f7,color-mix(in srgb,#a78bfa 18%,var(--card)));--kal-lila-linie:light-dark(#c4b5fd,#6d4fb0);--kal-orange:light-dark(#ea580c,#fb923c);--kal-neutral:light-dark(#f1ecee,#2a2026);--kal-schraffur:light-dark(#cfc6cb,#4f414b);--kal-schraffur-hell:light-dark(#fbf9fa,#241a20)}
+#v-kalender{--kal-akz:light-dark(#be123c,#fda4af);--kal-akz-weich:light-dark(#ffe4e8,color-mix(in srgb,#fb7185 20%,var(--card)));--kal-lila:light-dark(#5b21b6,#ddd6fe);--kal-lila-weich:light-dark(#dcd2f7,color-mix(in srgb,#a78bfa 18%,var(--card)));--kal-ferien:light-dark(#e9e5e7,#3a3036);--kal-feiertag:light-dark(#dbeafe,#1e3a5f);--kal-orange:light-dark(#ea580c,#fb923c);--kal-neutral:light-dark(#f1ecee,#2a2026);}
 #v-kalender .head{display:block}
 #v-kalender h2#kTitel{font-size:40px;line-height:1.1;font-weight:800;letter-spacing:-.03em}
 .kklassen{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start;margin-bottom:16px}
@@ -303,8 +303,8 @@ body.dnd,body.dnd *{user-select:none;-webkit-user-select:none;cursor:grabbing!im
 .dd.u .c{color:var(--kal-akz)}
 .dd.aus{background:var(--kal-lila-weich)}
 .dd.aus .c{color:var(--kal-lila)}
-.dd.fe{background:repeating-linear-gradient(135deg,var(--kal-schraffur-hell) 0 5px,var(--kal-schraffur) 5px 7px)}
-.dd.ft{background:repeating-linear-gradient(135deg,var(--kal-lila-weich) 0 5px,var(--kal-lila-linie) 5px 7px)}
+.dd.fe{background:var(--kal-ferien)}
+.dd.ft{background:var(--kal-feiertag)}
 .lnp{display:block;width:8px;height:8px;border-radius:50%;background:var(--kal-orange);flex:none}
 .dd .lnp{position:absolute;top:6px;right:6px;box-shadow:0 0 0 2px var(--card)}
 button.dd{cursor:pointer;transition:box-shadow .15s}
