@@ -26,9 +26,9 @@ export function render() {
   if (document.activeElement !== $('selSj')) $('selSj').innerHTML = opts(sjAlle().map(id => [id, 'Schuljahr ' + sjLabel(id)]), ui.sj);
   /* Klassenwahl einmal oben: im Kalender mit „Alle“, in der Planung immer genau eine Klasse */
   if (ui.klasse && !ks.find(k => k.id === ui.klasse)) ui.klasse = '';
-  $('ctxRow').hidden = v === 'einrichtung' || v === 'woche' || !ks.length; /* in der Woche sitzt die Klassenwahl auf der Seite selbst */
+  $('ctxRow').hidden = v === 'einrichtung' || v === 'woche' || v === 'kalender' || !ks.length; /* in der Woche und im Kalender sitzt die Klassenwahl auf der Seite selbst */
   const aktiv = v === 'planung' ? pk()?.id : ui.klasse;
-  $('kChips').innerHTML = ((v === 'kalender' || v === 'woche' || v === 'stundenplan') && ks.length ? `<button class="chip" data-act="kl" data-v="" aria-pressed="${!ui.klasse}">Alle Klassen</button>` : '') + ks.map(k => `<button class="chip" data-act="kl" data-v="${esc(k.id)}" aria-pressed="${aktiv === k.id}">${v === 'planung' ? `<i class="cdot${plan(k.id) ? ' ok' : ''}" title="${plan(k.id) ? 'Sequenz vorhanden' : 'noch keine Sequenz'}"></i>` : ''}${esc(kLabel(k))}</button>`).join('') + (v === 'planung' || !ks.length ? `<button class="chip add" data-act="klNeu">+ Klasse</button>` : '');
+  $('kChips').innerHTML = ((v === 'woche' || v === 'stundenplan') && ks.length ? `<button class="chip" data-act="kl" data-v="" aria-pressed="${!ui.klasse}">Alle Klassen</button>` : '') + ks.map(k => `<button class="chip" data-act="kl" data-v="${esc(k.id)}" aria-pressed="${aktiv === k.id}">${v === 'planung' ? `<i class="cdot${plan(k.id) ? ' ok' : ''}" title="${plan(k.id) ? 'Sequenz vorhanden' : 'noch keine Sequenz'}"></i>` : ''}${esc(kLabel(k))}</button>`).join('') + (v === 'planung' || !ks.length ? `<button class="chip add" data-act="klNeu">+ Klasse</button>` : '');
   ({woche: renderWoche, stundenplan: renderStundenplan, planung: renderSequenz, kalender: renderKalender, einrichtung: renderEinrichtung})[v]();
   if ($('einst').open) renderEinst();
   hoehe();
