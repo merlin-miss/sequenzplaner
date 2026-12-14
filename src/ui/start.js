@@ -2,13 +2,13 @@
    Jeder Schritt ist ein Dialog mit „Zurück“; gespeichert wird erst bei „Anlegen und planen“, „Abbrechen“ hinterlässt nichts. */
 import {neuesFach, parseThemen, stdRegeln} from '../core/fachvorlagen.js';
 import {newId, sumL} from '../core/datum.js';
-import {istLehrplan, parseLehrplan} from '../core/lehrplan.js';
-import {sjInfo, tage} from '../core/schuljahr.js';
+import {eigeneAlsLehrplan, istLehrplan, lehrplanLage, lpSchluessel, parseLehrplan} from '../core/lehrplan.js';
+import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
 import {erzeugen, lnAusAnzahl, regelAus, themenFuer_} from '../core/sequenz.js';
 import {stunden} from '../core/stunden.js';
 import {S, listen} from '../core/zustand.js';
-import {$, app, kursName, toast, ui} from './helfer.js';
-import {dateiLaden, lehrplanHinweis, lehrplanSpeichern, themenSpeichern} from './einrichtung.js';
+import {$, app, kLabel, kursName, toast, ui} from './helfer.js';
+import {dateiLaden, lehrplanHinweis, lehrplanSpeichern, seqQuellen, seqUebertragen, themenSpeichern} from './einrichtung.js';
 import {openForm} from './ical.js';
 import {nachErzeugen} from './ki.js';
 import {cfgEdit, cfgFuer} from './planung.js';
@@ -24,6 +24,10 @@ const fachVon = d => d.fach === NEU ? neuesFach(d.fachNeu, listen().faecher) : l
 /* ungespeicherter Entwurf der Klasse aus dem Zustand; wird erst in speichern() mit Kennung abgelegt */
 const entwurf = (d, fach) => ({id: '', sj: ui.sj, name: String(d.name).trim(), fach: fach.k, jgst: Number(d.jgst) || '', kurs: d.kurs, zeitraum: d.zeitraum,
   slots: d.slots, wechsel: !!d.wechsel && d.slots2.length > 0, slots2: d.wechsel ? d.slots2 : [], notiz: ''});
+/* Lehrplangruppe (Fach, Stufe, Kursart) der Klasse; „Als Lehrplan übernehmen“ ist nur für genau diese Gruppe vorgemerkt */
+const gruppe = kl => lpSchluessel({fach: kl.fach, jgst: kl.jgst, kurs: kl.kurs});
+/* gewählte Quelle für „Sequenz einer anderen Klasse übernehmen“: {q, p} oder null */
+const quelle = (d, kl) => d.von ? seqQuellen(kl).find(x => x.q.id === d.von) || null : null;
 
 /* Felder des offenen Dialogs in den Zustand übernehmen (für „Zurück“, damit nichts verloren geht) */
 function lies(d, felder) {
@@ -41,7 +45,7 @@ const feldFehler = (id, text) => {
 
 export function startAssistent() {
   const L = listen(), d = {fach: L.faecher[0].k, fachNeu: '', jgst: 8, kurs: L.kurse[0].k, name: '', zeitraum: 'jahr', slots: [], wechsel: false, slots2: [],
-    lehrplanText: '', themenText: '', von: null, ln: null, lnFuer: '', erzeugen: ui.kiAuto !== false};
+    lehrplanText: '', themenText: '', von: '', eigeneWandeln: '', ln: null, lnFuer: '', erzeugen: ui.kiAuto !== false};
 
   const felder1 = [
     {k: 'fach', l: 'Fach', t: 'select', o: [...L.faecher.map(f => [f.k, f.n]), [NEU, 'Anderes Fach …']], full: true},
@@ -64,20 +68,27 @@ export function startAssistent() {
     if (sel && feld) { const z = () => { feld.hidden = sel.value !== NEU; }; z(); sel.addEventListener('change', () => { z(); if (!feld.hidden) $('f-fachNeu').focus(); }); }
   };
 
-  const felder2 = [
-    {k: 'lehrplanText', l: 'Lehrplantext von lehrplanplus.bayern.de: Lernbereiche kopieren und hier einfügen. Er wird für dieses Fach und diese Jahrgangsstufe gespeichert und gilt auch für spätere Klassen.', t: 'area'},
-    {k: 'themenText', l: 'Oder deine Themen für diese Klasse: ein Thema pro Zeile, wenn du magst mit Stunden („Bruchrechnen; 12“). Das geht auch später in der Planung.', t: 'area'}
-  ];
+  /* Schritt 2 passt sich an: Lehrplan da, nur eigene Themen oder nichts (Box von lehrplanHinweis); Sequenz übernehmen nur, wenn es eine Quelle gibt */
   const schritt2 = () => {
+    const kl = entwurf(d, fachVon(d)), Q = seqQuellen(kl), lage = lehrplanLage(d.fach === NEU ? [] : themenFuer_(kl));
+    if (d.von && !Q.some(x => x.q.id === d.von)) d.von = '';
+    const felder2 = [
+      {k: 'lehrplanText', l: 'Lehrplantext von lehrplanplus.bayern.de: Lernbereiche kopieren und hier einfügen. Er wird für dieses Fach und diese Jahrgangsstufe gespeichert und gilt auch für spätere Klassen.', t: 'area'},
+      ...(Q.length ? [{k: 'von', t: 'select', full: true, l: `${lage === 'da' ? 'Stattdessen' : 'Oder'} die Sequenz einer anderen Klasse übernehmen, z. B. von der Parallelklasse oder aus dem letzten Schuljahr. Themen und Leistungsnachweise kommen dann von dort.`,
+        o: [['', 'keine, Themen und Leistungsnachweise neu planen'], ...Q.map(({q, p}) => [q.id, `${kLabel(q)} · Jgst. ${q.jgst} · Schuljahr ${sjLabel(q.sj)} (${anz(p.items.length, 'Einheit', 'Einheiten')})`])]}] : []),
+      {k: 'themenText', l: `${lage === 'fehlt' ? 'Oder Themen selbst eintragen' : 'Eigene Themen dazu (optional)'}: ein Thema pro Zeile, wenn du magst mit Stunden („Bruchrechnen; 12“). Das geht auch später in der Planung.`, t: 'area'}
+    ];
     openForm(TITEL + '2 von 4: Lehrplan', felder2, d, async v => {
       if (String(v.lehrplanText || '').trim() && !parseLehrplan(v.lehrplanText).length) {
         $('f-lehrplanText').closest('div').hidden = false;
         feldFehler('f-lehrplanText', 'Keine Lernbereiche gefunden. Der Text muss Zeilen wie „Lernbereich 1: … (ca. 20 Std.)“ enthalten, oder das Feld leer lassen.'); return false;
       }
-      Object.assign(d, {lehrplanText: v.lehrplanText, themenText: v.themenText}); weiter(schritt3);
+      Object.assign(d, {lehrplanText: v.lehrplanText, themenText: v.themenText, von: v.von || ''});
+      weiter(d.von ? schritt4 : schritt3); /* übernommene Sequenz bringt ihre Leistungsnachweise mit: Schritt 3 entfällt */
     }, null, [['Zurück', () => { lies(d, felder2); weiter(schritt1); }]], 'Weiter');
     dateiLaden($('dlg').querySelector('textarea[name=themenText]'));
-    lehrplanHinweis($('dlg').querySelector('form'), () => ({fach: d.fach === NEU ? '' : d.fach, fachName: d.fach === NEU ? String(d.fachNeu || '').trim() : undefined, jgst: Number(d.jgst) || '', kurs: d.kurs}));
+    lehrplanHinweis($('dlg').querySelector('form'), () => ({fach: d.fach === NEU ? '' : d.fach, fachName: d.fach === NEU ? String(d.fachNeu || '').trim() : undefined, jgst: Number(d.jgst) || '', kurs: d.kurs}),
+      {vormerken: {ist: () => d.eigeneWandeln === gruppe(kl), setzen: an => { d.eigeneWandeln = an ? gruppe(kl) : ''; }}});
   };
 
   const felder3 = [
@@ -97,42 +108,55 @@ export function startAssistent() {
   const schritt4 = () => {
     const fach = fachVon(d), kl = entwurf(d, fach), sj = sjInfo(ui.sj), st = stunden(kl, sj, tage(sj));
     const frei = sumL(st.filter(s => !s.grund)), aus = sumL(st.filter(s => s.grund));
-    const lb = String(d.lehrplanText || '').trim() ? parseLehrplan(d.lehrplanText).length : 0;
+    const lb = String(d.lehrplanText || '').trim() ? parseLehrplan(d.lehrplanText).length : 0, qu = quelle(d, kl);
     const da = lb ? 0 : themenFuer_(kl).filter(istLehrplan).length, eigen = parseThemen(d.themenText).length;
-    const lns = lnAusAnzahl(kl, d.ln), zahlT = t => lns.filter(x => x.typ === t).length;
+    const wa = !lb && d.eigeneWandeln === gruppe(kl) ? eigeneAlsLehrplan(S.themen, gruppe(kl)).length : 0;
+    const lns = qu ? [] : lnAusAnzahl(kl, d.ln), zahlT = t => lns.filter(x => x.typ === t).length;
     const lnT = [anz(zahlT('sa'), 'Schulaufgabe', 'Schulaufgaben'), anz(zahlT('ka'), 'Kurzarbeit', 'Kurzarbeiten'), anz(zahlT('ex'), 'Stegreifaufgabe', 'Stegreifaufgaben')].filter(x => !x.startsWith('0 '));
     const themenT = [lb ? `Lehrplan: ${anz(lb, 'Lernbereich', 'Lernbereiche')} aus dem eingefügten Text` : da ? `Lehrplan: ${anz(da, 'Lernbereich', 'Lernbereiche')} (schon gespeichert)` : '',
+      wa ? `Lehrplan: ${anz(wa, 'eigenes Thema wird', 'eigene Themen werden')} als Lehrplan übernommen` : '',
       eigen ? anz(eigen, 'eigenes Thema', 'eigene Themen') : ''].filter(Boolean);
     const info = [
       `${kl.name} · ${fach.n} · Jahrgangsstufe ${kl.jgst || '?'}${kl.kurs ? ' · ' + kursName(kl.kurs) : ''}`,
       `${anz(kl.slots.length, 'Wochenstunde', 'Wochenstunden')}: ${frei} Stunden verfügbar${aus ? `, ${aus} fallen durch Feiertage und Termine aus` : ''}`,
       themenT.length ? themenT.join(' · ') : 'Noch keine Themen. Du kannst sie später in der Planung eintragen.',
-      `Leistungsnachweise: ${lnT.length ? lnT.join(', ') : 'keine'}`
+      qu ? `Sequenz von ${kLabel(qu.q)} übernommen: ${anz(qu.p.items.length, 'Einheit', 'Einheiten')}, die Leistungsnachweise kommen von dort (Termine danach in der Planung prüfen)`
+        : `Leistungsnachweise: ${lnT.length ? lnT.join(', ') : 'keine'}`
     ];
-    const felder4 = [{k: 'info', t: 'info', l: 'Das wird angelegt:'}, ...(app.ki ? [{k: 'erzeugen', l: 'Stundenthemen gleich mit KI formulieren', t: 'check', full: true}] : [])];
+    const felder4 = [{k: 'info', t: 'info', l: 'Das wird angelegt:'}, ...(app.ki && !qu ? [{k: 'erzeugen', l: 'Stundenthemen gleich mit KI formulieren', t: 'check', full: true}] : [])];
     openForm(TITEL + '4 von 4: Fertig', felder4, {info, erzeugen: d.erzeugen}, async v => {
       if (app.ki) d.erzeugen = v.erzeugen;
       return speichern(d);
-    }, null, [['Zurück', () => { lies(d, felder4.slice(1)); weiter(schritt3); }]], 'Anlegen und planen');
+    }, null, [['Zurück', () => { lies(d, felder4.slice(1)); weiter(d.von ? schritt2 : schritt3); }]], 'Anlegen und planen');
   };
   schritt1();
 }
 
-/* Speichern am Ende des Assistenten: Fach, Klasse, Regeln, Lehrplan, eigene Themen, dann die Sequenz */
+/* Speichern am Ende des Assistenten: Fach, Klasse, Regeln, vorgemerkte Übernahme als Lehrplan, Lehrplan, eigene Themen, dann die Sequenz
+   (neu erzeugt oder von einer anderen Klasse übernommen) */
 export async function speichern(d) {
   const L = listen(), fach = fachVon(d);
   if (d.fach === NEU && !await put('einstellungen', {id: 'listen', ...L, faecher: [...L.faecher, fach]})) return false;
   const kl = {...entwurf(d, fach), id: newId('k')};
   if (!await put('klassen', kl)) return false;
   for (const r of stdRegeln([fach], S.regeln)) await put('regeln', {id: newId('r'), ...r});
+  /* „Als Lehrplan übernehmen“ aus Schritt 2 erst jetzt; ein eingefügter Lehrplantext hat Vorrang */
+  let gewandelt = 0;
+  if (!String(d.lehrplanText || '').trim() && d.eigeneWandeln && d.eigeneWandeln === gruppe(kl)) {
+    for (const t of eigeneAlsLehrplan(S.themen, gruppe(kl))) if (await put('themen', t)) gewandelt++;
+    for (const x in cfgEdit) delete cfgEdit[x];
+  }
   const nl = String(d.lehrplanText || '').trim() ? await lehrplanSpeichern({fach: fach.k, jgst: kl.jgst, kurs: kl.kurs}, d.lehrplanText) : 0;
   const n = (String(d.themenText || '').trim() ? await themenSpeichern(kl, d.themenText) : 0) + nl;
-  let meldung = `Klasse ${kl.name} (${fach.n}) angelegt${n ? `, ${anz(n, 'Thema', 'Themen')} eingetragen` : ''}.`;
-  /* d.von (Sequenz einer anderen Klasse übernehmen) kommt mit dem lehrplanabhängigen Schritt 2 dazu */
-  const p = erzeugen(kl, cfgFuer(kl));
-  if (await put('plaene', p)) { delete cfgEdit[kl.id]; meldung += ` Sequenz mit ${p.items.length} Stunden erzeugt.`; }
+  let meldung = `Klasse ${kl.name} (${fach.n}) angelegt${n ? `, ${anz(n, 'Thema', 'Themen')} eingetragen` : ''}${gewandelt ? `, ${anz(gewandelt, 'eigenes Thema', 'eigene Themen')} als Lehrplan übernommen` : ''}.`;
+  const qu = quelle(d, kl);
+  const p = qu ? seqUebertragen(qu.q, qu.p, kl, {ziele: true, ha: false}) : erzeugen(kl, cfgFuer(kl));
+  if (await put('plaene', p)) {
+    delete cfgEdit[kl.id];
+    meldung += qu ? ` Sequenz von ${kLabel(qu.q)} übernommen: ${anz(p.items.length, 'Einheit', 'Einheiten')}. Termine der Leistungsnachweise bitte prüfen.` : ` Sequenz mit ${p.items.length} Stunden erzeugt.`;
+  }
   toast(meldung);
   ui.klasse = kl.id; location.hash = 'planung';
   /* KI-Schritt samt Lehrplan-Check nur auf Wunsch; ohne KI bleibt die Zusammenfassung oben stehen (der Check würde sie mit seiner Meldung ersetzen) */
-  if (app.ki && d.erzeugen) weiter(() => nachErzeugen(kl, true));
+  if (app.ki && d.erzeugen && !qu) weiter(() => nachErzeugen(kl, true));
 }
