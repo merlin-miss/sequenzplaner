@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:   # „Run workflow“ in Actions › CI startet auch die Apple-KI-Prüfung
 
 permissions:
   contents: read
@@ -38,7 +39,11 @@ jobs:
           path: dist-artifact/index.html
 
   apple-ki:
-    # Hilfsprogramm für Apples lokales Sprachmodell (Swift) bauen und einmal den Status abfragen
+    # Hilfsprogramm für Apples lokales Sprachmodell (Swift) bauen und einmal den Status abfragen.
+    # Vorerst nur auf Knopfdruck (Actions › CI › Run workflow), weil die Mac-Runner bei GitHub lange brauchen.
+    # Zum Wiedereinschalten bei jedem Push und Pull Request die nächste Zeile löschen.
+    # Der Release-Workflow „Desktop-App bauen“ baut das Hilfsprogramm weiterhin auf einem Mac.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
