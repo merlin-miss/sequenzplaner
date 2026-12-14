@@ -78,7 +78,7 @@ export function renderKalender() {
   $('kEyebrow').textContent = 'Kalender · Schuljahr ' + sjLabel(ui.sj);
   $('kSub').textContent = `${langD(sj.start)} bis ${langD(sj.ende)} · Zwischenzeugnis am ${langD(sj.hj)}`;
   $('kKlassen').hidden = !ks.length;
-  $('kKlassen').innerHTML = [['', 'Alle Klassen'], ...ks.map(k => [k.id, kLabel(k)])].map(([v, t]) => `<button type="button" data-act="kl" data-v="${esc(v)}" aria-pressed="${(ui.klasse || '') === v}">${esc(t)}</button>`).join('');
+  $('kKlassen').innerHTML = [['', 'Alle Klassen'], ...ks.map(k => [k.id, kLabel(k)])].map(([v, t]) => `<button type="button" class="chip" data-act="kl" data-v="${esc(v)}" aria-pressed="${(ui.klasse || '') === v}">${esc(t)}</button>`).join('');
   $('kHj').innerHTML = [['', 'Ganzes Jahr'], ['1', '1. Halbjahr'], ['2', '2. Halbjahr']].map(([v, t]) => `<button type="button" data-act="kalHj" data-v="${v}" aria-pressed="${hjF === v}">${t}</button>`).join('');
   const tm = termineSj(ui.sj).filter(t => !kSel || betrifft(t, kSel));
   /* Stunden je Tag: Unterricht, und Ausfall mit Grund */

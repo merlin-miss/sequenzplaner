@@ -147,7 +147,7 @@ export function renderWoche() { const f = fokusMerken(); renderWocheInnen(); fok
 /* Klassenwahl als Segmentcontrol oben auf der Seite (filtert alles darunter) */
 function klassenWahl(sj) {
   const ks = klassenSj(sj), el = $('wKlassen');
-  el.innerHTML = ks.length ? `<div class="seg2 wseg" role="group" aria-label="Klasse wählen"><button type="button" data-act="kl" data-v="" aria-pressed="${!ui.klasse}">Alle Klassen</button>${ks.map(k => `<button type="button" data-act="kl" data-v="${esc(k.id)}" aria-pressed="${ui.klasse === k.id}">${esc(kLabel(k))}</button>`).join('')}</div>` : '';
+  el.innerHTML = ks.length ? `<div class="chips" role="group" aria-label="Klasse wählen"><button type="button" class="chip" data-act="kl" data-v="" aria-pressed="${!ui.klasse}">Alle Klassen</button>${ks.map(k => `<button type="button" class="chip" data-act="kl" data-v="${esc(k.id)}" aria-pressed="${ui.klasse === k.id}">${esc(kLabel(k))}</button>`).join('')}</div>` : '';
 }
 /* Planungsstatus einer Stunde: geplant = Plan-Eintrag mit gesetztem Attribut `geplant` oder schon gehalten */
 const planAus = o => !!o.aus || o.it?.ist === 'weg';
