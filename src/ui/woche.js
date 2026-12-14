@@ -207,7 +207,7 @@ function renderWocheInnen() {
   const tm = termineSj(ui.sj).filter(t => !kSel || betrifft(t, kSel));
   if (neu) {
     $('wStats').hidden = false;
-    $('wBody').innerHTML = wochenplanHtml(mo, out, kSel, T, tm) + todoKarte(mo, sel) + `<div class="wmehr">${tool}${an('heute') && mo <= hd && hd <= add(mo, 6) ? fokusHtml(sel) : ''}${wocheOben(mo, sel, out, true)}</div>`;
+    $('wBody').innerHTML = wochenplanHtml(mo, out, kSel, T, tm) + todoKarte(mo, sel) + `<div class="wmehr">${tool}${ampelLeiste(sel)}</div>`;
     return;
   }
   let h = ''; const tagH = [];
@@ -255,7 +255,7 @@ function todoKarte(mo, sel) {
   return `<section class="panel wbox wtodo"><h3>To-dos dieser Woche</h3><ul class="todo">${todos || '<li class="hint" style="padding:4px 0">Noch nichts zu tun.</li>'}</ul>
       <div class="todoadd"><input id="todoNeu" type="text" placeholder="Neues To-do, z. B. Kopien für Mittwoch" aria-label="Neues To-do"><button class="btn sm" data-act="todoAdd">Hinzufügen</button></div></section>`;
 }
-function wocheOben(mo, sel, out, ohneTodo = false) {
+function wocheOben(mo, sel, out) {
   const hd = heute(), fr = add(mo, 4), sj = sjInfo(ui.sj), T = tage(sj), a = allg(), nx = [];
   const ab = hd > mo ? hd : mo;
   for (const k of sel) { const p = plan(k.id); if (!p) continue;
@@ -264,9 +264,9 @@ function wocheOben(mo, sel, out, ohneTodo = false) {
   nx.sort((x, y) => x.d.localeCompare(y.d));
   const unvor = out.filter(o => o.it && o.r.d >= hd && !o.it.gehalten && !o.it.mat && o.it.typ !== 'puffer' && o.it.ist !== 'weg').length;
   const haK = out.filter(o => o.haVor && o.it).length;
-  return ampelLeiste(sel) + `<div class="wtop${ohneTodo ? ' solo' : ''}"><section class="panel wbox"><h3>Demnächst</h3>
+  return ampelLeiste(sel) + `<div class="wtop"><section class="panel wbox"><h3>Demnächst</h3>
       <div class="wkpi">${!an('vorb') ? '' : unvor ? `<span class="tag amber">${unvor} Stunde${unvor === 1 ? '' : 'n'} noch nicht vorbereitet</span>` : out.some(o => o.it && o.r.d >= hd) ? '<span class="tag lime">Alle Stunden vorbereitet</span>' : ''}${haK ? `<span class="tag blue">${haK}× Hausaufgaben kontrollieren</span>` : ''}</div>
-      <ul class="wnx">${nx.slice(0, 6).map(x => `<li><div class="dchip ${x.c}"><span>${MONATE[P(x.d).getMonth()]}</span><b>${P(x.d).getDate()}</b></div><div><div class="t">${esc(x.t)}</div><div class="s">${x.s}</div></div></li>`).join('') || '<li class="hint">Keine Leistungsnachweise in den nächsten drei Wochen.</li>'}</ul></section>${ohneTodo ? '' : todoKarte(mo, sel)}</div>`;
+      <ul class="wnx">${nx.slice(0, 6).map(x => `<li><div class="dchip ${x.c}"><span>${MONATE[P(x.d).getMonth()]}</span><b>${P(x.d).getDate()}</b></div><div><div class="t">${esc(x.t)}</div><div class="s">${x.s}</div></div></li>`).join('') || '<li class="hint">Keine Leistungsnachweise in den nächsten drei Wochen.</li>'}</ul></section>${todoKarte(mo, sel)}</div>`;
 }
 /* Ist gegen Soll: eine Zeile mit Ampel je Klasse */
 function ampelLeiste(sel) {
