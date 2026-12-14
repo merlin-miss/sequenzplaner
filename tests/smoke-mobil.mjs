@@ -126,6 +126,7 @@ pruefe((await p.locator('#sqBody').innerText()).includes('Sprache und Sprachgebr
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(400);
 await p.click('#einTabs [data-v=lehrplan]'); await p.waitForTimeout(300);
 await p.click('[data-act=lpNeu]'); await p.waitForTimeout(300);
+pruefe((await p.locator('#dlg [data-lplink]').innerText()).includes('Mac- und Windows-App') && !(await p.locator('#f-lplink').count()), 'Lehrplan einfügen: Link-Laden nur als Hinweis auf die Desktop-App (Web-App)');
 await p.selectOption('#f-fach', 'M'); await p.fill('#f-jgst', '9');
 await p.fill('#f-text', 'Lernbereich 1: Zahlen (ca. 15 Std.)\n● rechnen\nLernbereich 2: Geometrie (ca. 25 Std.)\n● zeichnen');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
