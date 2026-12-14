@@ -600,7 +600,8 @@ fieldset.ungueltig{outline:2px solid var(--err);outline-offset:4px;border-radius
 .fehl{color:var(--err);font-size:13px;font-weight:600;margin:5px 0 0}
 
 /* Wochenansicht nach Entwurf: Abstände nur aus der Skala 8 / 16 / 24 / 32 / 48 px */
-#v-woche .wrap{padding-inline:48px}
+/* Wochenansicht füllt die Fensterbreite; Obergrenze nur, damit Zeilen auf sehr breiten Bildschirmen lesbar bleiben */
+#v-woche .wrap{max-width:1600px;padding-inline:clamp(16px,3vw,48px)}
 .wklassen{margin-bottom:32px}.wklassen:empty{display:none}
 .wseg{flex-wrap:wrap;border-radius:24px}
 .wseg button{min-height:40px;padding:8px 16px}
@@ -648,4 +649,4 @@ button.slot:hover{box-shadow:var(--sh1)}
 .wtodo h3{font-size:17px;margin:0 0 16px}
 .wtodo .hint{margin:0 0 16px}
 .todoadd{display:flex;gap:16px;margin-top:16px}.todoadd input{flex:1;min-height:44px}
-@media(max-width:820px){#v-woche .wrap{padding-inline:32px}.wkopf .wkw{order:-1;flex-basis:100%;min-width:0}.stats.kpis{grid-template-columns:minmax(0,1fr)}.wcols{grid-template-columns:minmax(0,1fr);gap:16px}}
+@media(max-width:820px){.wkopf .wkw{order:-1;flex-basis:100%;min-width:0}.stats.kpis{grid-template-columns:minmax(0,1fr)}.wcols{grid-template-columns:minmax(0,1fr);gap:16px}}
