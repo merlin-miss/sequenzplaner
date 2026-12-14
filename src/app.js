@@ -30,6 +30,7 @@ import {cmdkAuf, initSuche1} from './ui/suche.js';
 import {ichKannDlg, ichKannPdf, ichKannText, spiralKi, vertretungDlg, vertretungPdf, vtStundeDlg} from './ui/unterrichtshilfen.js';
 import {drag, initVerschieben1, merk, planSetzen, rueckgaengig} from './ui/verschieben.js';
 import {alleAb, editItem, ist, kbText, kopieren, pufNutz, pufferNutzen, slotUmschalten, stundeVon, wocheSchritt, wocheStart, wocheText} from './ui/woche.js';
+import {initVersion} from './ui/version.js';
 
 initHelfer1();
 initAbgleich1();
@@ -39,6 +40,7 @@ initLn1();
 initKi1();
 initSuche1();
 initHilfeTasten1();
+initVersion();
 
 document.addEventListener('click', async ev => {
   menusZu(ev.target.closest('details.menu'));
