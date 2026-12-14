@@ -9,6 +9,7 @@ import {hatDoppel, klassenSj} from './core/stunden.js';
 import {stdRegeln} from './core/fachvorlagen.js';
 import {COLL, S, allg, listen, plan} from './core/zustand.js';
 import {platform} from './platform/index.js';
+import {updateLeiste, updateWaechter} from './platform/pwa-update.js';
 import {darst_, hoehe, initAnsichten1, render, view} from './ui/ansichten.js';
 import {editKlasse, editRegel, editTermin, entkoppeln, ferOH, ferienAuto, klassenKopieren, koppelText, koppelnDlg, lstEdit, lehrplanEinfuegen, themaBearbeiten, themenAnlegen, renderTermine, seqUebernehmenDlg, sjSpeichern} from './ui/einrichtung.js';
 import {einstAuf, renderEinst, renderKalender} from './ui/einstellungen.js';
@@ -200,6 +201,7 @@ let abglGestartet = false, ohGestartet = false;
   } else { app.store = memStore(render); $('state').textContent = 'Ohne Datenbank: Änderungen bleiben nur bis zum Schließen'; $('state').className = 'state err'; }
   app.store.start();
   platform.start({toast});
+  updateWaechter({zeigen: anwenden => updateLeiste(anwenden)});
   if (sicherungFaellig(ui, heute())) setTimeout(() => { ui.bkErinnert = heute(); saveUi();
     const t = $('toast'); t.innerHTML = `<span>${ui.bkLetzt ? 'Deine letzte Datensicherung ist vom ' + esc(kurzD(ui.bkLetzt)) + '.' : 'Du hast noch keine Datensicherung heruntergeladen.'}</span><button class="tbtn" data-act="bkErJetzt">Jetzt sichern</button><button class="tbtn" data-act="bkErSpaeter">Später</button>`; t.hidden = false; clearTimeout(app.toastT); app.toastT = setTimeout(() => { t.hidden = true; }, 12000); }, 2500);
 })();
