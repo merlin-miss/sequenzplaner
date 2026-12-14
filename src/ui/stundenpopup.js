@@ -3,6 +3,8 @@
    Der Bearbeitungsentwurf liegt im Speicher und wird erst mit „Speichern“ über planSetzen geschrieben. */
 import {kurzD, stdLabel, key} from '../core/datum.js';
 import {zuordnen} from '../core/sequenz.js';
+import {stunden} from '../core/stunden.js';
+import {sjInfo, tage} from '../core/schuljahr.js';
 import {hatPlanung, phaseEinfuegen, phaseLoeschen, phasenBereinigen, phasenVon, summe, summenFarbe} from '../core/stunde.js';
 import {S, plan} from '../core/zustand.js';
 import {$, esc, fachName} from './helfer.js';
@@ -22,7 +24,9 @@ const neueId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).
 /* Stunde zu einem Slot finden; v = "Klassen-ID|Slot" wie im Wochenraster */
 function stunde(v) {
   const [kid, slot] = v.split(/\|(.+)/), k = S.klassen.find(x => x.id === kid), p = plan(kid);
-  const row = k && p ? zuordnen(k, p).rows.find(x => key(x) === slot) : null;
+  let row = k && p ? zuordnen(k, p).rows.find(x => key(x) === slot) : null;
+  /* Ohne Sequenzplanung: die Stunde kommt aus dem Stundenplan, wie in der Wochenansicht. Ohne Eintrag. */
+  if (k && !row) { const sj = sjInfo(k.sj); row = stunden(k, sj, tage(sj)).find(x => !x.grund && key(x) === slot) || null; if (row) row = {...row, it: null}; }
   return {k, p, row, it: row?.it, kid, slot};
 }
 
