@@ -11,7 +11,7 @@ import {ANLEITUNG, anleitungHtml} from '../platform/ki-anleitungen.js';
 import {render, view} from './ansichten.js';
 import {renderTermine} from './einrichtung.js';
 import {einstAuf, kTag} from './einstellungen.js';
-import {$, EIN, ES, esc, kLabel, saveUi, toast, ui} from './helfer.js';
+import {$, EIN, ES, VIEWS, esc, kLabel, saveUi, toast, ui} from './helfer.js';
 import {findArr, matDoc} from './material.js';
 import {TYPEN, cfgEdit, cfgInner, farbe, lnInner, renderSequenz} from './planung.js';
 import {sbJetzt} from './sicherung.js';
@@ -29,7 +29,7 @@ function hilfeKi() {
     .map(id => `<details class="anl-box"><summary>${esc(KI_NAMEN[id] || id)}</summary>${anleitungHtml(id, {web, origin: location.origin})}</details>`).join('');
 }
 /* Wege wie „Einrichtung › Klassen“ oder „Einstellungen › App und KI“ in der Hilfe → Sprungziel */
-const ANSICHTEN = {Woche: 'woche', Planung: 'planung', Kalender: 'kalender', Einrichtung: 'einrichtung'};
+const ANSICHTEN = {Woche: 'woche', Stundenplan: 'stundenplan', Planung: 'planung', Kalender: 'kalender', Einrichtung: 'einrichtung'};
 function hilfeZiel(text) {
   const teile = text.replace(/\s*\(Zahnrad\)/, '').split('›').map(x => x.trim()).filter(Boolean);
   if (!teile.length) return null;
@@ -97,7 +97,7 @@ export function initHilfeTasten1() {
     if (a === 'hilfe') { if ($('cmdk').open || $('dlg').open) return; ev.preventDefault(); $('hilfe').open ? $('hilfe').close() : hilfeAuf(); return; }
     if (offen || drag) return;
     const v = view();
-    if (['woche', 'planung', 'kalender', 'einrichtung'].includes(a)) { ev.preventDefault(); geh(a); return; }
+    if (VIEWS.includes(a)) { ev.preventDefault(); geh(a); return; }
     if (a.startsWith('klasse:')) {
       const n = Number(a.slice(7)), k = klassenSj(ui.sj)[n - 1];
       if (v === 'einrichtung' || (n === 0 ? v === 'planung' : !k)) return;
