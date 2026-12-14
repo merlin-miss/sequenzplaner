@@ -81,7 +81,7 @@ function draw(){
  const el=document.getElementById('dlg');
  el.innerHTML=`<div class="dh"><h2>Klasse anlegen und planen</h2><ol class="steps">${T.map((t,i)=>`<li class="${i+1==s?'on':i+1<s?'done':''}">${i+1<s?'✓ ':''}${i+1}. ${t}<small>${U[i]}</small></li>`).join('')}</ol></div>
  <div class="db">${body[s]()}</div>
- <div class="df">${s>1?'<button class="btn" data-n="-1">Zurück</button>':'<button class="later" data-x>Nur Klasse anlegen, später planen</button>'}<span class="sp"></span>${s<4?`<button class="btn pri" data-n="1">Weiter</button>`:'<button class="btn pri" data-done>Anlegen und planen</button>'}</div>`;
+ <div class="df">${s>1?'<button class="btn" data-n="-1">Zurück</button>':''}<span class="sp"></span>${s<4?`<button class="btn pri" data-n="1">Weiter</button>`:'<button class="btn pri" data-done>Anlegen und planen</button>'}</div>`;
  el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{s+= +b.dataset.n;draw()});
  const d=el.querySelector('[data-done]');if(d)d.onclick=()=>{el.querySelector('.db').innerHTML='<div class="box ok"><h3>✓ Fertig</h3><p>9a ist angelegt, die Sequenz ist erzeugt (112 Einheiten, 3 Leistungsnachweise). Du landest jetzt in der Planung der 9a.</p></div>'};
  const x=el.querySelector('[data-x]');if(x)x.onclick=()=>{el.querySelector('.db').innerHTML='<div class="box"><h3>Klasse gespeichert, ohne Planung</h3><p>Die 9a erscheint im Stundenplan und Kalender. In der Klassenliste steht „Planung öffnen“, um später weiterzumachen.</p></div>'};

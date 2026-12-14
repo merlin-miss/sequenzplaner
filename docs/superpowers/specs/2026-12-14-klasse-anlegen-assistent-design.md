@@ -17,13 +17,13 @@ Anti-Ziel: Der Assistent darf nicht länger dauern als heute Klasse anlegen plus
 3. **Leistungsnachweise:** Vorschläge nach der Fachregel, bestätigen oder ändern. Termine legt man später in der Planung fest. Entfällt, wenn die Sequenz einer anderen Klasse übernommen wird.
 4. **Fertig:** Zusammenfassung (Stunden, Ausfälle, Themen, Leistungsnachweise), Option „Stundenthemen mit KI formulieren“, Knopf „Anlegen und planen“.
 
-Unter Schritt 1 steht der Link „Nur Klasse anlegen, später planen“: speichert nur die Klasse (wie bisher) und öffnet keine Planung.
+Eine Klasse ohne Planung gibt es im neuen Ablauf nicht mehr: Es gibt keinen Knopf „Nur Klasse anlegen, später planen“ (Entscheidung von Merlin). Bereits ohne Planung angelegte Klassen bleiben bestehen und werden über „Planung öffnen“ geplant.
 
 ## Entscheidungen
 - **Ansatz:** der vorhandene Einrichtungsassistent (`src/ui/start.js`) wird zu *einem* Assistenten ausgebaut und ersetzt sowohl die Ersteinrichtung als auch „Klasse anlegen“ (`editKlasse(null)`). Er läuft als Dialogfolge mit „Zurück“ wie bisher. Abbrechen speichert nichts.
 - **Wiederverwendung:** Lehrplan-Hinweis/-Prompt (`lehrplanHinweis`, `promptKopieren`), `eigeneUebernehmen`, `lehrplanSpeichern`, `themenSpeichern`, `seqUebernehmenDlg`/`seqUebertragen`, `stdRegeln`, `erzeugen`, `lnInner`.
 - **Gespeichert wird erst am Ende** („Anlegen und planen“): Klasse, Regeln, Lehrplan/Themen, Plan. Die Leistungsnachweise aus Schritt 3 gehen in die Planungs-Konfiguration der neuen Klasse.
-- **Bearbeiten und die alte Planungsseite bleiben:** „Planung öffnen“ und die vier Schritte auf der Planungsseite funktionieren weiter, auch für Klassen, die ohne Planung angelegt wurden.
+- **Bearbeiten und die Planungsseite bleiben:** „Planung öffnen“ und die vier Schritte auf der Planungsseite funktionieren weiter, auch für Klassen, die ohne Planung angelegt wurden.
 
 ## Prüfen
 - Smoke-Test für alle drei Lehrplan-Zustände, für „Nur Klasse anlegen“, Abbruch (nichts gespeichert) und Handy-Breite (390 px).
