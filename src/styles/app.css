@@ -268,15 +268,10 @@ body.dnd,body.dnd *{user-select:none;-webkit-user-select:none;cursor:grabbing!im
 .seg2 button:hover{color:var(--ink)}
 .seg2 button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 .seg2 svg{width:17px;height:17px}
-.kal{display:grid;grid-template-columns:minmax(0,1fr) 280px;column-gap:24px;row-gap:0;align-items:start}
-.kal .kmain{display:contents}
-#kKlassen{grid-column:1;grid-row:1}
-.kal .kzeile{grid-column:1;grid-row:2}
-.kal .klegend{grid-column:1;grid-row:3}
-.kal #grid{grid-column:1;grid-row:4}
-@media(max-width:1060px){.kal{grid-template-columns:minmax(0,1fr)}.kal .kmain{display:block}.kal #kKlassen,.kal .kzeile,.kal .klegend,.kal #grid{grid-column:auto;grid-row:auto}}
-.kside{position:sticky;top:calc(var(--hh,66px) + 16px);grid-column:2;grid-row:4;align-self:start}
-@media(max-width:1060px){.kside{position:static;grid-column:1;grid-row:auto}}
+.kal{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;align-items:start}
+@media(max-width:1060px){.kal{grid-template-columns:minmax(0,1fr)}}
+.kside{position:sticky;top:calc(var(--hh,66px) + 16px)}
+@media(max-width:1060px){.kside{position:static}}
 .kside h3,.tlist h3{font:700 15px var(--head);margin:0 0 16px}
 .kzeile{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:16px}
 .kaktion{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
