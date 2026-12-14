@@ -11,7 +11,8 @@ export const ARTEN = {
   ich: {n: 'Eigene Abwesenheit (Fortbildung …)', c: 'red', aus: true},
   pruef: {n: 'Prüfung / Sonderveranstaltung', c: 'red', aus: true},
   sperre: {n: 'Keine Leistungsnachweise', c: 'amber', aus: false},
-  hinweis: {n: 'Hinweis ohne Ausfall', c: 'amber', aus: false}
+  hinweis: {n: 'Hinweis ohne Ausfall', c: 'amber', aus: false},
+  sonst: {n: 'Sonstiges', c: '', aus: false}
 };
 export const DEF_LISTEN = {faecher: FAECHER_LISTE,
   kurse: [{k: 'regulär', n: 'regulärer Unterricht'}, {k: 'NTG', n: 'NTG'}, {k: 'spätbeginnend', n: 'spätbeginnend'}, {k: 'gA', n: 'grundlegendes Anforderungsniveau (gA)'}, {k: 'eA', n: 'erhöhtes Anforderungsniveau (eA)'}]};
