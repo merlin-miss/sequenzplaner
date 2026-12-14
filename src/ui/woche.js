@@ -196,7 +196,7 @@ function renderWocheInnen() {
   const tm = termineSj(sjW).filter(t => !kSel || betrifft(t, kSel));
   /* Ohne Klassen in diesem Schuljahr bleibt der Wochenplan mit Pfeilen sichtbar, nur mit Leerzustand und Hinweis */
   const hinweis = sel.length ? '' : `<div class="panel wleerhinweis"><p class="hint" style="margin:0">Für das Schuljahr ${esc(sjLabel(sjW))} gibt es noch keine Klassen. Unter Einrichtung › Klassen lassen sie sich anlegen.</p></div>`;
-  $('wBody').innerHTML = hinweis + wochenplanHtml(mo, out, kSel, T, tm) + todoKarte(mo, sel) + `<div class="wmehr">${ampelLeiste(sel)}</div>`;
+  $('wBody').innerHTML = hinweis + ampelLeiste(sel) + wochenplanHtml(mo, out, kSel, T, tm) + todoKarte(mo, sel);
 }
 /* Kopfbereich der Woche: Als Nächstes + To-dos */
 export const TODO_AUTO = () => S.einstellungen.find(x => x.id === 'todoAuto')?.done || {};
