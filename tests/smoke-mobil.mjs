@@ -107,7 +107,8 @@ const lnSumme = async (halbjahre = false) => {
   await p.click('#dlg button[value=x]'); await p.waitForTimeout(200);
   return halbjahre ? hj : t;
 };
-pruefe(await lnSumme() === '3 Schulaufgaben 2 Kurzarbeiten 4 Stegreifaufgaben', 'Schritt 3 geändert (Kurzarbeiten 1): die Sequenz hat 3 SA, 2 KA, 4 Ex, nicht die Fachregel: ' + await lnSumme());
+const ln8a = await lnSumme();
+pruefe(ln8a === '3 Schulaufgaben 2 Kurzarbeiten 4 Stegreifaufgaben', 'Schritt 3 geändert (Kurzarbeiten 1): die Sequenz hat 3 SA, 2 KA, 4 Ex, nicht die Fachregel: ' + await lnSumme());
 
 /* spätere Klasse im selben Fach und derselben Jahrgangsstufe: Lehrplan ist schon da */
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(400);
@@ -186,6 +187,12 @@ await anlegen('6a', '6', 'Brüche; 10\nDezimalzahlen; 8');
 for (let i = 0; i < 3; i++) { await p.click('#dlg button[value=save]'); await p.waitForTimeout(i === 2 ? 1200 : 400); }
 await anlegen('6b', '6');
 pruefe((await p.locator('#dlg .lpstat').innerText()).includes('2 selbst eingetragene Themen') && await p.locator('#dlg [data-lpwandeln]').count() === 1, 'Klasse anlegen: selbst eingetragene Themen werden erkannt und zum Übernehmen angeboten');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
+const zs6b = await p.locator('#dlg .infol').innerText();
+pruefe((await titel()).includes('4 von 4') && zs6b.includes('2 selbst eingetragene Themen') && !zs6b.includes('Noch keine Themen'), 'Schritt 4 nennt die schon gespeicherten eigenen Themen, die in die Sequenz kommen');
+await p.click('#dlg button:has-text("Zurück")'); await p.waitForTimeout(400);
+await p.click('#dlg button:has-text("Zurück")'); await p.waitForTimeout(400);
 await p.fill('#dlg textarea[name=themenText]', 'Geometrie; 4');
 await p.click('#dlg [data-lpwandeln]'); await p.waitForTimeout(500); /* Themenfeld war zuletzt im Fokus: der Klick darf nicht verloren gehen */
 pruefe((await p.locator('#dlg .lpstat').innerText()).includes('beim Anlegen als Lehrplan übernommen') && await p.locator('#dlg [data-lpwandeln]').count() === 0, 'Assistent: „Als Lehrplan übernehmen“ ist vorgemerkt, gespeichert wird erst am Ende');
@@ -232,6 +239,8 @@ await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(1200);
 await p.evaluate(() => { location.hash = 'planung'; }); await p.waitForTimeout(500);
 pruefe((await p.locator('#sqBody').innerText()).includes('Satzglieder'), 'Klasse 10a hat die Sequenz von 8a übernommen');
+const ln10a = await lnSumme();
+pruefe(ln10a === ln8a, `Klasse 10a hat die Leistungsnachweise von 8a (${ln10a} gegen ${ln8a})`);
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(400);
 await p.click('#einTabs [data-v=lehrplan]'); await p.waitForTimeout(300);
 /* Lehrpläne weitergeben: auswählen, kopieren, bei jemand anderem einspielen */

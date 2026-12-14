@@ -26,7 +26,7 @@ Eine Klasse ohne Planung gibt es im neuen Ablauf nicht mehr: Es gibt keinen Knop
 - **Bearbeiten und die Planungsseite bleiben:** „Planung öffnen“ und die vier Schritte auf der Planungsseite funktionieren weiter, auch für Klassen, die ohne Planung angelegt wurden.
 
 ## Prüfen
-- Smoke-Test für alle drei Lehrplan-Zustände, für „Nur Klasse anlegen“, Abbruch (nichts gespeichert) und Handy-Breite (390 px).
+- Smoke-Test für alle drei Lehrplan-Zustände, Abbruch (nichts gespeichert) und Handy-Breite (390 px).
 - Bestehende Tests des Einrichtungsassistenten werden auf den neuen Ablauf angepasst.
 
 ## Offen für den Plan (Baumeister klärt)

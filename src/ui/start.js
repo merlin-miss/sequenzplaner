@@ -124,10 +124,13 @@ export function startAssistent() {
     const lb = String(d.lehrplanText || '').trim() ? parseLehrplan(d.lehrplanText).length : 0, qu = quelle(d, kl);
     const da = lb ? 0 : themenFuer_(kl).filter(istLehrplan).length, eigen = parseThemen(d.themenText).length;
     const wa = !lb && d.eigeneWandeln === gruppe(kl) ? eigeneAlsLehrplan(S.themen, gruppe(kl)).length : 0;
+    /* schon gespeicherte eigene Themen der Gruppe plant erzeugen() ebenfalls ein (außer sie werden gerade als Lehrplan übernommen) */
+    const ge = wa || qu || d.fach === NEU ? 0 : themenFuer_(kl).filter(t => !istLehrplan(t)).length;
     const lns = qu ? [] : lnAusAnzahl(kl, d.ln), zahlT = t => lns.filter(x => x.typ === t).length;
     const lnT = [anz(zahlT('sa'), 'Schulaufgabe', 'Schulaufgaben'), anz(zahlT('ka'), 'Kurzarbeit', 'Kurzarbeiten'), anz(zahlT('ex'), 'Stegreifaufgabe', 'Stegreifaufgaben')].filter(x => !x.startsWith('0 '));
     const themenT = [lb ? `Lehrplan: ${anz(lb, 'Lernbereich', 'Lernbereiche')} aus dem eingefügten Text` : da ? `Lehrplan: ${anz(da, 'Lernbereich', 'Lernbereiche')} (schon gespeichert)` : '',
       wa ? `Lehrplan: ${anz(wa, 'eigenes Thema wird', 'eigene Themen werden')} als Lehrplan übernommen` : '',
+      ge ? `${lb || da ? 'dazu ' : ''}${anz(ge, 'selbst eingetragenes Thema', 'selbst eingetragene Themen')} (schon gespeichert)` : '',
       eigen ? anz(eigen, 'eigenes Thema', 'eigene Themen') : ''].filter(Boolean);
     const info = [
       `${kl.name} · ${fach.n} · Jahrgangsstufe ${kl.jgst || '?'}${kl.kurs ? ' · ' + kursName(kl.kurs) : ''}`,
@@ -138,8 +141,15 @@ export function startAssistent() {
     ];
     const felder4 = [{k: 'info', t: 'info', l: 'Das wird angelegt:'}, ...(app.ki && !qu ? [{k: 'erzeugen', l: 'Stundenthemen gleich mit KI formulieren', t: 'check', full: true}] : [])];
     openForm(TITEL + '4 von 4: Fertig', felder4, {info, erzeugen: d.erzeugen}, async v => {
-      if (app.ki) d.erzeugen = v.erzeugen;
-      return speichern(d);
+      /* der Dialog bleibt offen, solange gespeichert wird: ein zweiter Klick darf nichts doppelt anlegen */
+      if (d.laeuft) return false;
+      d.laeuft = true;
+      try {
+        if (app.ki) d.erzeugen = v.erzeugen;
+        const r = await speichern(d);
+        if (r === false) d.laeuft = false;
+        return r;
+      } catch (e) { d.laeuft = false; throw e; }
     }, null, [['Zurück', () => { lies(d, felder4.slice(1)); weiter(d.von ? schritt2 : schritt3); }]], 'Anlegen und planen');
   };
   schritt1();
@@ -169,9 +179,9 @@ export async function speichern(d) {
   if (await put('plaene', p)) {
     delete cfgEdit[kl.id];
     meldung += qu ? ` Sequenz von ${kLabel(qu.q)} übernommen: ${anz(p.items.length, 'Einheit', 'Einheiten')}. Termine der Leistungsnachweise bitte prüfen.` : ` Sequenz mit ${p.items.length} Stunden erzeugt.`;
+    /* KI-Schritt samt Lehrplan-Check nur auf Wunsch und nur mit gespeichertem Plan; ohne KI bleibt die Zusammenfassung oben stehen (der Check würde sie ersetzen) */
+    if (app.ki && d.erzeugen && !qu) weiter(() => nachErzeugen(kl, true));
   }
   toast(meldung);
   ui.klasse = kl.id; location.hash = 'planung';
-  /* KI-Schritt samt Lehrplan-Check nur auf Wunsch; ohne KI bleibt die Zusammenfassung oben stehen (der Check würde sie mit seiner Meldung ersetzen) */
-  if (app.ki && d.erzeugen && !qu) weiter(() => nachErzeugen(kl, true));
 }

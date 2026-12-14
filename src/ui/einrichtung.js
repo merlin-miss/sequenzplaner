@@ -36,6 +36,7 @@ export function renderKlassen() {
     : `<div class="empty">Für ${sjLabel(ui.sj)} sind noch keine Klassen angelegt.</div>`;
 }
 export function editKlasse(k) {
+  if (!k) return; /* z. B. veraltete Kennung; neue Klassen legt der Assistent an */
   const L = listen();
   openForm('Klasse bearbeiten', [
     {k: 'name', l: 'Klasse oder Kurs (z. B. 9a, Q12 inf1)', req: 'Bitte einen Namen für die Klasse eintragen, z. B. 9a.'}, {k: 'fach', l: 'Fach', t: 'select', o: L.faecher.map(f => [f.k, f.n])},
@@ -378,7 +379,7 @@ export function lehrplanHinweis(form, holeZiel, o = {}) {
   box.className = 'full lpstat'; wrap.before(box); wrap.hidden = !ta.value.trim();
   const zeige = () => {
     const z = holeZiel(), th = z.fach && z.fach !== '__neu' ? themenFuer_({fach: z.fach, jgst: z.jgst, kurs: z.kurs}) : [], u = lehrplanUebersicht(th), lage = lehrplanLage(th), offen = !wrap.hidden;
-    const wo = `${fachName(z.fach)} · Jahrgangsstufe ${z.jgst || '?'}${z.kurs ? ' · ' + kursName(z.kurs) : ''}`;
+    const wo = `${z.fachName || fachName(z.fach)} · Jahrgangsstufe ${z.jgst || '?'}${z.kurs ? ' · ' + kursName(z.kurs) : ''}`;
     let h;
     if (lage === 'da') h = `<p class="lpok"><b>✓ Für ${esc(wo)} ist schon ein Lehrplan gespeichert.</b> Er wird für diese Klasse verwendet.</p><ul class="infol">${u.titel.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${u.eigen ? `<p class="hint">Dazu ${u.eigen} selbst eingetragene${u.eigen === 1 ? 's Thema' : ' Themen'}.</p>` : ''}`;
     else if (lage === 'eigen' && o.vormerken?.ist()) h = `<p class="lpok"><b>✓ ${u.eigen === 1 ? 'Das selbst eingetragene Thema wird' : `Die ${u.eigen} selbst eingetragenen Themen werden`} beim Anlegen als Lehrplan übernommen.</b> Bis dahin ist nichts gespeichert.</p><p style="margin:6px 0 0"><button type="button" class="btn sm" data-lpbehalten>Doch nicht als Lehrplan übernehmen</button></p>`;
