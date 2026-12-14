@@ -4,6 +4,9 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 
 ## 0.5.0 (in Vorbereitung)
 
+### Stundenplan
+- Neue Ansicht „Stundenplan“ zwischen Woche und Planung: Wochenraster Montag bis Freitag mit den Stunden samt Uhrzeit. Oben wählst du eine Klasse oder „Alle Klassen“; bei allen stehen die Klassen übereinander, bei einer Klasse nur ihre Stunden. Ab dem 2. Halbjahr gilt ein anderer Stundenplan, dann schaltest du zwischen 1. und 2. Halbjahr um. Der Knopf „Stundenplan ändern“ öffnet die Klasse.
+
 ### Woche
 - Neu gestaltete Wochenansicht: Klassenwahl oben auf der Seite, drei Kennzahlen (Wochenstunden, Leistungsnachweise, noch nicht geplant), ein Wochenplan mit KW-Navigation (vier Wochen zurück, drei voraus; „Heute“ springt zur aktuellen Woche) und die To-dos als eigene Karte darunter.
 - Stunden erscheinen als grüne („✓ Geplant“) oder rote („! Offen, nicht geplant“) Blöcke; ein Klick schaltet den Planungsstatus um (neues Attribut `geplant` an den Plan-Einträgen, unabhängig von „Vorbereitet?“). Die bisherigen Karten bleiben unter „Karten“ erreichbar.
