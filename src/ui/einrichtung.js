@@ -1,6 +1,7 @@
 /* Sequenzplaner – Einrichtung: Klassen, Termine, Regeln, Schuljahr und Ferienabgleich (aus app.js ausgelagert) */
 import {OH_URL, angleichen, ferienAusOH, ferienUnterschiede, ohZeitraum, partner, sjAusFerien} from '../core/alltag.js';
 import {TAGE, add, heute, key, kurzD, langD, newId, sumL, tageZw} from '../core/datum.js';
+import {wochentagDatum} from '../core/kalender.js';
 import {sjAktuell, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
 import {parseThemen} from '../core/fachvorlagen.js';
 import {lehrplanKopf, lehrplanLage, lehrplanPaket, lehrplanPasst, eigeneAlsLehrplan, istLehrplan, lehrplanPrompt, lehrplanThemen, lpSchluessel, lehrplanUebersicht, parseLehrplan} from '../core/lehrplan.js';
@@ -155,19 +156,26 @@ export function renderTermine() {
   $('presets').innerHTML = PRESETS.map(([a, t, n], i) => `<button data-act="preset" data-i="${i}">${esc(t)}<small>${esc(ARTEN[a].n)}${n > 1 ? ', ' + n + ' Tage' : ''}</small></button>`).join('') + '<hr><button data-act="tmNeu">Eigener Termin …</button><small style="padding:2px 12px 6px">Oder im Kalender auf einen Tag tippen.</small>';
   $('tmTitel').textContent = ui.klasse ? 'Termine ' + kLabel(S.klassen.find(k => k.id === ui.klasse) || {name: '', fach: ''}) : 'Termine';
   if (document.activeElement !== $('tmQ')) $('tmQ').value = ui.tmQ;
-  $('tmArt').innerHTML = opts([['', 'alle Arten'], ...Object.entries(ARTEN).map(([k, a]) => [k, a.n])], ui.tmArt);
+  /* Auswahl: alle Arten, nur Termine oder nur Ausfälle. Ältere Einzelwerte fallen auf „alle“ zurück. */
+  if (!['', 'termin', 'aus'].includes(ui.tmArt)) ui.tmArt = '';
+  $('tmArt').innerHTML = opts([['', 'Alle Arten'], ['termin', 'Termine'], ['aus', 'Ausfälle']], ui.tmArt);
   const sj = sjInfo(ui.sj), T = tage(sj), ks = klassenSj(ui.sj);
   const kName = id => { const k = S.klassen.find(x => x.id === id); return k ? kLabel(k) : '?'; };
-  const tl = termineSj(ui.sj).filter(t => (!ui.klasse || betrifft(t, {id: ui.klasse})) && (!ui.tmArt || t.art === ui.tmArt) && (!ui.tmQ || norm(t.titel + ' ' + (t.klassen || []).map(kName).join(' ')).includes(norm(ui.tmQ)))).sort((a, b) => a.von.localeCompare(b.von));
+  const artPasst = t => !ui.tmArt || (ui.tmArt === 'aus' ? !!ARTEN[t.art]?.aus : !ARTEN[t.art]?.aus);
+  const tl = termineSj(ui.sj).filter(t => (!ui.klasse || betrifft(t, {id: ui.klasse})) && artPasst(t) && (!ui.tmQ || norm(t.titel + ' ' + (t.klassen || []).map(kName).join(' ')).includes(norm(ui.tmQ)))).sort((a, b) => a.von.localeCompare(b.von));
   const verlust = t => ARTEN[t.art]?.aus ? sumL(ks.filter(k => !ui.klasse || k.id === ui.klasse).flatMap(k => stunden(k, sj, T)).filter(s => s.grund === t.titel && s.d >= t.von && s.d <= (t.bis || t.von))) : 0;
-  $('tTermine').innerHTML = tl.length ? `<thead><tr><th>Datum</th><th>Termin</th><th>Betrifft</th><th class="n">Ausfall</th><th></th></tr></thead><tbody>` + tl.map(t => `<tr>
-    <td data-l="Datum" class="nw">${esc(kurzD(t.von))}${t.bis && t.bis !== t.von ? ' – ' + esc(kurzD(t.bis)) : ''}${t.ganztags === false ? `<br><span class="hint">${esc(t.stVon)}.–${esc(t.stBis)}. Std.</span>` : ''}</td>
-    <td data-l="Termin"><strong>${esc(t.titel)}</strong><br><span class="tag ${ARTEN[t.art]?.c || ''}">${esc(ARTEN[t.art]?.n || t.art)}</span></td>
-    <td data-l="Betrifft">${(t.klassen || []).length ? esc(t.klassen.map(kName).join(', ')) : 'alle meine Klassen'}</td>
-    <td data-l="Ausfall" class="n">${ARTEN[t.art]?.aus ? verlust(t) + ' Std.' : '–'}</td>
-    <td><button class="btn sm" data-act="tmEdit" data-v="${esc(t.id)}">Bearbeiten</button></td></tr>`).join('') + '</tbody>'
+  /* Eine Zeile je Termin: Datum, Termin mit Art und Klassen, Ausfall in Stunden, Menü. Auf dem Handy entfallen Ausfall und Art. */
+  $('tTermine').innerHTML = tl.length ? `<thead><tr><th>Datum</th><th>Termin</th><th class="n h-m">Ausfall</th><th><span class="sr">Aktionen</span></th></tr></thead><tbody>` + tl.map(t => {
+    const betr = (t.klassen || []).length ? t.klassen.map(kName).join(', ') : '';
+    return `<tr>
+    <td class="nw">${esc(wochentagDatum(t.von))}${t.bis && t.bis !== t.von ? ' – ' + esc(wochentagDatum(t.bis)) : ''}${t.ganztags === false ? `<br><span class="hint">${esc(t.stVon)}.–${esc(t.stBis)}. Std.</span>` : ''}</td>
+    <td><strong>${esc(t.titel)}</strong><span class="hint h-m"> · ${esc(ARTEN[t.art]?.n || t.art)}</span>${betr ? `<br><span class="hint">${esc(betr)}</span>` : ''}</td>
+    <td class="n h-m">${ARTEN[t.art]?.aus ? verlust(t) + ' Std.' : '–'}</td>
+    <td class="n"><details class="menu re"><summary class="btn sm" aria-label="Aktionen für ${esc(t.titel)}">⋯</summary><div class="pop"><button type="button" data-act="tmEdit" data-v="${esc(t.id)}">Bearbeiten</button><button type="button" class="red" data-act="tmDel" data-v="${esc(t.id)}">Löschen</button></div></details></td></tr>`;
+  }).join('') + '</tbody>'
     : `<tbody><tr><td class="hint">${termineSj(ui.sj).length ? 'Kein Termin passt zur Suche.' : 'Noch keine Termine für ' + sjLabel(ui.sj) + '. Über „Termin eintragen“ oder per Tipp auf einen Tag im Kalender.'}</td></tr></tbody>`;
 }
+
 export function editTermin(t, vorgabe) {
   const neu = !t, ks = klassenSj(ui.sj);
   t = t || {id: newId('t'), sj: ui.sj, titel: '', art: 'fahrt', von: heute(), bis: '', ganztags: true, stVon: 1, stBis: 6, klassen: [], ...vorgabe};

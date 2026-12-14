@@ -75,7 +75,7 @@ function zeichnen() {
   const kopf = `<header class="phead"><div><p class="sp-eyebrow" id="sp-kopf">${esc(kopfText(s.k, s.row))} · <span class="sp-chip">${esc(s.k.name)}</span></p><h3 class="ptitle" id="sp-titel">${esc(fachName(s.k.fach))}</h3></div><button type="button" class="close" data-sp="zu" aria-label="Schließen" title="Schließen (Esc)">✕</button></header>`;
   let inhalt, fuss = '', formStart = '', formEnde = '';
   if (!it) {
-    inhalt = '<p class="hint">Diese Stunde ist noch nicht verplant. Das geht unter „Planung“.</p>';
+    inhalt = '<div class="sp-leer"><p>Es ist noch keine Sequenzplanung hinterlegt!</p></div>';
   } else if (offen.modus === 'bearbeiten') {
     formStart = '<form id="sp-form" class="sp-form" method="dialog">'; formEnde = '</form>';
     inhalt = summeHtml(offen.entwurf.phasen, laenge) + bearbeitenHtml(offen.entwurf);
@@ -84,7 +84,7 @@ function zeichnen() {
     inhalt = summeHtml(phasenVon(it), laenge) + lesenHtml(it, phasenVon(it));
     fuss = fussHtml(it, 'lesen');
   } else {
-    inhalt = '<div class="sp-leer"><p>Für diese Stunde ist noch keine Planung hinterlegt.</p><button type="button" class="btn pri" data-sp="bearb">Planung ergänzen</button></div>';
+    inhalt = '<div class="sp-leer"><p>Es ist noch keine Sequenzplanung hinterlegt!</p><button type="button" class="btn pri" data-sp="bearb">Planung ergänzen</button></div>';
   }
   d.className = 'stunde';
   d.setAttribute('aria-labelledby', 'sp-kopf sp-titel');
