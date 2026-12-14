@@ -699,8 +699,9 @@ button.slot:hover{box-shadow:var(--sh1)}
   .stp{min-width:0;table-layout:fixed}
   .stp th,.stp td{padding:4px}
   .stp thead th{font-size:12px;padding:6px 2px}
-  .stp .stz{width:44px;font-size:12px;padding:6px 4px}
-  .stp .stz span{font-size:10px}
+  .stp .stz{width:60px;font-size:12px;padding:6px 4px}
+  .stp .stz{white-space:normal}
+  .stp .stz span{font-size:10px;overflow-wrap:anywhere}
   .stp td{height:auto;min-height:0}
   .stpe{padding:4px 5px;margin:0 0 4px;border-radius:6px;gap:0}
   .stpe b{font-size:11px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}
