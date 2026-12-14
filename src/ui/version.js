@@ -25,7 +25,6 @@ async function letzterPr() {
 
 export function initVersion() {
   const b = info();
-  if (b.anzeigen === false) return;
   const el = $('buildNr');
   if (el) {
     const nr = b.nummer || '?';

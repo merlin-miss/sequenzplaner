@@ -26,6 +26,7 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 - Nach einem Abbruch bleiben fertige Stunden erhalten; „Mit KI formulieren › Nur leere Stunden“ setzt fort.
 
 ### Handy und Qualität
+- Die Versionsanzeige (Build-Nummer unter dem Logo, PR-Nummer neben „Synchronisiert“) erscheint jetzt immer, auch in der veröffentlichten Web-App. Bisher war sie auf `main` ausgeblendet.
 - Web-App: Gibt es eine neue Version, erscheint unten der Hinweis „Eine neue Version des Sequenzplaners ist bereit“ mit „Jetzt neu laden“. Bisher blieb eine geöffnete oder installierte App oft auf dem alten Stand. Die App sucht beim Zurückkehren und stündlich nach Updates; unter Einstellungen › App und KI geht es auch von Hand („Nach neuer Version suchen“).
 - Die Werkzeugleiste der Planung klebt am Handy nicht mehr über dem Inhalt; gestapelte Tabellen (u. a. die Stundenliste) nutzen die volle Breite.
 - Neuer automatischer Handy-Test (390 px) und Einstiegstest im Fach Deutsch; Lint läuft ohne Warnungen.
