@@ -4,6 +4,7 @@ import {sjInfo, tage} from '../core/schuljahr.js';
 import {betrifft, klassenSj, termineSj} from '../core/stunden.js';
 import {TASTEN, aktionFuer, tasteText} from '../core/tasten.js';
 import {fehlende} from '../core/lehrplan.js';
+import {neuesTodo} from '../core/todo.js';
 import {ARTEN, S, listen, thema} from '../core/zustand.js';
 import {HILFE} from '../hilfe.js';
 import {platform} from '../platform/index.js';
@@ -188,7 +189,7 @@ export function initHilfeTasten2() {
 }
 
 let tippT;
-export async function todoNeu() { const inp = $('todoNeu'), t = inp?.value.trim(); if (!t) return; const id = 'todo-' + wocheStart(), d = S.einstellungen.find(x => x.id === id) || {id, items: []}; await put('einstellungen', {...d, items: [...(d.items || []), {id: newId('t'), t, done: false}]}); setTimeout(() => $('todoNeu')?.focus(), 50); }
+export async function todoNeu() { const neu = neuesTodo($('todoNeu')?.value, $('todoKl')?.value, newId('t')); if (!neu) return; const id = 'todo-' + wocheStart(), d = S.einstellungen.find(x => x.id === id) || {id, items: []}; await put('einstellungen', {...d, items: [...(d.items || []), neu]}); setTimeout(() => $('todoNeu')?.focus(), 50); }
 export function initHilfeTasten3() {
   window.addEventListener('hashchange', () => { menusZu(); render(); });
   $('dlg').addEventListener('close', () => render());
