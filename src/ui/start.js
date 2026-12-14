@@ -18,6 +18,9 @@ const NEU = '__neu', TITEL = 'Klasse anlegen und planen · Schritt ';
 const weiter = f => setTimeout(f, 60);
 const anz = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
 const zahl = x => Math.max(0, Math.min(9, Math.round(Number(x)) || 0));
+const ln = v => ({sa: zahl(v.sa), ka: zahl(v.ka), ex: zahl(v.ex)});
+/* Vorbelegung für Schritt 3: die Regel des Fachs, bei Fächern ohne gespeicherte Regel der Vorschlag daraus */
+const vorbelegung = (fach, kl) => ln(regelAus([...S.regeln, ...stdRegeln([fach], S.regeln)], kl));
 
 /* Fach der Eingabe: vorhandenes aus der Liste oder das neue (Kürzel wie beim Speichern) */
 const fachVon = d => d.fach === NEU ? neuesFach(d.fachNeu, listen().faecher) : listen().faecher.find(f => f.k === d.fach);
@@ -92,15 +95,16 @@ export function startAssistent() {
   };
 
   const felder3 = [
-    {k: 'hinweis', t: 'info', l: 'Vorschlag nach der Regel für dieses Fach. Die Termine legst du später in der Planung fest.'},
+    {k: 'hinweis', t: 'info', l: 'Vorschlag nach der Regel für dieses Fach. Ändere die Zahlen, wenn deine Klasse anders plant.'},
     {k: 'sa', l: 'Schulaufgaben im Schuljahr', t: 'num'}, {k: 'ka', l: 'Kurzarbeiten je Halbjahr', t: 'num'}, {k: 'ex', l: 'Stegreifaufgaben je Halbjahr', t: 'num'}
   ];
-  const ln = v => ({sa: zahl(v.sa), ka: zahl(v.ka), ex: zahl(v.ex)});
   const schritt3 = () => {
     const fach = fachVon(d), kl = entwurf(d, fach), schluessel = `${fach.k}|${kl.jgst}|${kl.kurs}`;
     /* Vorbelegung nach der Fachregel; geänderte Anzahlen bleiben, solange Fach, Stufe und Kursart gleich sind */
-    if (!d.ln || d.lnFuer !== schluessel) { const r = regelAus([...S.regeln, ...stdRegeln([fach], S.regeln)], kl); d.ln = ln(r); d.lnFuer = schluessel; }
-    openForm(TITEL + '3 von 4: Leistungsnachweise', felder3, {...d.ln, hinweis: []}, async v => { d.ln = ln(v); weiter(schritt4); },
+    if (!d.ln || d.lnFuer !== schluessel) { d.ln = vorbelegung(fach, kl); d.lnFuer = schluessel; }
+    const hj = {hj1: '1. Halbjahr', hj2: '2. Halbjahr'}[d.zeitraum];
+    const hinweis = ['Die Termine legst du später in der Planung fest.', ...(hj ? [`Die Klasse läuft nur im ${hj}: alles hier gilt nur für das ${hj}.`] : [])];
+    openForm(TITEL + '3 von 4: Leistungsnachweise', felder3, {...d.ln, hinweis}, async v => { d.ln = ln(v); weiter(schritt4); },
       null, [['Zurück', () => { const x = {}; lies(x, felder3.slice(1)); d.ln = ln(x); weiter(schritt2); }]], 'Weiter');
     for (const k of ['sa', 'ka', 'ex']) { const el = $('f-' + k); if (el) Object.assign(el, {min: 0, max: 9, step: 1}); }
   };
@@ -150,6 +154,8 @@ export async function speichern(d) {
   const n = (String(d.themenText || '').trim() ? await themenSpeichern(kl, d.themenText) : 0) + nl;
   let meldung = `Klasse ${kl.name} (${fach.n}) angelegt${n ? `, ${anz(n, 'Thema', 'Themen')} eingetragen` : ''}${gewandelt ? `, ${anz(gewandelt, 'eigenes Thema', 'eigene Themen')} als Lehrplan übernommen` : ''}.`;
   const qu = quelle(d, kl);
+  /* Schritt 3: weichen die Anzahlen von der Vorbelegung ab, gelten sie (nicht mehr die Regel); sonst folgt die Planung weiter der Regel */
+  if (!qu && d.ln && JSON.stringify(ln(d.ln)) !== JSON.stringify(vorbelegung(fach, kl))) { const c = cfgFuer(kl); c.ln = lnAusAnzahl(kl, ln(d.ln)); c.lnAuto = false; }
   const p = qu ? seqUebertragen(qu.q, qu.p, kl, {ziele: true, ha: false}) : erzeugen(kl, cfgFuer(kl));
   if (await put('plaene', p)) {
     delete cfgEdit[kl.id];

@@ -99,6 +99,15 @@ pruefe(await p.locator('#klList .kc').count() === 1, 'Klasse 8a (Deutsch) angele
 await p.evaluate(() => { location.hash = 'planung'; }); await p.waitForTimeout(500);
 const tx = await p.locator('#sqBody').innerText();
 pruefe(tx.includes('Satzglieder') && tx.includes('Zeichensetzung') && tx.includes('Sprache und Sprachgebrauch'), 'Sequenz mit eigenen Themen und eingefügtem Lehrplan erzeugt');
+/* Leistungsnachweise der erzeugten Sequenz: im Dialog „Themen und Prüfungen ändern“ (zeigt die Konfiguration des gespeicherten Plans) */
+const lnSumme = async (halbjahre = false) => {
+  await p.click('[data-act=cfgOpen]'); await p.waitForTimeout(300);
+  const t = (await p.locator('#lnBox .lnsum span').allTextContents()).join(' ');
+  const hj = (await p.locator('#lnBox .lnh b').allTextContents()).join('+');
+  await p.click('#dlg button[value=x]'); await p.waitForTimeout(200);
+  return halbjahre ? hj : t;
+};
+pruefe(await lnSumme() === '3 Schulaufgaben 2 Kurzarbeiten 4 Stegreifaufgaben', 'Schritt 3 geändert (Kurzarbeiten 1): die Sequenz hat 3 SA, 2 KA, 4 Ex, nicht die Fachregel: ' + await lnSumme());
 
 /* spätere Klasse im selben Fach und derselben Jahrgangsstufe: Lehrplan ist schon da */
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(400);
@@ -267,6 +276,39 @@ for (const t of ['ln', 'sj', 'lehrplan']) {
 }
 await p.locator('#einTabs [data-v=ln]').click(); await p.waitForTimeout(300);
 pruefe((await p.locator('#tRegeln').innerText()).includes('Deutsch'), 'Regeln für Deutsch wurden mit der Klasse angelegt');
+
+/* Schritt 3 bestimmt die Leistungsnachweise der erzeugten Sequenz (Musik 5: Regel 0 SA, 1 KA, 1 Ex je Halbjahr) */
+const lnKlasse = async (name, fach, jgst, {zeitraum, aendern = {}, hinweis} = {}) => {
+  await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(400);
+  await p.click('#einTabs [data-v=klassen]'); await p.waitForTimeout(300);
+  await p.click('#klTitel ~ [data-act=klNeu]'); await p.waitForTimeout(300);
+  await p.selectOption('#f-fach', fach); await p.fill('#f-jgst', jgst); await p.fill('#f-name', name);
+  if (zeitraum) await p.selectOption('#f-zeitraum', zeitraum);
+  await p.locator('#dlg label[title="Fr 2. Stunde"]').first().click();
+  await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
+  await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
+  pruefe((await titel()).includes('3 von 4'), `Schritt 3 für ${name} erreicht`);
+  const hint = await p.locator('#dlg .infol').innerText();
+  pruefe(hint.includes('Termine legst du später in der Planung fest'), `Schritt 3 (${name}): Hinweis auf die spätere Terminplanung`);
+  pruefe(hinweis ? hint.includes(hinweis) : !hint.includes('gilt nur für das'), `Schritt 3 (${name}): ${hinweis || 'kein Halbjahreshinweis bei ganzem Schuljahr'}`);
+  for (const [k, v] of Object.entries(aendern)) await p.fill('#f-' + k, String(v));
+  await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
+  await p.click('#dlg button[value=save]'); await p.waitForTimeout(1200);
+  await p.evaluate(() => { location.hash = 'planung'; }); await p.waitForTimeout(600);
+};
+await lnKlasse('5m', 'Mu', '5');
+pruefe(await lnSumme() === '0 Schulaufgaben 2 Kurzarbeiten 2 Stegreifaufgaben', 'Unverändert: die Sequenz folgt der Fachregel (Musik 0/1/1 je Halbjahr): ' + await lnSumme());
+pruefe(await p.locator('#sqBody i.ka').count() === 2, 'Unverändert: das Band zeigt die zwei Kurzarbeiten der Regel');
+await lnKlasse('5n', 'Mu', '5', {aendern: {ka: 0}});
+pruefe(await lnSumme() === '0 Schulaufgaben 0 Kurzarbeiten 2 Stegreifaufgaben', 'Kurzarbeiten auf 0: die Sequenz hat keine Kurzarbeit: ' + await lnSumme());
+const lnStat = async () => (await p.locator('#sqStats .stat', {hasText: 'Leistungsnachweise'}).locator('b').innerText());
+pruefe(await p.locator('#sqBody i.ka').count() === 0 && await lnStat() === '0', 'Kurzarbeiten auf 0: im Band der Sequenz liegt keine Kurzarbeit, 0 Leistungsnachweise');
+await lnKlasse('5o', 'Mu', '5', {aendern: {sa: 2}});
+pruefe(await lnSumme() === '2 Schulaufgaben 2 Kurzarbeiten 2 Stegreifaufgaben', 'Schulaufgaben auf 2 geändert: 2 SA in der Sequenz: ' + await lnSumme());
+await lnKlasse('5p', 'Mu', '5', {zeitraum: 'hj1', hinweis: 'gilt nur für das 1. Halbjahr'});
+pruefe(await lnSumme() === '0 Schulaufgaben 1 Kurzarbeit 1 Stegreifaufgabe' && await lnSumme(true) === '1. Halbjahr', 'Zeitraum „nur 1. Halbjahr“: Leistungsnachweise nur im 1. Halbjahr: ' + await lnSumme());
+await lnKlasse('5q', 'Mu', '5', {zeitraum: 'hj2', hinweis: 'gilt nur für das 2. Halbjahr', aendern: {ka: 2}});
+pruefe(await lnSumme() === '0 Schulaufgaben 2 Kurzarbeiten 1 Stegreifaufgabe' && await lnSumme(true) === '2. Halbjahr', 'Zeitraum „nur 2. Halbjahr“ mit geänderter Anzahl: nur im 2. Halbjahr: ' + await lnSumme());
 
 pruefe(jsFehler.length === 0, 'keine JavaScript-Fehler' + (jsFehler.length ? ': ' + jsFehler.join(' | ') : ''));
 await b.close();
