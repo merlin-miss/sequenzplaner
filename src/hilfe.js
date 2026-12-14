@@ -13,7 +13,7 @@ export const HILFE = [
     <p class="hint">Der Sequenzplaner ist für alle Fächer gedacht. Für den Lehrplan kopierst du den Text der Lernbereiche von lehrplanplus.bayern.de und fügst ihn unter <i>Planung › Lehrplan einfügen</i> (oder im Assistenten) ein. Er wird für Fach und Jahrgangsstufe gespeichert und gilt für alle Klassen, auch in späteren Schuljahren. Fehlen Lehrplanthemen für ein Fach, trägst du sie in der <i>Planung</i> unter „Themen selbst eintragen“ ein (ein Thema pro Zeile, optional mit Stunden) oder lädst sie unter <i>Einrichtung › Fächer und Lehrplan</i> aus einer Datei. Gespeicherte Lehrpläne kannst du dort auch auswählen und als Datei an Kolleginnen und Kollegen schicken. Regeln für Leistungsnachweise legst du unter <i>Einrichtung › Leistungsnachweise</i> mit „Vorschläge für meine Fächer anlegen“ an und passt sie an.</p>`],
   ['ansichten', 'Die vier Ansichten', `
     <dl>
-      <dt>Woche</dt><dd>Die Stunden dieser Woche mit Heute-Karte, Hausaufgaben, Material und To-dos. Stunden abhaken, als vorbereitet markieren, die Woche kopieren oder als PDF drucken. Auf dem Handy nach links oder rechts wischen, um die Woche zu wechseln. <i>Alle Klassen</i> zeigt die Woche als Tabelle: jede Klasse eine Zeile, mit ihrer Ampel.</dd>
+      <dt>Woche</dt><dd>Der Wochenplan zeigt die Stunden dieser Woche: grün für geplant, rot für offen. Ein Klick auf eine Stunde schaltet den Status um. Oben wählst du die Klasse, mit ‹ und › wechselst du die Woche, <i>Heute</i> springt zur aktuellen zurück. Darunter stehen die To-dos dieser Woche und der Stand „Ist gegen Soll“ je Klasse. Auf dem Handy nach links oder rechts wischen, um die Woche zu wechseln.</dd>
       <dt>Planung</dt><dd>Die Sequenz der gewählten Klasse: jede Stunde mit Thema, Lernzielen und Inhalten. Hier verschiebst du, ergänzt und exportierst.</dd>
       <dt>Kalender</dt><dd>Das ganze Schuljahr auf einen Blick, mit Ferien, Feiertagen, Ausfällen und Leistungsnachweisen. Auf einen Schultag tippen trägt dort einen Termin ein.</dd>
       <dt>Einrichtung</dt><dd>Klassen, Regeln für Leistungsnachweise, Schuljahr und Ferien, Fächer und Lehrplan.</dd>
@@ -49,7 +49,7 @@ export const HILFE = [
     <p><b>Ferien:</b> Bis 2029/30 sind die amtlichen Termine eingebaut. Spätere Schuljahre holt die App automatisch von <a href="https://www.openholidaysapi.org" target="_blank" rel="noopener">OpenHolidays</a>, sobald sie dort stehen (dafür braucht es Internet). Unter <i>Einrichtung › Schuljahr und Ferien › Mit OpenHolidays abgleichen</i> prüfst du jedes Schuljahr von Hand und übernimmst Abweichungen.</p>`],
   ['export', 'Exportieren', `
     <p>In der Planung unter <b>Exportieren</b>: PDF zum Drucken, Excel, Word, CSV, Mac-Kalender, Stoffverteilungsplan für die Fachbetreuung, Sicherungsdatei des Plans oder als Text in die Zwischenablage.</p>
-    <p>In der Woche: <b>Kopieren</b> (Text), <b>Woche als PDF</b> mit Stunden, Hausaufgaben, Material und To-dos, und das <b>Stundenplan-Raster als PDF</b> (A4 quer, alle Klassen) für die Mappe. Einzelne Stunden gibt es als <b>Vertretungsblatt</b> unter <i>Mehr</i>.</p>
+    <p>Die Woche lässt sich über die Suche (⌘K) als <b>Text kopieren</b> oder als <b>PDF drucken</b>.</p>
     <p class="hint">In der Desktop-App fragt ein Speichern-Dialog nach dem Ort, auf dem Handy öffnet sich das Teilen-Menü.</p>`],
   ['sicherung', 'Datensicherung', `<div data-hilfe="sicherung"></div>`],
   ['ki', 'KI-Unterstützung', `

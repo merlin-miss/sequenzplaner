@@ -15,7 +15,8 @@ export const sumL = arr => arr.reduce((a, s) => a + (s.len || 1), 0);
 export const stdLabel = s => (s.len || 1) > 1 ? `${s.std}.–${s.bis}. Std.` : `${s.std}. Std.`;
 /* ----- Kalender ----- */
 export const MONLANG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-export const kw = s => { const d = P(s); d.setDate(d.getDate() + 4 - (wd(s))); const y0 = new Date(d.getFullYear(), 0, 1, 12); return Math.ceil(((d - y0) / 864e5 + 1) / 7); };
+/* ISO-8601-Kalenderwoche: die Woche gehört zu dem Jahr, in dem ihr Donnerstag liegt. Rechnung in UTC, damit Sommerzeit nicht stört. */
+export const kw = s => { const [y, m, d] = String(s).split('-').map(Number), t = Date.UTC(y, m - 1, d), nr = new Date(t).getUTCDay() || 7, don = t + (4 - nr) * 864e5, jan1 = Date.UTC(new Date(don).getUTCFullYear(), 0, 1); return Math.floor((don - jan1) / 864e5 / 7) + 1; };
 export const tageZw = (a, b) => Math.round((P(b) - P(a)) / 864e5);
 export const key = s => s.d + '|' + String(s.std).padStart(2, '0');
 export const kurzT = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
