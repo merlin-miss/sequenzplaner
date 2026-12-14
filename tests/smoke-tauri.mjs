@@ -160,6 +160,14 @@ dateien = await p.evaluate(() => JSON.parse(sessionStorage.getItem('dateien')));
 pruefe(dateien.klassen.some(k => k.id === 'vom-handy'), 'Abgleich: Änderung vom anderen Gerät übernommen');
 sich = await p.evaluate(() => JSON.parse(sessionStorage.getItem('sicherungen')) || {});
 pruefe(Object.keys(sich).some(n => n.endsWith('-vorher')), 'Abgleich: Stand vor dem Übernehmen gesichert');
+/* Lehrplan per Link laden: Feld nur in der Desktop-App, falsche Links werden vor dem Abruf abgelehnt */
+await einstZu();
+await p.evaluate(() => location.hash = '#einrichtung'); await p.waitForTimeout(300);
+await p.click('#einTabs [data-v=lehrplan]'); await p.click('[data-act=lpNeu]'); await p.waitForTimeout(300);
+pruefe(await p.locator('#f-lplink').isVisible(), 'Lehrplan einfügen: Feld „per Link laden“ in der Desktop-App');
+await p.fill('#f-lplink', 'https://example.com/lehrplan'); await p.click('#dlg [data-lplink] button'); await p.waitForTimeout(200);
+pruefe(/kein Link zu einem Fachlehrplan/.test(await p.locator('#dlg [data-lplink]').innerText()) && !(await p.inputValue('#f-text')), 'fremder Link wird abgelehnt, Textfeld bleibt leer');
+await p.click('#dlg button[value=x]'); await p.waitForTimeout(150);
 pruefe(!jsFehler.length, 'keine JavaScript-Fehler' + (jsFehler.length ? ': ' + jsFehler.join(' | ') : ''));
 
 await b.close();
