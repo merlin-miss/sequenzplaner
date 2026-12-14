@@ -4,6 +4,7 @@ import {P, add, heute, key, kurzD, kurzT, kw, langD, newId, stdLabel, sumL, wd} 
 import {pin, zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {sjInfo, sjLabel, sjNachDatum, tage} from '../core/schuljahr.js';
+import {todoAnsicht} from '../core/todo.js';
 import {ARTEN, S, allg, plan} from '../core/zustand.js';
 import {$, an, app, esc, fachName, kLabel, toast, ui} from './helfer.js';
 import {openForm} from './ical.js';
@@ -186,23 +187,27 @@ function renderWocheInnen() {
   const tm = termineSj(sjW).filter(t => !kSel || betrifft(t, kSel));
   /* Ohne Klassen in diesem Schuljahr bleibt der Wochenplan mit Pfeilen sichtbar, nur mit Leerzustand und Hinweis */
   const hinweis = sel.length ? '' : `<div class="panel wleerhinweis"><p class="hint" style="margin:0">Für das Schuljahr ${esc(sjLabel(sjW))} gibt es noch keine Klassen. Unter Einrichtung › Klassen lassen sie sich anlegen.</p></div>`;
-  $('wBody').innerHTML = hinweis + ampelLeiste(sel) + wochenplanHtml(mo, out, kSel, T, tm) + todoKarte(mo, sel);
+  $('wBody').innerHTML = hinweis + ampelLeiste(sel) + wochenplanHtml(mo, out, kSel, T, tm) + todoKarte(mo, sel, klassenSj(sjW));
 }
 /* Kopfbereich der Woche: Als Nächstes + To-dos */
 export const TODO_AUTO = () => S.einstellungen.find(x => x.id === 'todoAuto')?.done || {};
 export function autoTodos(mo, sel) {
   const fr = add(mo, 4), out = [];
   for (const k of sel) { const p = plan(k.id); if (!p) continue;
-    for (const r of zuordnen(k, p).rows) if (r.it && (r.it.typ === 'sa' || r.it.typ === 'ka') && r.d >= mo) { const ank = add(r.d, -allg().ankuendigung); if (ank <= fr && ank >= add(mo, -14)) out.push({key: `ank-${k.id}-${r.d}`, t: `Ankündigen: ${kLabel(k)}, ${r.it.titel.replace(/ \(.*$/, '')} am ${kurzD(r.d)} (spätestens ${kurzD(ank)})`, eilt: true, ank: k.id + '|' + key(r)}); }
-    for (const r of zuordnen(k, p).rows) if (r.it && (r.it.typ === 'sa' || r.it.typ === 'ka') && r.d <= fr && add(r.d, 14) >= mo) { const bis = add(r.d, 14); out.push({key: `korr-${k.id}-${r.d}`, t: `Korrektur ${kLabel(k)}: ${r.it.titel.replace(/ \(.*$/, '')} zurückgeben bis ${kurzD(bis)}`, eilt: bis <= fr}); }
+    for (const r of zuordnen(k, p).rows) if (r.it && (r.it.typ === 'sa' || r.it.typ === 'ka') && r.d >= mo) { const ank = add(r.d, -allg().ankuendigung); if (ank <= fr && ank >= add(mo, -14)) out.push({key: `ank-${k.id}-${r.d}`, t: `Ankündigen: ${kLabel(k)}, ${r.it.titel.replace(/ \(.*$/, '')} am ${kurzD(r.d)} (spätestens ${kurzD(ank)})`, eilt: true, ank: k.id + '|' + key(r), kl: k.id}); }
+    for (const r of zuordnen(k, p).rows) if (r.it && (r.it.typ === 'sa' || r.it.typ === 'ka') && r.d <= fr && add(r.d, 14) >= mo) { const bis = add(r.d, 14); out.push({key: `korr-${k.id}-${r.d}`, t: `Korrektur ${kLabel(k)}: ${r.it.titel.replace(/ \(.*$/, '')} zurückgeben bis ${kurzD(bis)}`, eilt: bis <= fr, kl: k.id}); }
   }
   return out;
 }
-function todoKarte(mo, sel) {
+/* ks: alle Klassen des Schuljahrs der Woche. Die Filterung übernimmt todoAnsicht, auch für die Zahl offener To-dos. */
+function todoKarte(mo, sel, ks) {
   const doc = S.einstellungen.find(x => x.id === 'todo-' + mo) || {items: []}, adone = TODO_AUTO(), auto = autoTodos(mo, sel);
-  const todos = [...auto.map(x => `<li class="${adone[x.key] ? 'done' : ''}"><label><input type="checkbox" data-todo-auto="${esc(x.key)}" ${adone[x.key] ? 'checked' : ''}><span>${esc(x.t)}${x.eilt && !adone[x.key] ? ' <span class="tag red">diese Woche</span>' : ''}</span></label>${x.ank && !adone[x.key] ? `<button class="x" style="width:auto;padding:0 8px;font-size:12px" data-act="ankKopie" data-v="${esc(x.ank)}" title="Ankündigungstext kopieren">Text</button>` : ''}</li>`),
-    ...(doc.items || []).map(x => `<li class="${x.done ? 'done' : ''}"><label><input type="checkbox" data-todo="${esc(x.id)}" ${x.done ? 'checked' : ''}><span>${esc(x.t)}</span></label><button class="x" data-act="todoDel" data-v="${esc(x.id)}" aria-label="To-do löschen">×</button></li>`)].join('');
-  return `<section class="panel wbox wtodo"><h3>To-dos dieser Woche</h3><ul class="todo">${todos || '<li class="hint" style="padding:4px 0">Noch nichts zu tun.</li>'}</ul>
+  const {sichtbar, offen} = todoAnsicht([...auto.map(x => ({...x, id: x.key, done: !!adone[x.key], auto: true})), ...(doc.items || []).map(x => ({...x, auto: false}))], ui.klasse, ks);
+  const todos = sichtbar.map(x => x.auto
+    ? `<li class="${x.done ? 'done' : ''}"><label><input type="checkbox" data-todo-auto="${esc(x.key)}" ${x.done ? 'checked' : ''}><span>${esc(x.t)}${x.eilt && !x.done ? ' <span class="tag red">diese Woche</span>' : ''}</span></label>${x.ank && !x.done ? `<button class="x" style="width:auto;padding:0 8px;font-size:12px" data-act="ankKopie" data-v="${esc(x.ank)}" title="Ankündigungstext kopieren">Text</button>` : ''}</li>`
+    : `<li class="${x.done ? 'done' : ''}"><label><input type="checkbox" data-todo="${esc(x.id)}" ${x.done ? 'checked' : ''}><span>${esc(x.t)}</span></label><button class="x" data-act="todoDel" data-v="${esc(x.id)}" aria-label="To-do löschen">×</button></li>`).join('');
+  const kName = ks.find(k => k.id === ui.klasse)?.name;
+  return `<section class="panel wbox wtodo"><h3>To-dos dieser Woche${offen ? ` (${offen})` : ''}</h3><ul class="todo">${todos || `<li class="hint" style="padding:4px 0">${kName ? `Noch nichts für ${esc(kName)}.` : 'Noch nichts zu tun.'}</li>`}</ul>
       <div class="todoadd"><input id="todoNeu" type="text" placeholder="Neues To-do, z. B. Kopien für Mittwoch" aria-label="Neues To-do"><button class="btn sm" data-act="todoAdd">Hinzufügen</button></div></section>`;
 }
 /* Ist gegen Soll: eine Zeile mit Ampel je Klasse */
