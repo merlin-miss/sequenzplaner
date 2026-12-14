@@ -98,8 +98,25 @@ await p.fill('#dlg [name=titel]', 'Synchron-Test Parallelklasse'); await p.locat
 await p.click('#kChips [data-v=k9b]'); await p.waitForTimeout(300);
 pruefe((await p.innerText('main')).includes('Synchron-Test Parallelklasse'), 'Änderung in 9a erscheint in der gekoppelten 9b');
 await p.evaluate(() => location.hash = '#woche'); await p.waitForTimeout(400);
-await p.click('#kChips [data-v=""]'); await p.waitForTimeout(300);
+await p.click('#wKlassen [data-v=""]'); await p.waitForTimeout(300);
 pruefe(await p.locator('.ampl .ampc').count() === 3, 'Woche: Ampel je Klasse');
+/* Wochenplan (Redesign): Kennzahlen, Navigation mit Grenzen, Stundenblöcke umschalten, To-dos */
+pruefe(await p.locator('#wStats .stat').count() === 3 && /Meine Woche/.test(await p.textContent('#wTitel')), 'Woche: Überschrift „Meine Woche“ und drei Kennzahlen');
+pruefe(/^KW \d+$/.test(await p.textContent('.wplan .kwl')) && /^\d\d\.\d\d\. – \d\d\.\d\d\.\d{4}$/.test(await p.textContent('.wplan .zr')), 'Woche: Kopfleiste mit KW und Zeitraum');
+if (process.env.SCREENSHOTS) await p.screenshot({path: process.env.SCREENSHOTS + '/woche-alle.png', fullPage: true});
+for (let i = 0; i < 6; i++) if (await p.locator('.wplan [data-act=wk][data-v="-1"]').isEnabled()) await p.click('.wplan [data-act=wk][data-v="-1"]');
+pruefe(await p.locator('.wplan [data-act=wk][data-v="-1"]').isDisabled(), 'Woche: Pfeil „vorige Woche“ ist am Anfang deaktiviert');
+await p.click('.wplan [data-act=wk][data-v="0"]'); await p.waitForTimeout(200);
+pruefe(await p.locator('.wplan [data-act=wk][data-v="-1"]').isEnabled(), 'Woche: „Heute“ springt zurück');
+const slot = p.locator('.wplan button.slot').first();
+if (await slot.count()) {
+  const vorher = await slot.getAttribute('class'), offenVor = await p.textContent('#wStats .stat.offen b'); await slot.click(); await p.waitForTimeout(400);
+  pruefe((await p.locator('.wplan button.slot').first().getAttribute('class')) !== vorher || await p.textContent('#wStats .stat.offen b') !== offenVor, 'Woche: Klick auf eine Stunde schaltet den Planungsstatus um');
+} else console.log('(kein Stundenblock in dieser Woche, Umschalten nicht geprüft)');
+await p.fill('#todoNeu', 'Smoke-To-do'); await p.click('[data-act=todoAdd]'); await p.waitForTimeout(400);
+pruefe((await p.innerText('.wtodo')).includes('Smoke-To-do'), 'Woche: To-do hinzufügen');
+await p.check('.wtodo [data-todo]'); await p.waitForTimeout(300);
+pruefe(await p.locator('.wtodo li.done').count() === 1, 'Woche: To-do abhaken (durchgestrichen)');
 await p.click('[data-act=wRaster][data-v=kl]'); await p.waitForTimeout(300);
 pruefe(await p.locator('table.uebers tbody tr').count() === 3, 'Wochenübersicht aller Klassen');
 await p.click('[data-act=wRaster][data-v=""]'); await p.waitForTimeout(200);
