@@ -1,7 +1,7 @@
 /* Sequenzplaner – Einstellungen (Zahnrad) (aus app.js ausgelagert) */
 import {MONLANG, P, heute, langD} from '../core/datum.js';
 import {ERINNERN, STARTS} from '../core/einstellungen.js';
-import {imHalbjahr, kurzDatumZ, monatsListe, relativ, tagMarkierung, wochenRaster} from '../core/kalender.js';
+import {hjZeitraum, imHalbjahr, kurzDatumZ, monatsListe, relativ, tagMarkierung, wochenRaster} from '../core/kalender.js';
 import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
 import {lehrplanGruppen} from '../core/lehrplan.js';
 import {zuordnen} from '../core/sequenz.js';
@@ -76,7 +76,8 @@ export function renderKalender() {
   /* Kopf: Überschrift und Zeitraum links, Klassenwahl rechts (Alle Klassen, dann jede Klasse) */
   $('kTitel').textContent = kSel ? kLabel(kSel) : 'Alle Klassen';
   $('kEyebrow').textContent = 'Kalender · Schuljahr ' + sjLabel(ui.sj);
-  $('kSub').textContent = `${langD(sj.start)} bis ${langD(sj.ende)} · Zwischenzeugnis am ${langD(sj.hj)}`;
+  const [von, bis] = hjZeitraum(sj, hjF);
+  $('kSub').textContent = `${langD(von)} bis ${langD(bis)} · Zwischenzeugnis am ${langD(sj.hj)}`;
   $('kKlassen').hidden = !ks.length;
   $('kKlassen').innerHTML = [['', 'Alle Klassen'], ...ks.map(k => [k.id, kLabel(k)])].map(([v, t]) => `<button type="button" class="chip" data-act="kl" data-v="${esc(v)}" aria-pressed="${(ui.klasse || '') === v}">${esc(t)}</button>`).join('');
   $('kHj').innerHTML = [['', 'Ganzes Jahr'], ['1', '1. Halbjahr'], ['2', '2. Halbjahr']].map(([v, t]) => `<button type="button" data-act="kalHj" data-v="${v}" aria-pressed="${hjF === v}">${t}</button>`).join('');
