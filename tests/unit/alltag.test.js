@@ -3,7 +3,7 @@ import {S} from '../../src/core/zustand.js';
 import {sjInfo} from '../../src/core/schuljahr.js';
 import {themenFuer, stdVorschlag, lnStandard, erzeugen, zuordnen} from '../../src/core/sequenz.js';
 import {key} from '../../src/core/datum.js';
-import {ausfallEintragen, ausfallFolgen, ampel, verzugVon, angleichen, nurHier, ferienAusOH, sjAusFerien, ferienUnterschiede} from '../../src/core/alltag.js';
+import {ausfallEintragen, ausfallFolgen, ampel, verzugVon, angleichen, nurHier, ferienAusOH, sjAusFerien, ferienUnterschiede, LOKAL} from '../../src/core/alltag.js';
 import {laden, klasse} from './helfer.js';
 
 const cfgNeu = k => { const th = themenFuer(k); return {themen: th.map(t => ({id: t.id, std: stdVorschlag(t, th), on: true})), uebung: true, ln: lnStandard(k)}; };
@@ -125,5 +125,19 @@ describe('Schuljahr ohne Daten', () => {
     expect(sjNachDatum('2030-09-01')).toBe('2030-31');
     expect(sjNachDatum('2031-03-15')).toBe('2030-31');
     expect(sjNachDatum('2031-08-01')).toBe('2031-32');
+  });
+});
+
+describe('Planungsstatus „geplant“ je Klasse', () => {
+  it('bleibt bei der Angleichung an eine Parallelklasse eigen', () => {
+    const {p} = neuerPlan('k9a');
+    const quelle = p.items.map(x => ({...x, geplant: true}));
+    const ziel = p.items.map(x => ({...x, geplant: undefined}));
+    const neu = angleichen(quelle, ziel);
+    expect(neu.length).toBeGreaterThan(0);
+    expect(neu.some(x => x.geplant)).toBe(false);
+  });
+  it('steht in der Liste der klasseneigenen Felder', () => {
+    expect(LOKAL).toContain('geplant');
   });
 });

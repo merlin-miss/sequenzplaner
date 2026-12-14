@@ -7,7 +7,7 @@ import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {ARTEN, S, allg, plan, thema} from '../core/zustand.js';
 import * as libs from '../lib/libs.js';
 import {speichern} from './export.js';
-import {$, an, app, esc, kLabel, toast, ui} from './helfer.js';
+import {$, an, app, esc, fachName, kLabel, toast, ui} from './helfer.js';
 import {openForm} from './ical.js';
 import {verlaufDlg, verlaufHtml} from './ki.js';
 import {ergHtml, fbHtml, lnMenu, lnWochen, pdfT, vjHtml} from './ln.js';
@@ -16,6 +16,9 @@ import {TYPEN, WT, farbe, zeiten} from './planung.js';
 import {put} from './speicher.js';
 import {spiralHtml} from './unterrichtshilfen.js';
 import {merk, planSetzen} from './verschieben.js';
+
+/* ---------- Wochenwahl: aktuelle Woche und Grenzen (4 Wochen zurück, 3 voraus, z. B. KW 47 bis KW 1) ---------- */
+const WOCHEN_ZURUECK = 4, WOCHEN_VORAUS = 3;
 
 /* ---------- Ist-Stand: abhaken, teilweise, ausgefallen ---------- */
 const CKSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -115,7 +118,16 @@ export function stundeVon(v) { const [kid, kk] = v.split(/\|(.+)/), k = S.klasse
 
 /* ---------- Ansicht „Woche“ ---------- */
 export const montag = d => { let m = d; while (wd(m) !== 1) m = add(m, -1); return m; };
-export const wocheStart = () => ui.woche || (wd(heute()) >= 6 ? add(montag(heute()), 7) : montag(heute()));
+export const aktWoche = () => wd(heute()) >= 6 ? add(montag(heute()), 7) : montag(heute());
+export const wocheStart = () => ui.woche || aktWoche();
+export const wocheGrenzen = () => ({min: add(aktWoche(), -7 * WOCHEN_ZURUECK), max: add(aktWoche(), 7 * WOCHEN_VORAUS)});
+/* neuer Wert für ui.woche, n Wochen weiter (begrenzt; die aktuelle Woche heißt ''), ohne ui zu ändern */
+export function wocheSchritt(n) { const {min, max} = wocheGrenzen(), ziel = add(wocheStart(), 7 * n), g = ziel < min ? min : ziel > max ? max : ziel; return g === aktWoche() ? '' : g; }
+/* „14.12. – 18.12.2026“ (über den Jahreswechsel mit beiden Jahren) */
+export function zeitraum(mo) {
+  const a = P(mo), b = P(add(mo, 4)), t = d => String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.';
+  return a.getFullYear() === b.getFullYear() ? `${t(a)} – ${t(b)}${b.getFullYear()}` : `${t(a)}${a.getFullYear()} – ${t(b)}${b.getFullYear()}`;
+}
 export function wocheDaten(mo, alle = false) {
   const ks = klassenSj(ui.sj), kSel = alle ? null : ks.find(k => k.id === ui.klasse), sel = kSel ? [kSel] : ks, bis = add(mo, 4), out = [];
   for (const k of sel) {
@@ -128,19 +140,76 @@ export function wocheDaten(mo, alle = false) {
   return {sel, kSel, out: out.sort((a, b) => a.r.d.localeCompare(b.r.d) || a.r.std - b.r.std || kLabel(a.k).localeCompare(kLabel(b.k)))};
 }
 const lesFarbe = (k, it) => !it ? 'var(--line)' : it.typ === 'stoff' ? farbe(k, it.themaId) : it.typ === 'sa' ? 'var(--red)' : it.typ === 'ka' ? 'var(--amber)' : it.typ === 'uebung' ? 'var(--lime)' : 'var(--mut)';
-export function renderWoche() {
+/* Fokus über das Neuzeichnen retten (Tastaturbedienung) */
+const fokusMerken = () => { const a = document.activeElement; return a?.closest?.('#v-woche') && a.dataset && (a.dataset.act || a.dataset.todo || a.dataset.todoAuto) ? {...a.dataset} : null; };
+function fokusZurueck(f) {
+  if (!f) return;
+  const L = [...document.querySelectorAll('#v-woche [data-act], #v-woche [data-todo], #v-woche [data-todo-auto]')], gl = (a, b) => ['act', 'v', 'todo', 'todoAuto'].every(k => (a[k] ?? '') === (b[k] ?? ''));
+  (L.find(x => gl(x.dataset, f)) || (f.act === 'wk' ? L.find(x => x.dataset.act === 'wk' && x.dataset.v === '0') : null))?.focus({preventScroll: true});
+}
+export function renderWoche() { const f = fokusMerken(); renderWocheInnen(); fokusZurueck(f); }
+/* Klassenwahl als Segmentcontrol oben auf der Seite (filtert alles darunter) */
+function klassenWahl() {
+  const ks = klassenSj(ui.sj), el = $('wKlassen');
+  el.innerHTML = ks.length ? `<div class="seg2 wseg" role="group" aria-label="Klasse wählen"><button type="button" data-act="kl" data-v="" aria-pressed="${!ui.klasse}">Alle Klassen</button>${ks.map(k => `<button type="button" data-act="kl" data-v="${esc(k.id)}" aria-pressed="${ui.klasse === k.id}">${esc(kLabel(k))}</button>`).join('')}</div>` : '';
+}
+/* Planungsstatus einer Stunde: geplant = Plan-Eintrag mit gesetztem Attribut `geplant` oder schon gehalten */
+const planAus = o => !!o.aus || o.it?.ist === 'weg';
+const istGeplant = o => !!(o.it && !planAus(o) && (o.it.geplant || o.it.gehalten));
+const stdName = r => (r.len || 1) > 1 ? `${r.std}.–${r.bis}. Stunde` : `${r.std}. Stunde`;
+function slotHtml(o, kSel) {
+  const {k, r, it} = o, kl = kSel ? '' : esc(k.name);
+  if (planAus(o)) { const g = o.aus || it.titel || 'Ausgefallen'; return `<div class="slot aus"><span class="sh">${esc(stdName(r))}</span><span class="ss">Fällt aus</span>${kl ? `<span class="sc">${kl}</span>` : ''}<span class="sti">${esc(kurzT(g, 60))}</span></div>`; }
+  const ok = istGeplant(o), ln = !!it && (it.typ === 'sa' || it.typ === 'ka'), fach = fachName(k.fach), thema = it && it.titel && it.typ !== 'puffer' ? it.titel : '';
+  const aria = `${stdName(r)}, ${fach}${kSel ? '' : ', Klasse ' + k.name}${ln ? ', ' + TYPEN[it.typ].n : ''}, ${ok ? 'geplant' : it ? 'nicht geplant' : 'nicht geplant, noch nicht verplant'}. Klicken, um den Planungsstatus umzuschalten.`;
+  return `<button type="button" class="slot ${ok ? 'ok' : 'no'}" data-act="wSlot" data-v="${esc(k.id + '|' + key(r))}" aria-label="${esc(aria)}"><span class="sh">${esc(stdName(r))}</span><span class="ss">${esc(fach)}</span>${kl ? `<span class="sc">${kl}</span>` : ''}${thema ? `<span class="sti">${esc(kurzT(thema, 60))}</span>` : ''}<span class="sst"><span aria-hidden="true">${ok ? '✓' : '!'}</span> ${ok ? 'Geplant' : 'Offen, nicht geplant'}</span>${ln ? '<span class="sln">Leistungsnachweis</span>' : ''}</button>`;
+}
+/* Klick auf einen Stundenblock: Planungsstatus umschalten (speichert plan.items[].geplant) */
+export async function slotUmschalten(v) {
+  const {k, r} = stundeVon(v); if (!k || !r) return;
+  const p = plan(k.id), it = r.it;
+  if (!p) { toast('Für diese Klasse gibt es noch keine Sequenz. Lege sie unter „Planung“ an.'); return; }
+  if (!it) { toast('Diese Stunde ist noch nicht verplant. Das geht unter „Planung“.'); return; }
+  if (it.ist === 'weg') return;
+  if (it.gehalten) { toast('Diese Stunde ist schon als gehalten abgehakt und gilt damit als geplant.'); return; }
+  await planSetzen(p, p.items.map(x => x.id === it.id ? {...x, geplant: !x.geplant} : x), it.geplant ? 'Als nicht geplant markiert.' : 'Als geplant markiert.');
+}
+function wochenplanHtml(mo, out, kSel, T, tm) {
+  const hd = heute(), sj = sjInfo(ui.sj), {min, max} = wocheGrenzen(), ersteW = mo <= min, letzteW = mo >= max;
+  const kopf = `<div class="wkopf"><button type="button" class="btn wpf" data-act="wk" data-v="-1" aria-label="Vorige Woche"${ersteW ? ' disabled' : ''}>‹</button><div class="wkw"><span class="kwl">KW ${kw(mo)}</span><span class="zr">${esc(zeitraum(mo))}</span></div><button type="button" class="btn wpf" data-act="wk" data-v="1" aria-label="Nächste Woche"${letzteW ? ' disabled' : ''}>›</button><button type="button" class="btn" data-act="wk" data-v="0" aria-label="Zur aktuellen Woche springen"${mo === aktWoche() ? ' aria-current="date"' : ''}>Heute</button></div>`;
+  const leg = '<div class="wleg" aria-label="Legende"><span class="ok"><i></i>Geplant</span><span class="no"><i></i>Nicht geplant</span></div>';
+  let cols = '';
+  for (let i = 0; i < 5; i++) {
+    const d = add(mo, i), x = T[d] || {t: 'vor'}, l = out.filter(o => o.r.d === d), tt = tm.filter(t => t.von <= d && (t.bis || t.von) >= d);
+    const notes = [x.t === 'fe' || x.t === 'ft' ? `<span class="tag ${x.t === 'ft' ? 'red' : ''}">${esc(x.n)}</span>` : '', ...tt.map(t => `<span class="tag ${ARTEN[t.art]?.aus ? 'red' : 'amber'}">${esc(t.titel)}</span>`), d === sj.hj ? '<span class="tag blue">Zwischenzeugnis</span>' : ''].filter(Boolean).join(' ');
+    const body = x.t === 'sch' && l.length ? `<div class="wslots">${l.map(o => slotHtml(o, kSel)).join('')}</div>` : '<div class="wleer">Kein Unterricht</div>';
+    cols += `<section class="wcol${d === hd ? ' heute' : ''}" aria-label="${esc(WT[wd(d)])}, ${esc(langD(d))}"><div class="wdk"><b>${WT[wd(d)]}</b><span>${P(d).getDate()}.${P(d).getMonth() + 1}.</span>${d === hd ? '<span class="tag blue">heute</span>' : ''}</div>${notes ? `<div class="wdn">${notes}</div>` : ''}${body}</section>`;
+  }
+  return `<section class="panel wplan" aria-label="Wochenplan">${kopf}${leg}<div class="wcols">${cols}</div></section>`;
+}
+function renderWocheInnen() {
+  klassenWahl();
   const mo = wocheStart(), fr = add(mo, 4), hd = heute(), z = zeiten(), sj = sjInfo(ui.sj), T = tage(sj);
-  const {sel, kSel, out} = wocheDaten(mo);
-  $('wEyebrow').textContent = `Woche · KW ${kw(mo)}${kSel ? ' · ' + kLabel(kSel) : ''}`;
-  $('wTitel').textContent = mo <= hd && hd <= add(mo, 6) ? 'Diese Woche' : mo > hd && mo <= add(hd, 7) ? 'Nächste Woche' : `${P(mo).getDate()}. ${MONLANG[P(mo).getMonth()]}`;
-  $('wSub').textContent = `${langD(mo)} bis ${langD(fr)}`;
+  const {sel, kSel, out} = wocheDaten(mo), neu = !ui.wRaster;
+  $('wHead').classList.toggle('neu', neu); $('wStats').classList.toggle('kpis', neu);
+  $('wEyebrow').textContent = neu ? '' : `Woche · KW ${kw(mo)}${kSel ? ' · ' + kLabel(kSel) : ''}`;
+  const wt = mo <= hd && hd <= add(mo, 6) ? 'Diese Woche' : mo > hd && mo <= add(hd, 7) ? 'Nächste Woche' : `${P(mo).getDate()}. ${MONLANG[P(mo).getMonth()]}`;
+  if (neu) $('wTitel').innerHTML = `Meine Woche <span class="range">${esc(zeitraum(mo))}</span>`; else $('wTitel').textContent = wt;
+  $('wSub').textContent = neu ? '' : `${langD(mo)} bis ${langD(fr)}`;
   const les = out.filter(x => !x.aus), plN = les.filter(x => x.it), ab = plN.filter(x => x.it.gehalten).length, ln = les.filter(x => x.it && (x.it.typ === 'sa' || x.it.typ === 'ka'));
   const offenAlle = sel.reduce((a, k) => a + (plan(k.id) ? istStand(k, plan(k.id)).offenL.length : 0), 0);
-  $('wStats').innerHTML = [[sumL(les.map(x => x.r)), 'Stunden'], [`${ab}/${plN.filter(x => x.r.d <= hd).length}`, 'bis heute abgehakt'], [ln.length, ln.length === 1 ? 'Leistungsnachweis' : 'Leistungsnachweise'], [offenAlle, 'offen insgesamt']].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${esc(l)}</span></div>`).join('');
-  const tool = `<div class="panel wtool"><div class="seg2" role="group" aria-label="Woche wählen"><button data-act="wk" data-v="-1" aria-label="Vorige Woche">‹ Vorige</button><button data-act="wk" data-v="0" aria-pressed="${!ui.woche}">Heute</button><button data-act="wk" data-v="1" aria-label="Nächste Woche">Nächste ›</button></div>
-    ${offenAlle ? `<button class="btn sm" data-act="alleAb" data-v="" title="Alle vergangenen Stunden als wie geplant gehalten markieren">Bisherige Stunden abhaken (${offenAlle})</button>` : ''}<div class="seg2" role="group" aria-label="Darstellung der Woche" style="margin-left:auto"><button data-act="wRaster" data-v="" aria-pressed="${!ui.wRaster}">Karten</button><button data-act="wRaster" data-v="1" aria-pressed="${ui.wRaster === '1'}">Stundenplan</button>${an('uebersicht') ? `<button data-act="wRaster" data-v="kl" aria-pressed="${ui.wRaster === 'kl'}" title="Alle Klassen dieser Woche auf einen Blick">Alle Klassen</button>` : ''}</div><details class="menu re"><summary class="btn sm">Exportieren</summary><div class="pop"><button data-act="wDruck">Als PDF zum Ausdrucken<small>A4 mit Stunden, Hausaufgaben, Material und To-dos</small></button>${an('uebersicht') ? '<button data-act="wRasterPdf">Stundenplan-Raster als PDF<small>A4 quer für die Mappe, alle Klassen</small></button>' : ''}<button data-act="kbWoche">Als Text kopieren<small>alle Stunden mit Lernzielen</small></button></div></details></div>`;
+  const zaehl = out.filter(o => !planAus(o)), kpi = [[sumL(zaehl.map(o => o.r)), 'Wochenstunden', ''], [sumL(zaehl.filter(o => o.it && (o.it.typ === 'sa' || o.it.typ === 'ka')).map(o => o.r)), 'Leistungsnachweise diese Woche', ''], [sumL(zaehl.filter(o => !istGeplant(o)).map(o => o.r)), 'Noch nicht geplant', ' offen']];
+  if (neu) $('wStats').innerHTML = kpi.map(([n, l, c]) => `<div class="stat${c}"><b>${n}</b><span>${esc(l)}</span></div>`).join('');
+  else $('wStats').innerHTML = [[sumL(les.map(x => x.r)), 'Stunden'], [`${ab}/${plN.filter(x => x.r.d <= hd).length}`, 'bis heute abgehakt'], [ln.length, ln.length === 1 ? 'Leistungsnachweis' : 'Leistungsnachweise'], [offenAlle, 'offen insgesamt']].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${esc(l)}</span></div>`).join('');
+  const tool = `<div class="panel wtool">${neu ? '' : `<div class="seg2" role="group" aria-label="Woche wählen"><button data-act="wk" data-v="-1" aria-label="Vorige Woche"${mo <= wocheGrenzen().min ? ' disabled' : ''}>‹ Vorige</button><button data-act="wk" data-v="0" aria-pressed="${!ui.woche}">Heute</button><button data-act="wk" data-v="1" aria-label="Nächste Woche"${mo >= wocheGrenzen().max ? ' disabled' : ''}>Nächste ›</button></div>`}
+    ${offenAlle && !neu ? `<button class="btn sm" data-act="alleAb" data-v="" title="Alle vergangenen Stunden als wie geplant gehalten markieren">Bisherige Stunden abhaken (${offenAlle})</button>` : ''}<div class="seg2" role="group" aria-label="Darstellung der Woche" style="margin-left:auto"><button data-act="wRaster" data-v="" aria-pressed="${!ui.wRaster}">Wochenplan</button><button data-act="wRaster" data-v="k" aria-pressed="${ui.wRaster === 'k'}" title="Jede Stunde als Karte mit Abhaken, Hausaufgabe und weiteren Aktionen">Karten</button><button data-act="wRaster" data-v="1" aria-pressed="${ui.wRaster === '1'}">Stundenplan</button>${an('uebersicht') ? `<button data-act="wRaster" data-v="kl" aria-pressed="${ui.wRaster === 'kl'}" title="Alle Klassen dieser Woche auf einen Blick">Alle Klassen</button>` : ''}</div><details class="menu re"><summary class="btn sm">Exportieren</summary><div class="pop"><button data-act="wDruck">Als PDF zum Ausdrucken<small>A4 mit Stunden, Hausaufgaben, Material und To-dos</small></button>${an('uebersicht') ? '<button data-act="wRasterPdf">Stundenplan-Raster als PDF<small>A4 quer für die Mappe, alle Klassen</small></button>' : ''}<button data-act="kbWoche">Als Text kopieren<small>alle Stunden mit Lernzielen</small></button></div></details></div>`;
   if (!sel.length) { $('wBody').innerHTML = '<div class="panel"><div class="acts"><span class="hint">Noch keine Klassen für dieses Schuljahr.</span><button class="btn sm pri" data-act="klNeu">Erste Klasse anlegen</button></div></div>'; return; }
   const tm = termineSj(ui.sj).filter(t => !kSel || betrifft(t, kSel));
+  if (neu) {
+    $('wStats').hidden = false;
+    $('wBody').innerHTML = wochenplanHtml(mo, out, kSel, T, tm) + todoKarte(mo, sel) + `<div class="wmehr">${tool}${ampelLeiste(sel)}</div>`;
+    return;
+  }
   let h = ''; const tagH = [];
   for (let i = 0; i < 5; i++) {
     const d = add(mo, i), x = T[d] || {t: 'vor'}, l = out.filter(o => o.r.d === d), tt = tm.filter(t => t.von <= d && (t.bis || t.von) >= d);
@@ -179,6 +248,13 @@ export function autoTodos(mo, sel) {
   }
   return out;
 }
+function todoKarte(mo, sel) {
+  const doc = S.einstellungen.find(x => x.id === 'todo-' + mo) || {items: []}, adone = TODO_AUTO(), auto = autoTodos(mo, sel);
+  const todos = [...auto.map(x => `<li class="${adone[x.key] ? 'done' : ''}"><label><input type="checkbox" data-todo-auto="${esc(x.key)}" ${adone[x.key] ? 'checked' : ''}><span>${esc(x.t)}${x.eilt && !adone[x.key] ? ' <span class="tag red">diese Woche</span>' : ''}</span></label>${x.ank && !adone[x.key] ? `<button class="x" style="width:auto;padding:0 8px;font-size:12px" data-act="ankKopie" data-v="${esc(x.ank)}" title="Ankündigungstext kopieren">Text</button>` : ''}</li>`),
+    ...(doc.items || []).map(x => `<li class="${x.done ? 'done' : ''}"><label><input type="checkbox" data-todo="${esc(x.id)}" ${x.done ? 'checked' : ''}><span>${esc(x.t)}</span></label><button class="x" data-act="todoDel" data-v="${esc(x.id)}" aria-label="To-do löschen">×</button></li>`)].join('');
+  return `<section class="panel wbox wtodo"><h3>To-dos dieser Woche</h3><ul class="todo">${todos || '<li class="hint" style="padding:4px 0">Noch nichts zu tun.</li>'}</ul>
+      <div class="todoadd"><input id="todoNeu" type="text" placeholder="Neues To-do, z. B. Kopien für Mittwoch" aria-label="Neues To-do"><button class="btn sm" data-act="todoAdd">Hinzufügen</button></div></section>`;
+}
 function wocheOben(mo, sel, out) {
   const hd = heute(), fr = add(mo, 4), sj = sjInfo(ui.sj), T = tage(sj), a = allg(), nx = [];
   const ab = hd > mo ? hd : mo;
@@ -188,14 +264,9 @@ function wocheOben(mo, sel, out) {
   nx.sort((x, y) => x.d.localeCompare(y.d));
   const unvor = out.filter(o => o.it && o.r.d >= hd && !o.it.gehalten && !o.it.mat && o.it.typ !== 'puffer' && o.it.ist !== 'weg').length;
   const haK = out.filter(o => o.haVor && o.it).length;
-  const doc = S.einstellungen.find(x => x.id === 'todo-' + mo) || {items: []}, adone = TODO_AUTO(), auto = autoTodos(mo, sel);
-  const todos = [...auto.map(x => `<li class="${adone[x.key] ? 'done' : ''}"><label><input type="checkbox" data-todo-auto="${esc(x.key)}" ${adone[x.key] ? 'checked' : ''}><span>${esc(x.t)}${x.eilt && !adone[x.key] ? ' <span class="tag red">diese Woche</span>' : ''}</span></label>${x.ank && !adone[x.key] ? `<button class="x" style="width:auto;padding:0 8px;font-size:12px" data-act="ankKopie" data-v="${esc(x.ank)}" title="Ankündigungstext kopieren">Text</button>` : ''}</li>`),
-    ...(doc.items || []).map(x => `<li class="${x.done ? 'done' : ''}"><label><input type="checkbox" data-todo="${esc(x.id)}" ${x.done ? 'checked' : ''}><span>${esc(x.t)}</span></label><button class="x" data-act="todoDel" data-v="${esc(x.id)}" aria-label="To-do löschen">×</button></li>`)].join('');
   return ampelLeiste(sel) + `<div class="wtop"><section class="panel wbox"><h3>Demnächst</h3>
       <div class="wkpi">${!an('vorb') ? '' : unvor ? `<span class="tag amber">${unvor} Stunde${unvor === 1 ? '' : 'n'} noch nicht vorbereitet</span>` : out.some(o => o.it && o.r.d >= hd) ? '<span class="tag lime">Alle Stunden vorbereitet</span>' : ''}${haK ? `<span class="tag blue">${haK}× Hausaufgaben kontrollieren</span>` : ''}</div>
-      <ul class="wnx">${nx.slice(0, 6).map(x => `<li><div class="dchip ${x.c}"><span>${MONATE[P(x.d).getMonth()]}</span><b>${P(x.d).getDate()}</b></div><div><div class="t">${esc(x.t)}</div><div class="s">${x.s}</div></div></li>`).join('') || '<li class="hint">Keine Leistungsnachweise in den nächsten drei Wochen.</li>'}</ul></section>
-    <section class="panel wbox"><h3>To-dos dieser Woche</h3><ul class="todo">${todos || '<li class="hint" style="padding:4px 0">Noch nichts zu tun.</li>'}</ul>
-      <div class="todoadd"><input id="todoNeu" type="text" placeholder="Neues To-do, z. B. Kopien für Mittwoch" aria-label="Neues To-do"><button class="btn sm" data-act="todoAdd">Hinzufügen</button></div></section></div>`;
+      <ul class="wnx">${nx.slice(0, 6).map(x => `<li><div class="dchip ${x.c}"><span>${MONATE[P(x.d).getMonth()]}</span><b>${P(x.d).getDate()}</b></div><div><div class="t">${esc(x.t)}</div><div class="s">${x.s}</div></div></li>`).join('') || '<li class="hint">Keine Leistungsnachweise in den nächsten drei Wochen.</li>'}</ul></section>${todoKarte(mo, sel)}</div>`;
 }
 /* Ist gegen Soll: eine Zeile mit Ampel je Klasse */
 function ampelLeiste(sel) {
