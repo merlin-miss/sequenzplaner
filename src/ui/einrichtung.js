@@ -320,7 +320,7 @@ export async function lehrplanSpeichern(ziel, text) {
 }
 const ziele = ziel => `${fachName(ziel.fach)}, Jgst. ${ziel.jgst}${ziel.kurs ? ' (' + kursName(ziel.kurs) + ')' : ''}`;
 export function lehrplanEinfuegen(vorgabe, danach) {
-  const L = listen(), d = {fach: vorgabe?.fach || L.faecher[0].k, jgst: vorgabe?.jgst || 8, kurs: vorgabe?.kurs ?? '', text: '', alle: false};
+  const L = listen(), d = {fach: vorgabe?.fach || L.faecher[0].k, jgst: vorgabe?.jgst || 8, kurs: vorgabe?.kurs ?? '', text: vorgabe?.text || '', alle: false};
   const dialog1 = () => {
     openForm('Lehrplan einfügen', [
       ...(vorgabe ? [] : [{k: 'fach', l: 'Fach', t: 'select', o: L.faecher.map(f => [f.k, f.n]), full: true}, {k: 'jgst', l: 'Jahrgangsstufe', t: 'num', req: true}, {k: 'kurs', l: 'Kursart', t: 'select', o: [['', 'alle Kursarten'], ...L.kurse.map(f => [f.k, f.n])]}]),

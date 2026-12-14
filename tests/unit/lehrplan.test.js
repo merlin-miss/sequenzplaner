@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {PROMPT_BEISPIEL, lehrplanPrompt, eigeneAlsLehrplan, istLehrplan, lehrplanLage, lehrplanUebersicht, fehlende, lehrplanGruppen, lehrplanPaket, lehrplanKopf, lehrplanPasst, lehrplanThemen, parseLehrplan} from '../../src/core/lehrplan.js';
+import {PROMPT_BEISPIEL, lehrplanPrompt, eigeneAlsLehrplan, istLehrplan, lehrplanLage, lehrplanUebersicht, fehlende, lehrplanGruppen, lehrplanPaket, lehrplanKopf, lehrplanPasst, lehrplanThemen, parseLehrplan, lehrplanLernbereiche, lehrplanListe, lernbereichGeaendert, lernbereichNeu, lehrplanAlsText, lbNummer} from '../../src/core/lehrplan.js';
 
 import {lbNr, lbStd, stdVorschlag} from '../../src/core/sequenz.js';
 
@@ -193,5 +193,36 @@ describe('KI-Prompt für den Lehrplan', () => {
     expect(r.map(x => [x.nr, x.titel, x.std])).toEqual([[1, 'Titel des ersten Lernbereichs', 20], [2, 'Titel des zweiten Lernbereichs', 12]]);
     expect(r[0].kompetenzen).toHaveLength(2); expect(r[0].inhalte).toHaveLength(2);
 
+  });
+});
+
+describe('Lehrpläne verwalten', () => {
+  const th = [
+    {id: 'lp-Inf-10-NTG-LB2', lehrplan: true, fach: 'Inf', jgst: 10, kurs: 'NTG', lernbereich: 'Lernbereich 2: Zweiter (ca. 10 Std.)', titel: 'Zweiter', kompetenzen: ['k2'], inhalte: ['i2']},
+    {id: 'lp-Inf-10-NTG-LB1', lehrplan: true, fach: 'Inf', jgst: 10, kurs: 'NTG', lernbereich: 'Lernbereich 1: Erster (ca. 17 Std.)', titel: 'Erster', kompetenzen: ['k1a', 'k1b'], inhalte: ['i1']},
+    {id: 'eigen-x-001', eigen: true, fach: 'Inf', jgst: 10, kurs: 'NTG', lernbereich: 'Eigene Themen', titel: 'Mein Thema'},
+    {id: 'lp-Inf-11-alle-LB1', lehrplan: true, fach: 'Inf', jgst: 11, kurs: '', lernbereich: 'Lernbereich 1: X', titel: 'X', kompetenzen: [], inhalte: []}
+  ];
+  it('sortiert die Lernbereiche eines Lehrplans nach Nummer und lässt eigene Themen weg', () => {
+    expect(lehrplanLernbereiche(th, 'Inf|10|NTG').map(t => t.titel)).toEqual(['Erster', 'Zweiter']);
+  });
+  it('listet nur Lehrpläne mit Lernbereichen und zählt nur diese', () => {
+    const l = lehrplanListe(th);
+    expect(l.map(g => [g.key, g.n, g.std])).toEqual([['Inf|10|NTG', 2, 27], ['Inf|11|', 1, 0]]);
+  });
+  it('ändert einen Lernbereich: Text, Stunden, Listen; bleibt bei derselben ID', () => {
+    const neu = lernbereichGeaendert({...th[1], std: 5}, {titel: ' Neu ', std: 20, kompetenzen: ['a'], inhalte: []});
+    expect(neu.id).toBe(th[1].id); expect(neu.titel).toBe('Neu'); expect(neu.lernbereich).toBe('Lernbereich 1: Neu (ca. 20 Std.)');
+    expect(neu.std).toBeUndefined(); expect(neu.kompetenzen).toEqual(['a']);
+  });
+  it('legt einen neuen Lernbereich mit der nächsten Nummer und passender ID an', () => {
+    const n = lernbereichNeu(th, 'Inf|10|NTG');
+    expect(n.id).toBe('lp-Inf-10-NTG-LB3'); expect(n.lehrplan).toBe(true); expect(lbNummer(n)).toBe(3);
+    expect(lernbereichNeu(th, 'Inf|99|')).toBeNull();
+    expect(lernbereichNeu(th, 'Inf|11|').id).toBe('lp-Inf-11-alle-LB2');
+  });
+  it('gibt einen Lehrplan als Text aus, den „Lehrplan einfügen“ wieder genauso liest', () => {
+    const lb = lehrplanLernbereiche(th, 'Inf|10|NTG'), text = lehrplanAlsText(lb), p = parseLehrplan(text);
+    expect(p.map(x => [x.nr, x.titel, x.std, x.kompetenzen, x.inhalte])).toEqual([[1, 'Erster', 17, ['k1a', 'k1b'], ['i1']], [2, 'Zweiter', 10, ['k2'], ['i2']]]);
   });
 });

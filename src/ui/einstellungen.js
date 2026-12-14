@@ -11,6 +11,7 @@ import {platform} from '../platform/index.js';
 import {abglOrdnerNamen, abglStatus} from './abgleich.js';
 import {darst_} from './ansichten.js';
 import {lpWahl, renderTermine} from './einrichtung.js';
+import {lvListe} from './lehrplan-verwalten.js';
 import {$, ES, FUNKTIONEN, an, app, esc, kLabel, opts, ui} from './helfer.js';
 import {menusZu, tastenTabelle} from './hilfe-tasten.js';
 import {zeiten} from './planung.js';
@@ -49,6 +50,7 @@ export function renderEinst() {
   if (!$('zeitForm').contains(document.activeElement)) $('zeitForm').innerHTML = z.beginn.map((b, i) => `<div><label class="lbl" for="zt-${i}">${i + 1}. Stunde</label><input type="text" inputmode="numeric" pattern="[0-9]{1,2}:[0-9]{2}" id="zt-${i}" data-zt="${i}" value="${esc(b)}"></div>`).join('') + `<div><label class="lbl" for="zt-dauer">Dauer (min)</label><input type="number" id="zt-dauer" data-zt="dauer" value="${z.dauer}"></div>`;
 }
 export function renderLehrplan() {
+  lvListe();
   lpListe();
   const zahl = {}; for (const t of S.themen) { const x = t.fach + ' ' + t.jgst; zahl[x] = (zahl[x] || 0) + 1; }
   $('thInfo').textContent = (S.themen.length ? `${S.themen.length} Themen vorhanden: ` + Object.entries(zahl).sort().map(([x, n]) => `${x} (${n})`).join(', ') + '.' : 'Noch keine Lehrplanthemen vorhanden.') + (S.material.length ? ` ${S.material.length} Aufgaben als Material.` : ' Noch kein Material eingespielt.');
