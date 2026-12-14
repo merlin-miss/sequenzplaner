@@ -3,7 +3,8 @@ import {heute, langD, newId, stdLabel, wd} from '../core/datum.js';
 import {sjInfo, tage} from '../core/schuljahr.js';
 import {betrifft, klassenSj, termineSj} from '../core/stunden.js';
 import {TASTEN, aktionFuer, tasteText} from '../core/tasten.js';
-import {ARTEN, S, thema} from '../core/zustand.js';
+import {fehlende} from '../core/lehrplan.js';
+import {ARTEN, S, listen, thema} from '../core/zustand.js';
 import {HILFE} from '../hilfe.js';
 import {platform} from '../platform/index.js';
 import {ANLEITUNG, anleitungHtml} from '../platform/ki-anleitungen.js';
@@ -120,17 +121,21 @@ export function initHilfeTasten1() {
 }
 
 export async function themenImport(text) {
-  let o; try { o = JSON.parse(text); } catch { toast('Das ist kein gültiger Export der Aufgabenwerkstatt.'); return; }
+  let o; try { o = JSON.parse(text); } catch { toast('Das ist keine gültige Themen- oder Material-Datei.'); return; }
   const arr = Array.isArray(o) ? o : (findArr(o, 'themen') || []), auf = Array.isArray(o) ? [] : (findArr(o, 'aufgaben') || []);
   if (!arr.length && !auf.length) { toast('Im Export sind weder Lehrplanthemen noch Aufgaben.'); return; }
   let neu = 0, akt = 0, gleich = 0;
+  if (!Array.isArray(o)) {
+    const L = listen(), nf = fehlende(L.faecher, o.faecher), nk = fehlende(L.kurse, o.kurse);
+    if (nf.length || nk.length) await put('einstellungen', {id: 'listen', ...L, faecher: [...L.faecher, ...nf], kurse: [...L.kurse, ...nk]});
+  }
   for (const t of arr) {
     if (!t || !t.id || !t.titel) continue;
-    const doc = {id: t.id, fach: t.fach, jgst: t.jgst, kurs: t.kurs, lernbereich: t.lernbereich || '', titel: t.titel, kompetenzen: t.kompetenzen || [], inhalte: t.inhalte || []}, alt = thema(t.id);
+    const doc = {id: t.id, fach: t.fach, jgst: t.jgst, kurs: t.kurs, lernbereich: t.lernbereich || '', titel: t.titel, kompetenzen: t.kompetenzen || [], inhalte: t.inhalte || [], ...(Number(t.std) > 0 ? {std: Number(t.std)} : {}), ...(t.eigen ? {eigen: true} : {}), ...(t.lehrplan ? {lehrplan: true} : {})}, alt = thema(t.id);
     if (alt && JSON.stringify({...alt, id: doc.id}) === JSON.stringify({...doc})) { gleich++; continue; }
     if (await put('themen', doc)) alt ? akt++ : neu++;
   }
-  /* Material: neue und geänderte schreiben, in der Werkstatt gelöschte entfernen */
+  /* Material: neue und geänderte schreiben, im Export fehlende entfernen */
   let mN = 0, mA = 0, mW = 0;
   if (auf.length) {
     const docs = auf.map(matDoc).filter(Boolean), ids = new Set(docs.map(d => d.id)), jobs = [];
@@ -143,7 +148,7 @@ export async function themenImport(text) {
   const teile = [];
   if (arr.length) teile.push(`Lehrplan: ${neu} neu, ${akt} aktualisiert${gleich ? ', ' + gleich + ' unverändert' : ''}`);
   if (auf.length) teile.push(`Material: ${mN} neu, ${mA} aktualisiert${mW ? ', ' + mW + ' entfernt' : ''}`);
-  else teile.push('keine Aufgaben im Export (in der Werkstatt „Alles exportieren“ wählen)');
+  else teile.push('keine Aufgaben im Export (Datei prüfen)');
   toast(teile.join(' · ') + '.');
 }
 /* Hover-Tipp im Kalender: was an diesem Tag unterrichtet wird */

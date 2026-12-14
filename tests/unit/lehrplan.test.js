@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {lehrplanKopf, lehrplanPasst, lehrplanThemen, parseLehrplan} from '../../src/core/lehrplan.js';
+import {fehlende, lehrplanGruppen, lehrplanPaket, lehrplanKopf, lehrplanPasst, lehrplanThemen, parseLehrplan} from '../../src/core/lehrplan.js';
 import {lbNr, lbStd, stdVorschlag} from '../../src/core/sequenz.js';
 
 const MIT_PUNKTEN = `Informatik 11 (NTG)
@@ -109,5 +109,32 @@ describe('Echter Text von LehrplanPLUS', () => {
     expect(lehrplanPasst(k, {jgst: 11, fachName: 'Informatik', kurs: '', kursName: ''})).toHaveLength(1);
     expect(lehrplanPasst(k, {jgst: 10, fachName: 'Wirtschaft und Recht', kurs: '', kursName: ''})).toHaveLength(1);
     expect(lehrplanKopf('Lernbereich 1: x')).toBeNull();
+  });
+});
+
+describe('Lehrpläne weitergeben', () => {
+  const T = [
+    ...lehrplanThemen(parseLehrplan(ECHT), {fach: 'INF', jgst: 10, kurs: 'NTG'}),
+    ...lehrplanThemen(parseLehrplan(MIT_PUNKTEN), {fach: 'INF', jgst: 11, kurs: ''}),
+    {id: 'x1', fach: 'MUS', jgst: 7, kurs: '', lernbereich: '', titel: 'Rhythmus', kompetenzen: [], inhalte: [], std: 4, eigen: true}
+  ];
+  it('fasst Themen je Fach, Stufe und Kursart zusammen', () => {
+    const g = lehrplanGruppen(T);
+    expect(g.map(x => [x.fach, x.jgst, x.kurs, x.n, x.std])).toEqual([['INF', 10, 'NTG', 2, 44], ['INF', 11, '', 2, 36], ['MUS', 7, '', 1, 4]]);
+    expect(g[2].eigen).toBe(1);
+  });
+  it('exportiert nur die Auswahl samt Fächern und Kursarten', () => {
+    const g = lehrplanGruppen(T), L = {faecher: [{k: 'INF', n: 'Informatik'}, {k: 'MUS', n: 'Musik'}], kurse: [{k: 'NTG', n: 'NTG'}, {k: 'SG', n: 'SG'}]};
+    const p = lehrplanPaket(T, [g[0].key, g[2].key], L, '2026-12-14');
+    expect(p.format).toBe('sequenzplaner-lehrplaene');
+    expect(p.themen.map(t => t.id)).toEqual(['lp-INF-10-NTG-LB1', 'lp-INF-10-NTG-LB2', 'x1']);
+    expect(p.faecher.map(f => f.k)).toEqual(['INF', 'MUS']);
+    expect(p.kurse.map(f => f.k)).toEqual(['NTG']);
+    expect(p.themen[0].lehrplan).toBe(true); expect(p.themen[2]).toMatchObject({eigen: true, std: 4});
+    expect(JSON.parse(JSON.stringify(p))).toEqual(p);
+  });
+  it('liest nur unbekannte Fächer aus der Datei', () => {
+    expect(fehlende([{k: 'INF', n: 'Informatik'}], [{k: 'INF', n: 'Info'}, {k: 'MUS', n: 'Musik', typ: 'neben'}, {k: '', n: 'x'}, null])).toEqual([{k: 'MUS', n: 'Musik', typ: 'neben'}]);
+    expect(fehlende([], undefined)).toEqual([]);
   });
 });

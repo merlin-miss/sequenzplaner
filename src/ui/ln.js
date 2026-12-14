@@ -22,7 +22,7 @@ export function lnMenu(k, r, it, v) {
   if (!an('ln')) return '';
   const a = lnArt(it); if (!a) return '';
   const ln = a !== 'ex', vorbei = r.d <= heute();
-  return `<button data-act="lnBau" data-v="${v}">${it.ln?.ids?.length ? `${LN_N[a]}: Aufgaben (${it.ln.ids.length})` : LN_N[a] + ' zusammenstellen'}<small>Aufgaben aus der Werkstatt, Zeit, BE und AFB im Blick</small></button>${ln ? `<button data-act="ankKopie" data-v="${v}">Ankündigung kopieren<small>Termin und Prüfungsstoff für die Klasse</small></button><button data-act="ichKann" data-v="${v}">„Ich kann …“-Checkliste<small>Selbsteinschätzung für die Schüler</small></button>` : ''}${ln && vorbei ? `<button data-act="ergebnis" data-v="${v}">${it.ergebnis ? 'Ergebnis ändern' : 'Ergebnis eintragen'}<small>Notenspiegel, schwache Themen, Wiederholung</small></button>` : ''}`;
+  return `<button data-act="lnBau" data-v="${v}">${it.ln?.ids?.length ? `${LN_N[a]}: Aufgaben (${it.ln.ids.length})` : LN_N[a] + ' zusammenstellen'}<small>Aufgaben, Zeit, BE und AFB im Blick</small></button>${ln ? `<button data-act="ankKopie" data-v="${v}">Ankündigung kopieren<small>Termin und Prüfungsstoff für die Klasse</small></button><button data-act="ichKann" data-v="${v}">„Ich kann …“-Checkliste<small>Selbsteinschätzung für die Schüler</small></button>` : ''}${ln && vorbei ? `<button data-act="ergebnis" data-v="${v}">${it.ergebnis ? 'Ergebnis ändern' : 'Ergebnis eintragen'}<small>Notenspiegel, schwache Themen, Wiederholung</small></button>` : ''}`;
 }
 export function lnKontext(v) {
   const {k, r} = stundeVon(v); if (!r?.it) return null;
@@ -73,7 +73,7 @@ function lnSumHtml() {
 export function lnDlgRender(neu) {
   const {c, list} = lnKand(), d = $('dlg'), sel = list.filter(m => lnSt.ids.has(m.id)), sumH = lnSumHtml();
   const listH = list.length ? `<div class="matpick"><div class="ml" style="max-height:340px">${list.map(m => `<label><input type="checkbox" data-lnm="${esc(m.id)}" ${lnSt.ids.has(m.id) ? 'checked' : ''}><span><b style="color:var(--blue)">${esc(artK(m.art))}</b> · ${esc(m.titel)}</span><small>${esc([m.afb ? 'AFB ' + m.afb : '', m.be !== '' ? m.be + ' BE' : '', (Number(m.minuten) ? m.minuten : '~' + matMin(m)) + ' min', m.operator].filter(Boolean).join(' · '))}</small></label>`).join('')}</div></div>`
-    : `<p class="hint" style="margin:0">${S.material.length ? 'Zu diesem Prüfungsstoff gibt es in der Werkstatt noch keine Aufgaben.' : 'Noch kein Material übernommen.'} <button type="button" class="btn sm" data-act="thOpen">Material übernehmen</button></p>`;
+    : `<p class="hint" style="margin:0">${S.material.length ? 'Zu diesem Prüfungsstoff gibt es noch keine Aufgaben.' : 'Noch kein Material eingespielt.'} <button type="button" class="btn sm" data-act="thOpen">Material übernehmen</button></p>`;
   const body = `<div class="dlgh"><span class="eyebrow">${esc(LN_N[c.a])} · ${esc(kLabel(c.k))} · ${esc(kurzD(c.r.d))}, ${esc(stdLabel(c.r))}</span><h3>${esc(c.a === 'ex' ? 'Stegreifaufgabe zusammenstellen' : c.it.titel.replace(/ \(.*$/, '') + ' zusammenstellen')}</h3></div>
     <p class="hint" style="margin:0"><b>Prüfungsstoff:</b> ${esc(c.pr.map(g => g.titel).join(' · ') || 'kein Stoff gefunden')}</p>
     <div class="row first" style="gap:10px;align-items:center"><label class="lbl" for="lnZiel" style="margin:0">Bearbeitungszeit (min)</label><input id="lnZiel" type="number" min="5" max="240" value="${lnSt.ziel}" style="width:90px"><button type="button" class="btn sm" data-act="lnAuto" style="margin-left:auto">Automatisch vorschlagen</button></div>
@@ -117,7 +117,7 @@ export async function lnPdf(v) {
     doc.setFontSize(10); doc.text('Name: ______________________________', 14, y); doc.text(`Punkte: ______ / ${be}     Note: ______`, 120, y); y += 10;
     ms.forEach((m, i) => { zeile(`Aufgabe ${i + 1}${m.be !== '' ? `  (${m.be} BE)` : ''}`, 11, 'bold', 1); zeile(m.text, 10, 'normal', 6); });
     doc.addPage(); y = 16; kopf('Erwartungshorizont');
-    ms.forEach((m, i) => { zeile(`Aufgabe ${i + 1}${m.be !== '' ? `  (${m.be} BE)` : ''}${m.afb ? ' · AFB ' + m.afb : ''}`, 11, 'bold', 1); zeile(m.erwartung || 'Kein Erwartungshorizont in der Werkstatt hinterlegt.', 10, 'normal', 6); });
+    ms.forEach((m, i) => { zeile(`Aufgabe ${i + 1}${m.be !== '' ? `  (${m.be} BE)` : ''}${m.afb ? ' · AFB ' + m.afb : ''}`, 11, 'bold', 1); zeile(m.erwartung || 'Kein Erwartungshorizont im Material hinterlegt.', 10, 'normal', 6); });
     await speichern(`${LN_N[c.a]}_${c.k.name}_${c.r.d}.pdf`.replace(/[^\wäöüÄÖÜß.-]+/g, '_'), doc.output('blob'), lnText(v));
   } catch (e) { toast('PDF fehlgeschlagen: ' + (e?.message || 'Fehler')); }
 }

@@ -76,7 +76,7 @@ Den Rauchtest braucht einmalig `npx playwright install chromium`.
   - `helfer.js` gemeinsamer Zustand (`ui`, `app`) und kleine Hilfen · `speicher.js` Datenbank-Anbindung · `ansichten.js` Navigation
   - `woche.js` Woche, Ist-Stand, Heute-Karte · `planung.js` Sequenzplanung · `verschieben.js` Drag & Drop, Rückgängig · `ln.js` Leistungsnachweise
   - `einrichtung.js` Klassen, Termine, Regeln, Schuljahr, Ferienabgleich · `einstellungen.js` Zahnrad-Menü · `unterrichtshilfen.js` Vertretung, „Ich kann …“, Wiederholung
-  - `ki.js` KI-Funktionen · `export.js` Excel/PDF/CSV · `ical.js` Kalender-Export · `material.js` Aufgabenwerkstatt · `sicherung.js` Sicherungen · `suche.js` ⌘K · `hilfe-tasten.js` Hilfe und Tastenkürzel
+  - `ki.js` KI-Funktionen · `export.js` Excel/PDF/CSV · `ical.js` Kalender-Export · `material.js` Material zu Stunden · `sicherung.js` Sicherungen · `suche.js` ⌘K · `hilfe-tasten.js` Hilfe und Tastenkürzel
 - `src/core/` – Rechenlogik ohne Oberfläche, mit Tests:
   - `datum.js` Datums- und Formathilfen · `feiertage.js` Feiertage Bayern · `schuljahr.js` Schuljahr und Tagesarten
   - `stunden.js` Unterrichtseinheiten mit Ausfällen · `sequenz.js` Sequenz erzeugen, zuordnen, verschieben
