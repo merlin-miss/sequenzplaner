@@ -11,8 +11,9 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 ### Für alle Fächer
 - Der Sequenzplaner ist nicht mehr auf Wirtschaft und Recht sowie Informatik zugeschnitten: 21 Fächer des bayerischen Gymnasiums sind vorbelegt, eigene lassen sich hinzufügen.
 - Regelvorschläge für Leistungsnachweise gibt es für jedes Fach (Kernfächer mit Schulaufgaben, übrige Fächer mit Kurzarbeit und Stegreifaufgabe, dazu Q-Phase). Es sind Richtwerte, bitte mit der Fachschaft abgleichen.
-- Lehrplanthemen lassen sich selbst eintragen (ein Thema pro Zeile, optional mit Stunden und Gruppen), aus einer Textdatei oder CSV laden und später bearbeiten. Die Aufgabenwerkstatt ist nicht mehr nötig.
+- Lehrplanthemen lassen sich selbst eintragen (ein Thema pro Zeile, optional mit Stunden und Gruppen), aus einer Textdatei oder CSV laden und später bearbeiten.
 - Lehrplan einfügen: Den kopierten Text von lehrplanplus.bayern.de zerlegt die App in Lernbereiche mit Stunden, Kompetenzen und Inhalten und speichert ihn für Fach und Jahrgangsstufe; er gilt für alle Klassen und späteren Schuljahre.
+- Lehrpläne weitergeben: Unter Einrichtung › Fächer und Lehrplan lassen sich gespeicherte Lehrpläne auswählen und als Datei (.sqlehrplan.json, auf dem Handy über das Teilen-Menü) oder als Text exportieren. Wer die Datei einspielt, bekommt auch fehlende Fächer und Kursarten angelegt.
 - Fehlende Pflichtangaben in Formularen werden am Feld markiert.
 - Lehrplan einfügen erkennt das echte Kopierformat der LehrplanPLUS-Seite (Präfix vor „Lernbereich“, Stunden in der Folgezeile, Fußzeile) und warnt, wenn der Text zu einem anderen Fach, einer anderen Stufe oder Kursart gehört.
 - Neuer Einrichtungsassistent (leere Startseite und Einrichtung › Klassen): Fach (auch ein neues), Klasse, Stundenplan, Themen, Regeln und erste Sequenz in drei Schritten.

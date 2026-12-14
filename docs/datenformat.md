@@ -23,7 +23,7 @@ Jeder Eintrag einer Sammlung hat ein Feld `id`. Wiederherstellen ergänzt und ü
 - `plaene` hat je Klasse einen Eintrag (`id` = Klassen-ID) mit `cfg` und `items[]` (`typ` stoff | uebung | puffer | sa | ka).
   - Gekoppelte Parallelklassen teilen eine Kennung `sync`; ihre Einheiten haben dieselben `id`s. Je Klasse eigen bleiben `gehalten`, `ist`, `istNotiz`, `fix`, `verbraucht`, `fb`, `fbNotiz`, `mat`, `ergebnis`, `ln`, `vertretung` sowie Einheiten mit `ist: "weg"`, `nach` oder `lokal` (siehe `src/core/alltag.js`).
   - Ein Ausfall ist eine Einheit `{typ: "puffer", ist: "weg", gehalten: "JJJJ-MM-TT|SS"}`; `vertretung` an einer Einheit enthält das Vertretungsblatt (`ziel`, `hinweis`, `info`, `material`).
-- `themen` nutzt dieselben IDs wie die Aufgabenwerkstatt (z. B. `wr-12-ea-1-2`).
+- `themen` hat IDs wie `wr-12-ea-1-2` (Fach, Jahrgangsstufe, Kurs, Lernbereich).
 
 Sicherungsdateien enthalten persönliche Planungsdaten und werden nicht eingecheckt (`.gitignore`).
 

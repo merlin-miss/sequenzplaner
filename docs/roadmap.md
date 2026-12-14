@@ -74,6 +74,7 @@ Reihenfolge = empfohlene Abarbeitung. Aufwand: S = bis ca. 1 Stunde, M = einige 
 
 ## A15 Lehrplan einfügen (Weg A, erledigt 14.12.2026)
 - Parser `src/core/lehrplan.js` (Lernbereich, Stunden, Kompetenzen, Inhalte), Dialog „Lehrplan einfügen“ in Planung, Assistent und Einrichtung; gespeichert als Themen mit festen IDs (`lp-<Fach>-<Jgst>-<Kurs>-LB<n>`), daher gilt er für alle Klassen mit gleichem Fach, Jahrgangsstufe und Kursart und wird beim erneuten Einfügen aktualisiert.
+- **Weitergeben (erledigt):** Gespeicherte Lehrpläne lassen sich auswählen und als `.sqlehrplan.json` (Datei/Teilen-Menü) oder Text exportieren; beim Einspielen werden fehlende Fächer und Kursarten angelegt.
 - **B11 teilweise erledigt:** Der Parser wurde an einer echten Kopie (Informatik 10 NTG) geprüft und angepasst (Präfix „Inf10“, Stunden in der Folgezeile, Fußzeile, „Digital“); die Vorschau warnt, wenn Fach, Stufe oder Kursart im Text nicht zur Auswahl passen. Weitere Fächer (z. B. WR, Sprachen) stehen aus; Weg B (Schulbuch-Gliederung) folgt.
 
 ## A7 KI-Themenvorschläge

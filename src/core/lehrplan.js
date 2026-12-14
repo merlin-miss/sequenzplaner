@@ -84,3 +84,26 @@ export function lehrplanPasst(kopf, ziel) {
   if (kopf.kurs && ziel.kurs && !n(ziel.kursName).includes(n(kopf.kurs)) && n(ziel.kurs) !== n(kopf.kurs)) w.push(`Der Text gehört zur Kursart „${kopf.kurs}“, gespeichert wird für „${ziel.kursName || ziel.kurs}“.`);
   return w;
 }
+
+/* ----- Lehrpläne weitergeben: Auswahl exportieren, Datei lesen ----- */
+export const LP_FORMAT = 'sequenzplaner-lehrplaene';
+const std = t => Number(t.std) > 0 ? Number(t.std) : (Number((String(t.lernbereich).match(/ca\.?\s*(\d+)\s*Std/i) || [])[1]) || 0);
+export const lpSchluessel = t => `${t.fach}|${t.jgst}|${t.kurs || ''}`;
+/* gespeicherte Themen, zusammengefasst je Fach, Jahrgangsstufe und Kursart */
+export function lehrplanGruppen(themen) {
+  const m = new Map();
+  for (const t of themen) {
+    const k = lpSchluessel(t), g = m.get(k) || {key: k, fach: t.fach, jgst: t.jgst, kurs: t.kurs || '', n: 0, std: 0, eigen: 0};
+    g.n++; g.std += std(t); if (t.eigen) g.eigen++; m.set(k, g);
+  }
+  return [...m.values()].sort((a, b) => String(a.fach).localeCompare(String(b.fach)) || Number(a.jgst) - Number(b.jgst) || a.kurs.localeCompare(b.kurs));
+}
+/* Datei-Inhalt für die gewählten Gruppen; mitgeschickt werden die Namen der benutzten Fächer und Kursarten */
+export function lehrplanPaket(themen, keys, {faecher = [], kurse = []} = {}, datum = '') {
+  const wahl = new Set(keys), th = themen.filter(t => wahl.has(lpSchluessel(t))).map(({id, fach, jgst, kurs, lernbereich, titel, kompetenzen, inhalte, std: s, eigen, lehrplan}) =>
+    ({id, fach, jgst, kurs: kurs || '', lernbereich: lernbereich || '', titel, kompetenzen: kompetenzen || [], inhalte: inhalte || [], ...(s ? {std: s} : {}), ...(eigen ? {eigen: true} : {}), ...(lehrplan ? {lehrplan: true} : {})}));
+  const fa = new Set(th.map(t => t.fach)), ku = new Set(th.map(t => t.kurs).filter(Boolean));
+  return {format: LP_FORMAT, version: 1, erzeugt: datum, faecher: faecher.filter(f => fa.has(f.k)), kurse: kurse.filter(f => ku.has(f.k)), themen: th};
+}
+/* Fächer oder Kursarten aus einer Datei, die es hier noch nicht gibt */
+export const fehlende = (vorhanden, neu) => (Array.isArray(neu) ? neu : []).filter(x => x && x.k && x.n && !vorhanden.some(v => v.k === x.k)).map(({k, n, typ}) => ({k, n, ...(typ ? {typ} : {})}));
