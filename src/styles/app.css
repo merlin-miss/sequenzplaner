@@ -607,12 +607,12 @@ fieldset.ungueltig{outline:2px solid var(--err);outline-offset:4px;border-radius
 .wseg button{min-height:40px;padding:8px 16px}
 .wseg button[aria-pressed=true]{background:var(--blue);color:#fff;box-shadow:none}
 .head.neu{grid-template-columns:minmax(0,1fr);gap:24px;margin:0 0 32px}
-.head.neu h2{font-size:38px;line-height:1.1}
-.head .range{display:inline-block;font:500 18px/1.2 Inter,system-ui,sans-serif;letter-spacing:0;color:var(--mut);margin-left:16px;white-space:nowrap}
+.head.neu h2{font-size:clamp(28px,2.4vw,38px);line-height:1.1}
+.head .range{display:inline-block;font:500 clamp(15px,1.2vw,18px)/1.2 Inter,system-ui,sans-serif;letter-spacing:0;color:var(--mut);margin-left:16px;white-space:nowrap}
 .stats.kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .stats.kpis .stat{min-width:0;overflow-wrap:anywhere}
 .stats.kpis .stat{padding:24px;border-radius:16px}
-.stats.kpis .stat b{font-size:34px}
+.stats.kpis .stat b{font-size:clamp(28px,2.4vw,34px)}
 .stats.kpis .stat span{display:block;margin-top:8px;font-size:13px}
 .stat.offen b{color:var(--no-ink)}
 .ampl{margin:0 0 16px}
@@ -651,4 +651,4 @@ button.slot:hover{box-shadow:var(--sh1)}
 .wtodo h3{font-size:17px;margin:0 0 16px}
 .wtodo .hint{margin:0 0 16px}
 .todoadd{display:flex;flex-wrap:wrap;gap:16px;margin-top:16px}.todoadd input{flex:1 1 240px;min-width:0;min-height:44px}
-@media(max-width:820px){.wkopf .wkw{order:-1;flex-basis:100%;min-width:0}.stats.kpis{grid-template-columns:minmax(0,1fr)}.wcols{grid-template-columns:minmax(0,1fr);gap:16px}}
+@media(max-width:820px){.wkopf .wkw{order:-1;flex-basis:100%;min-width:0}.stats.kpis{grid-template-columns:minmax(0,1fr)}.stats.kpis .stat{padding:16px}.wcols{grid-template-columns:minmax(0,1fr);gap:16px;padding:16px}.wkopf{padding:16px}.wleg{padding:16px 16px 0}.wtodo{padding:16px}}
