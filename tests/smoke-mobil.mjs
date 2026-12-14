@@ -98,6 +98,23 @@ await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 pruefe((await p.locator('#dlg').innerText()).includes('2 Lernbereiche erkannt') && (await p.locator('#dlg').innerText()).includes('ca. 25 Std.'), 'Lehrplan-Vorschau zeigt erkannte Lernbereiche');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(600);
 pruefe((await p.locator('#thInfo').innerText()).includes('M 9 (2)'), 'Lehrplan für Mathematik 9 gespeichert');
+/* Lehrpläne weitergeben: auswählen, kopieren, bei jemand anderem einspielen */
+await p.evaluate(() => { window.__kopie = ''; Object.defineProperty(navigator, 'clipboard', {value: {writeText: async t => { window.__kopie = t; }}, configurable: true}); });
+pruefe(await p.locator('[data-act=lpExp][data-v=datei]').isDisabled(), 'Export ist ohne Auswahl gesperrt');
+await p.locator('#lpListe label').first().click(); await p.waitForTimeout(150);
+pruefe(!(await p.locator('[data-act=lpExp][data-v=datei]').isDisabled()) && (await p.locator('[data-act=lpExp][data-v=datei]').innerText()).includes('1 Lehrplan als Datei'), 'Auswahl schaltet den Export frei');
+await p.click('[data-act=lpAlle]'); await p.waitForTimeout(150);
+pruefe(await p.locator('#lpListe input:checked').count() === await p.locator('#lpListe input').count(), '„Alle auswählen“ wählt jeden Lehrplan');
+const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 5000}).catch(() => null), p.click('[data-act=lpExp][data-v=datei]')]);
+pruefe(!!dl && dl.suggestedFilename().endsWith('.sqlehrplan.json'), 'Export als Datei: ' + (dl ? dl.suggestedFilename() : 'kein Download'));
+await p.click('[data-act=lpExp][data-v=kopie]'); await p.waitForTimeout(300);
+const kopie = JSON.parse(await p.evaluate(() => window.__kopie));
+pruefe(kopie.format === 'sequenzplaner-lehrplaene' && kopie.themen.some(t => t.fach === 'M' && t.jgst === 9 && t.lehrplan), 'Kopierter Export enthält die Lehrpläne');
+const fremd = {...kopie, faecher: [{k: 'ZZZ', n: 'Zeichnen'}], kurse: [], themen: kopie.themen.filter(t => t.fach === 'M').map(t => ({...t, id: t.id.replace('-M-', '-ZZZ-'), fach: 'ZZZ'}))};
+await p.fill('#thJson', JSON.stringify(fremd)); await p.dispatchEvent('#thJson', 'paste'); await p.waitForTimeout(700);
+pruefe((await p.locator('#thInfo').innerText()).includes('ZZZ 9') && (await p.locator('#lstFaecher').innerText()).includes('Zeichnen'), 'Eingespielte Datei legt unbekanntes Fach und dessen Lehrplan an');
+await p.locator('#lpListe label', {hasText: 'Zeichnen'}).click(); await p.waitForTimeout(150);
+pruefe(!(await p.locator('[data-act=lpExp][data-v=datei]').isDisabled()), 'Eingespielter Lehrplan lässt sich wieder auswählen');
 
 
 /* zweites Fach, das es nicht in der Liste gibt */

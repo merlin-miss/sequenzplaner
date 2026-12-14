@@ -10,8 +10,9 @@ import {stdRegeln} from './core/fachvorlagen.js';
 import {COLL, S, allg, listen, plan} from './core/zustand.js';
 import {platform} from './platform/index.js';
 import {darst_, hoehe, initAnsichten1, render, view} from './ui/ansichten.js';
-import {editKlasse, editRegel, editTermin, entkoppeln, ferOH, ferienAuto, klassenKopieren, koppelText, koppelnDlg, lstEdit, lehrplanEinfuegen, themaBearbeiten, themenAnlegen, renderTermine, seqUebernehmenDlg, sjSpeichern} from './ui/einrichtung.js';
-import {einstAuf, renderEinst, renderKalender} from './ui/einstellungen.js';
+import {editKlasse, editRegel, editTermin, entkoppeln, ferOH, ferienAuto, klassenKopieren, koppelText, koppelnDlg, lstEdit, lehrplanEinfuegen, lehrplanExport, lpWahl, themaBearbeiten, themenAnlegen, renderTermine, seqUebernehmenDlg, sjSpeichern} from './ui/einrichtung.js';
+import {einstAuf, renderEinst, renderKalender, renderLehrplan} from './ui/einstellungen.js';
+import {lehrplanGruppen} from './core/lehrplan.js';
 import {exportieren, wocheDruck} from './ui/export.js';
 import {$, PRESETS, app, esc, initHelfer1, kLabel, loaded, pk, saveUi, toast, ui} from './ui/helfer.js';
 import {cfgNeu, hilfeAuf, hilfeGeh, initHilfeTasten1, initHilfeTasten2, initHilfeTasten3, menusZu, themenImport, todoNeu} from './ui/hilfe-tasten.js';
@@ -141,6 +142,8 @@ document.addEventListener('click', async ev => {
   else if (act === 'klNeu') editKlasse(null);
   else if (act === 'start') startAssistent();
   else if (act === 'lpNeu') lehrplanEinfuegen(null);
+  else if (act === 'lpExp') lehrplanExport(v);
+  else if (act === 'lpAlle') { const g = lehrplanGruppen(S.themen); if (lpWahl.size === g.length) lpWahl.clear(); else g.forEach(x => lpWahl.add(x.key)); renderLehrplan(); }
   else if (act === 'lpKlasse') { const k = pk(), wieder = $('dlg').open && $('cfgBox'); lehrplanEinfuegen({fach: k.fach, jgst: Number(k.jgst), kurs: k.kurs || ''}, () => { if (wieder) setTimeout(() => cfgOpen(k), 0); else cfgNeu(k); }); }
   else if (act === 'klEdit') editKlasse(S.klassen.find(k => k.id === v));
   else if (act === 'klKal') { ui.klasse = v; location.hash = 'kalender'; }
@@ -162,6 +165,7 @@ document.addEventListener('click', async ev => {
 });initHilfeTasten2();
 
 document.addEventListener('change', async ev => {
+  if (ev.target.dataset?.lpw !== undefined) { ev.target.checked ? lpWahl.add(ev.target.dataset.lpw) : lpWahl.delete(ev.target.dataset.lpw); renderLehrplan(); return; }
   if (ev.target.dataset?.todo) { const id = 'todo-' + wocheStart(), d = S.einstellungen.find(x => x.id === id); if (d) await put('einstellungen', {...d, items: d.items.map(x => x.id === ev.target.dataset.todo ? {...x, done: ev.target.checked} : x)}); return; }
   if (ev.target.dataset?.todoAuto) { const d = S.einstellungen.find(x => x.id === 'todoAuto') || {id: 'todoAuto', done: {}}; await put('einstellungen', {...d, done: {...d.done, [ev.target.dataset.todoAuto]: ev.target.checked}}); return; }
   if (ev.target.dataset?.uiopt) { const t = ev.target, k = t.dataset.uiopt; ui[k] = t.type === 'checkbox' ? t.checked : ['bkErinnern', 'bkAuto', 'bkBehalten'].includes(k) ? Number(t.value) || 0 : t.value; saveUi();

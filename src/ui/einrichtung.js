@@ -3,12 +3,13 @@ import {OH_URL, angleichen, ferienAusOH, ferienUnterschiede, ohZeitraum, partner
 import {TAGE, add, heute, key, kurzD, langD, newId, sumL, tageZw} from '../core/datum.js';
 import {sjAktuell, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
 import {parseThemen, stdRegeln} from '../core/fachvorlagen.js';
-import {lehrplanKopf, lehrplanPasst, lehrplanThemen, parseLehrplan} from '../core/lehrplan.js';
+import {lehrplanKopf, lehrplanPaket, lehrplanPasst, lehrplanThemen, parseLehrplan} from '../core/lehrplan.js';
 import {zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {ARTEN, S, allg, listen, plan} from '../core/zustand.js';
 import {AMTLICH} from '../data/ferien-by.js';
 import {platform} from '../platform/index.js';
+import {speichern} from './export.js';
 import {$, PRESETS, an, esc, fachName, kLabel, kursName, norm, opts, saveUi, toast, ui} from './helfer.js';
 import {openForm} from './ical.js';
 import {cfgEdit} from './planung.js';
@@ -346,4 +347,17 @@ export function lehrplanEinfuegen(vorgabe, danach) {
     }, null, [['Zurück', () => setTimeout(dialog1, 60)]], 'Lehrplan speichern');
   };
   dialog1();
+}
+
+/* ----- Lehrpläne weitergeben: gewählte Lehrpläne als Datei speichern/teilen oder in die Zwischenablage kopieren ----- */
+export const lpWahl = new Set();
+export async function lehrplanExport(art) {
+  const keys = [...lpWahl];
+  if (!keys.length) { toast('Bitte zuerst mindestens einen Lehrplan auswählen.'); return; }
+  const paket = lehrplanPaket(S.themen, keys, listen(), heute()), text = JSON.stringify(paket, null, 1);
+  if (!paket.themen.length) { toast('Die Auswahl enthält keine Themen mehr.'); return; }
+  if (art === 'kopie') { try { await navigator.clipboard.writeText(text); toast(`Kopiert (${paket.themen.length} Themen). Der Empfänger fügt den Text unter Einrichtung › Fächer und Lehrplan bei „Themen und Material aus Datei“ ein.`); } catch { toast('Kopieren hat nicht geklappt. Bitte stattdessen „Als Datei speichern“ wählen.'); } return; }
+  const namen = [...new Set(paket.themen.map(t => `${fachName(t.fach)} ${t.jgst}${t.kurs ? ' ' + t.kurs : ''}`))], roh = namen.length === 1 ? namen[0] : `${namen.length} Lehrpläne`;
+  const name = 'Lehrplan_' + roh.replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/Ä/g, 'Ae').replace(/Ö/g, 'Oe').replace(/Ü/g, 'Ue').replace(/ß/g, 'ss').replace(/[^\w.-]+/g, '_') + '.sqlehrplan.json';
+  await speichern(name, new Blob([text], {type: 'application/json'}), text);
 }

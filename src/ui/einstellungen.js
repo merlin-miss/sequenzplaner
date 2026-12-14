@@ -2,13 +2,14 @@
 import {D, MONATE, MONLANG, P, add, heute, kurzD, kw, langD, sumL, tageZw, wd} from '../core/datum.js';
 import {ERINNERN, STARTS} from '../core/einstellungen.js';
 import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
+import {lehrplanGruppen} from '../core/lehrplan.js';
 import {zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {ARTEN, COLL, S, allg, listen, plan} from '../core/zustand.js';
 import {platform} from '../platform/index.js';
 import {abglOrdnerNamen, abglStatus} from './abgleich.js';
 import {darst_} from './ansichten.js';
-import {renderTermine} from './einrichtung.js';
+import {lpWahl, renderTermine} from './einrichtung.js';
 import {$, ES, FUNKTIONEN, an, app, esc, kLabel, opts, ui} from './helfer.js';
 import {menusZu, tastenTabelle} from './hilfe-tasten.js';
 import {korrLastHtml} from './ln.js';
@@ -49,6 +50,7 @@ export function renderEinst() {
   if (!$('zeitForm').contains(document.activeElement)) $('zeitForm').innerHTML = z.beginn.map((b, i) => `<div><label class="lbl" for="zt-${i}">${i + 1}. Stunde</label><input type="text" inputmode="numeric" pattern="[0-9]{1,2}:[0-9]{2}" id="zt-${i}" data-zt="${i}" value="${esc(b)}"></div>`).join('') + `<div><label class="lbl" for="zt-dauer">Dauer (min)</label><input type="number" id="zt-dauer" data-zt="dauer" value="${z.dauer}"></div>`;
 }
 export function renderLehrplan() {
+  lpListe();
   const zahl = {}; for (const t of S.themen) { const x = t.fach + ' ' + t.jgst; zahl[x] = (zahl[x] || 0) + 1; }
   $('thInfo').textContent = (S.themen.length ? `${S.themen.length} Themen vorhanden: ` + Object.entries(zahl).sort().map(([x, n]) => `${x} (${n})`).join(', ') + '.' : 'Noch keine Lehrplanthemen vorhanden.') + (S.material.length ? ` ${S.material.length} Aufgaben als Material.` : ' Noch kein Material eingespielt.');
   for (const [art, box] of [['faecher', 'lstFaecher'], ['kurse', 'lstKurse']]) {
@@ -138,4 +140,17 @@ export function renderKalender() {
   const gl = Object.values(grp).sort((a, b) => a.d.localeCompare(b.d));
   $('ausList').innerHTML = gl.length ? '<table class="t"><tbody>' + gl.map(g => `<tr><td class="nw">${esc(kurzD(g.d))}</td><td>${esc(g.grund)}${kSel ? '' : `<br><span class="hint">${esc([...g.k].join(', '))}</span>`}</td><td class="n">${g.n} Std.</td></tr>`).join('') + '</tbody></table>' : '<p class="hint" style="margin:0">Keine Ausfälle.</p>';
   renderTermine();
+}
+
+/* Liste der gespeicherten Lehrpläne zum Auswählen und Weitergeben */
+function lpListe() {
+  const box = $('lpListe'); if (!box) return;
+  const g = lehrplanGruppen(S.themen), L = listen(), nm = (a, k) => (a.find(x => x.k === k) || {}).n || k;
+  for (const k of [...lpWahl]) if (!g.some(x => x.key === k)) lpWahl.delete(k);
+  box.innerHTML = g.length ? g.map(x => `<label class="chk lpz"><input type="checkbox" data-lpw="${esc(x.key)}" ${lpWahl.has(x.key) ? 'checked' : ''}><span><b>${esc(nm(L.faecher, x.fach))} · Jahrgangsstufe ${esc(x.jgst)}${x.kurs ? ' · ' + esc(nm(L.kurse, x.kurs)) : ''}</b><br><span class="hint">${x.n} ${x.n === 1 ? 'Thema' : 'Themen'}${x.std ? `, zusammen ca. ${x.std} Std.` : ''}${x.eigen ? ' · selbst eingetragen' : ''}</span></span></label>`).join('')
+    : '<p class="hint" style="margin:0">Noch keine Lehrpläne gespeichert. Mit „Lehrplan einfügen …“ geht es los.</p>';
+  const n = lpWahl.size, aus = n ? '' : ' disabled';
+  $('lpAkt').innerHTML = g.length ? `<button class="btn sm" type="button" data-act="lpAlle">${n === g.length ? 'Auswahl aufheben' : 'Alle auswählen'}</button>
+    <button class="btn pri" type="button" data-act="lpExp" data-v="datei"${aus}>${n ? `${n} ${n === 1 ? 'Lehrplan' : 'Lehrpläne'} als Datei speichern` : 'Als Datei speichern'}</button>
+    <button class="btn" type="button" data-act="lpExp" data-v="kopie"${aus}>Text kopieren</button>` : '';
 }

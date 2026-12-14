@@ -673,3 +673,6 @@ ol.anl{margin:0;padding-left:20px}ol.anl li{margin:4px 0}
 input.ungueltig,select.ungueltig,textarea.ungueltig{border-color:var(--err)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--err) 18%,transparent)!important}
 fieldset.ungueltig{outline:2px solid var(--err);outline-offset:4px;border-radius:12px}
 .fehl{color:var(--err);font-size:13px;font-weight:600;margin:5px 0 0}
+.lpz{display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.lpz:last-child{border-bottom:0}
+.lpz input{margin-top:3px}
