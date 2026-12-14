@@ -144,6 +144,7 @@ await p.fill('#todoNeu', 'Smoke-To-do'); await p.click('[data-act=todoAdd]'); aw
 pruefe((await p.innerText('.wtodo')).includes('Smoke-To-do'), 'Woche: To-do hinzufügen');
 await p.check('.wtodo [data-todo]'); await p.waitForTimeout(300);
 pruefe(await p.locator('.wtodo li.done').count() === 1, 'Woche: To-do abhaken (durchgestrichen)');
+pruefe(await p.locator('#todoKl').count() === 1 && await p.locator('.wtodo select[data-todo-kl]').count() >= 1 && await p.locator('.wtodo details.menu').count() >= 1, 'Woche: Klassenwahl bei der Eingabe, Klasse pro To-do und Menü ⋯');
 await p.evaluate(() => location.hash = '#einrichtung'); await p.waitForTimeout(300);
 await p.click('#einTabs [data-v=sj]'); await p.waitForTimeout(200);
 pruefe(await p.locator('#ferOH').isVisible(), 'Schuljahr: Knopf „Mit OpenHolidays abgleichen“');
