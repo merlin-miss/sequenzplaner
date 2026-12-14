@@ -121,7 +121,7 @@ export function kiBereich({speicher, ort, web = false, fetch, apple, lokal = glo
     if (web && a.ohneBrowser) hinweise.push('Achtung: Mistral lässt Anfragen direkt aus dem Browser vermutlich nicht zu. In der Web-App klappt es daher wohl nicht, in der Desktop-App schon. „Verbindung testen“ zeigt es.');
     if (web && a.mitUrl) hinweise.push(`In der Web-App muss dein Server Anfragen von <code>${esc(location.origin)}</code> erlauben, bei Ollama mit der Umgebungsvariable <code>OLLAMA_ORIGINS=${esc(location.origin)}</code>. Auf dem Handy erreicht die App einen Server auf dem Rechner nur über dessen Adresse im WLAN.`);
     if (!a.mitUrl && !a.ohneSchluessel) hinweise.push(`Schlüssel anlegen unter ${esc(a.konsole)}.`);
-    if (a.id === 'apple') hinweise.unshift(`<b>Status:</b> ${appleStatus ? esc(appleKi.statusText(appleStatus)) : 'wird geprüft …'}`);
+    if (a.id === 'apple') hinweise.unshift(`<b>Status:</b> ${appleStatus ? esc(appleKi.statusText(appleStatus)) : 'wird geprüft …'}`, 'Das Apple-Modell ist klein und hat nur einen kurzen Kontext. Es eignet sich für kurze Aufgaben. Für Stundenthemen zu Themen mit vielen Lehrplaninhalten liefern ein größeres lokales Modell (Anbieter „Eigener Server“ mit Ollama) oder ein Cloud-Anbieter zuverlässigere Ergebnisse (Hilfe › KI-Unterstützung).');
     const darfLoeschen = hat[wahl] === true;
     return `<h3 style="margin-top:18px">KI-Funktionen</h3>
     <p class="hint" style="margin-top:-4px">${kopf}</p>

@@ -6,8 +6,8 @@ Drag & Drop, Exporte (PDF, Excel, Word, CSV, iCal, JSON).
 
 ## Stand
 
-Der Sequenzplaner läuft derzeit als Claude-Artifact (eine einzelne HTML-Datei). Dieses Repo
-überführt ihn in eine installierbare App:
+Der Sequenzplaner lief früher als Claude-Artifact (eine einzelne HTML-Datei) und ist seit M5 in dieser
+installierbaren App abgelöst (das Artifact bleibt nur als Archiv):
 
 - **Desktop:** Tauri 2 (.dmg für macOS, .msi für Windows), Updates über GitHub Releases
 - **Handy:** dieselbe App als PWA auf GitHub Pages
@@ -19,9 +19,9 @@ Der Sequenzplaner läuft derzeit als Claude-Artifact (eine einzelne HTML-Datei).
 | M2 | Kernlogik nach `src/core`, Tests mit Vitest | erledigt |
 | M3 | Tauri-App mit lokaler Speicherung, Import der Sicherung, KI mit eigenem Schlüssel | erledigt |
 | M4 | CI und Releases mit Installern, Auto-Updater | erledigt |
-| M5 | PWA fürs Handy (IndexedDB, offline, GitHub Pages), Ablösung der Artifact-Fassung | Web-App fertig, Ablösung offen |
+| M5 | PWA fürs Handy (IndexedDB, offline, GitHub Pages), Ablösung der Artifact-Fassung | erledigt (Artifact-Fassung abgelöst, 13.12.2026) |
 
-Details: [docs/plan.md](docs/plan.md)
+Details: [docs/plan.md](docs/plan.md) · Weiterentwicklung: [docs/roadmap.md](docs/roadmap.md)
 
 ## Mac-App installieren
 

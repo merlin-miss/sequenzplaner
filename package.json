@@ -10,7 +10,7 @@
     "build:pwa": "vite build --mode pwa",
     "build:artifact": "vite build --mode artifact",
     "preview": "vite preview",
-    "lint": "eslint src",
+    "lint": "eslint src --max-warnings 0",
     "check": "npm run lint && npm test && npm run build:artifact && npm run test:smoke",
     "test:smoke": "npm run build && npm run build:pwa && node tests/run-smoke.mjs",
     "test": "vitest run",

@@ -167,7 +167,7 @@ export function renderWoche() {
   $('wStats').hidden = kompakt;
   if (kompakt) { const t = tagH.find(x => x.d >= hd && x.has) || tagH.find(x => x.d === hd);
     $('wBody').innerHTML = (an('heute') ? fokusHtml(sel) : '') + `<div class="kmp">${t ? `<h3 class="kmph">${t.d === hd ? 'Heute' : WT[wd(t.d)] + ', ' + kurzD(t.d).replace(/^\w+, /, '')}</h3>${t.html}` : '<p class="hint">Diese Woche kein Unterricht mehr.</p>'}<button class="btn" data-act="wVoll" data-v="1" style="width:100%">Ganze Woche anzeigen</button></div>` + wocheOben(mo, sel, out); return; }
-  $('wBody').innerHTML = (dieseW && ui.wVoll && matchMedia('(max-width: 640px)').matches ? '<button class="btn" data-act="wVoll" data-v="" style="width:100%;margin-bottom:12px">Nur heute anzeigen</button>' : '') + (an('heute') && dieseW ? fokusHtml(sel) : '') + tool + wocheOben(mo, sel, out) + (ui.wRaster === 'kl' && an('uebersicht') ? uebersichtHtml(mo) : ui.wRaster === '1' ? rasterHtml(mo, out, kSel, T, tm) : `<div class="wk">${h}</div>`);
+  $('wBody').innerHTML = (dieseW && ui.wVoll && matchMedia('(max-width: 640px)').matches ? '<button class="btn" data-act="wVoll" data-v="" style="width:100%;margin-bottom:12px">Nur heute anzeigen</button>' : '') + (an('heute') && dieseW ? fokusHtml(sel) : '') + tool + wocheOben(mo, sel, out) + (ui.wRaster === 'kl' && an('uebersicht') ? uebersichtHtml(mo) : ui.wRaster === '1' ? rasterHtml(mo, out, kSel, T) : `<div class="wk">${h}</div>`);
 }
 /* Kopfbereich der Woche: Als Nächstes + To-dos */
 export const TODO_AUTO = () => S.einstellungen.find(x => x.id === 'todoAuto')?.done || {};
@@ -257,7 +257,7 @@ export async function wocheRasterPdf(mo) {
   } catch (e) { toast('PDF fehlgeschlagen: ' + (e?.message || e?.code || 'Fehler')); }
 }
 /* Stundenplan-Raster: Tage × Stunden */
-function rasterHtml(mo, out, kSel, T, tm) {
+function rasterHtml(mo, out, kSel, T) {
   const z = zeiten(), hd = heute(), belegt = out.map(o => (o.r.bis || o.r.std)), max = Math.max(6, ...belegt);
   const cell = {}; for (const o of out) cell[o.r.d + '|' + o.r.std] = o;
   let h = '<thead><tr><th></th>' + [0, 1, 2, 3, 4].map(i => { const d = add(mo, i); return `<th class="${d === hd ? 'heute' : ''}">${WT[wd(d)]} <span>${P(d).getDate()}.${P(d).getMonth() + 1}.</span></th>`; }).join('') + '</tr></thead><tbody>';

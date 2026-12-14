@@ -57,3 +57,14 @@ export function parseThemen(text) {
   }
   return out;
 }
+
+/* Neues Fach aus einer Eingabe: Kürzel aus dem Namen ableiten und eindeutig machen */
+export function neuesFach(name, faecher) {
+  const n = String(name || '').trim(); if (!n) return null;
+  const wort = n.split(/\s+/).filter(Boolean);
+  let k = wort.length > 1 ? wort.map(w => w[0]).join('').toUpperCase() : n.slice(0, 3);
+  k = k.replace(/[^\p{L}\p{N}]/gu, '') || 'F';
+  const vergeben = new Set(faecher.map(f => f.k.toLowerCase()));
+  let kk = k, i = 2; while (vergeben.has(kk.toLowerCase())) kk = k + i++;
+  return {k: kk, n};
+}

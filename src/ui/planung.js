@@ -92,10 +92,10 @@ export const EXPORTE = [['pdf', 'PDF', 'Stundenliste zum Drucken'], ['xlsx', 'Ex
 export function renderSequenz() {
   const k = pk();
   $('sqHead').hidden = !k;
-  if (!k) { $('sqBody').innerHTML = `<div class="hero"><div><span class="eyebrow">Schuljahr ${sjLabel(ui.sj)}</span><h2>Deine Jahresplanung in vier Schritten</h2><p>Ferien und Feiertage sind schon da, für jedes Fach. Du legst die Klasse an und trägst deine Themen ein, der Planer macht daraus eine Sequenz bis zum letzten Schultag.</p><button class="btn pri lg" data-act="klNeu">Erste Klasse anlegen</button></div>
+  if (!k) { $('sqBody').innerHTML = `<div class="hero"><div><span class="eyebrow">Schuljahr ${sjLabel(ui.sj)}</span><h2>Deine Jahresplanung in vier Schritten</h2><p>Ferien und Feiertage sind schon da, für jedes Fach. Du legst die Klasse an und trägst deine Themen ein, der Planer macht daraus eine Sequenz bis zum letzten Schultag.</p><button class="btn pri lg" data-act="start">Erste Klasse anlegen</button></div>
     <ol class="howto"><li><div><b>Klasse anlegen</b>Fach, Jahrgangsstufe und Stundenplan</div></li><li><div><b>Themen wählen</b>selbst eintragen, aus Datei oder Werkstatt</div></li><li><div><b>Leistungsnachweise festlegen</b>wie viele, welche und wann</div></li><li><div><b>Erzeugen und anpassen</b>verschieben, KI-Lernziele, Export</div></li></ol></div>`; return; }
   ui.klasse = k.id;
-  const p = plan(k.id), cfg = cfgFuer(k), r = regelFuer(k), sj = sjInfo(k.sj), dop = allg().doppel !== false;
+  const p = plan(k.id), cfg = cfgFuer(k), sj = sjInfo(k.sj), dop = allg().doppel !== false;
   $('sqTitel').textContent = `${k.name} · ${fachName(k.fach)}`;
   $('sqEyebrow').textContent = p ? 'Sequenz · erzeugt am ' + langD(p.erzeugt) : 'Neue Sequenz';
   $('sqSub').textContent = `Jgst. ${k.jgst}${k.kurs ? ', ' + kursName(k.kurs) : ''} · ${(k.slots || []).length} Wochenstunden${k.wechsel ? `, ab 2. Halbjahr ${(k.slots2 || []).length}` : ''}${dop && hatDoppel(k) ? ' (Doppelstunden als Einheit)' : ''} · Schuljahr ${sjLabel(k.sj)}`;
@@ -173,7 +173,7 @@ export function renderSequenz() {
 }
 /* ---------- Lehrplan-Abdeckung ---------- */
 const normT = x => String(x || '').toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').trim();
-export async function abdeckung(k, manuell) {
+export async function abdeckung(k) {
   const p = plan(k?.id); if (!p) return;
   const Z = zuordnen(k, p), platziert = new Set(Z.rows.filter(r => r.it).map(r => r.it.id));
   const ids = [...new Set(p.items.filter(x => x.themaId && x.typ === 'stoff').map(x => x.themaId))].filter(thema);

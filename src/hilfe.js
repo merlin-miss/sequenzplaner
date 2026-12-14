@@ -5,7 +5,7 @@ export const HILFE = [
   ['start', 'Erste Schritte', `
     <p>Der Sequenzplaner verteilt die Lehrplanthemen einer Klasse auf die Stunden, die im Schuljahr wirklich stattfinden, und plant die Leistungsnachweise mit ein. In vier Schritten zur ersten Sequenz:</p>
     <ol>
-      <li><b>Klasse anlegen</b> unter <i>Einrichtung › Klassen</i>: Fach, Jahrgangsstufe, Kursart und die Stunden im Stundenplan.</li>
+      <li><b>Klasse anlegen</b> unter <i>Einrichtung › Klassen</i>: Fach, Jahrgangsstufe, Kursart und die Stunden im Stundenplan. Am schnellsten geht es mit <i>Mit Assistent einrichten</i>: drei Schritte (Fach und Klasse, Stundenplan, Themen) und die erste Sequenz steht.</li>
       <li><b>Termine eintragen</b> im <i>Kalender</i>: Klassenfahrt, Wandertag, Fortbildung. Ferien und Feiertage in Bayern sind schon drin.</li>
       <li><b>Sequenz erzeugen</b> in der <i>Planung</i>: Rahmen prüfen, Lehrplanthemen wählen, Leistungsnachweise festlegen, erzeugen.</li>
       <li><b>Anpassen</b>: Stunden verschieben, Themen umbenennen, Prüfungstermine festlegen. Danach in der <i>Woche</i> den Unterricht begleiten.</li>
@@ -55,6 +55,12 @@ export const HILFE = [
   ['ki', 'KI-Unterstützung', `
     <p>Mit einem KI-Dienst formuliert die App Stundenthemen und Lernziele, plant Stundenverläufe mit Tafelbild und liest Stundenpläne aus Fotos. Den Anbieter wählst du unter <i>Einstellungen › App und KI</i>. Ohne KI funktioniert alles andere genauso.</p>
     <p>Die KI sieht nur, was für die jeweilige Aufgabe nötig ist (Thema, Jahrgangsstufe, Lehrplaninhalte), keine Namen von Schülerinnen und Schülern.</p>
+    <h4 class="eh" style="font-size:14px">Welcher Anbieter passt?</h4>
+    <table class="t"><thead><tr><th>Anbieter</th><th>Eignung für Stundenthemen</th><th>Hinweis</th></tr></thead><tbody>
+      <tr><td>Apple Intelligence</td><td>einfache, kurze Themen</td><td>kostenlos, lokal, kleines Modell mit kurzem Kontext; große Themen werden in Teile zerlegt</td></tr>
+      <tr><td>Ollama oder LM Studio</td><td>gut ab etwa 12 Mrd. Parametern</td><td>kostenlos, lokal; braucht etwa 16 GB Arbeitsspeicher (<code>gemma3:12b</code>), mit 8 GB nur kleine Modelle</td></tr>
+      <tr><td>Anthropic, OpenAI, Gemini, Mistral</td><td>sehr gut</td><td>eigener Schlüssel, Abrechnung nach Verbrauch; nur Thema, Jahrgangsstufe und Lehrplaninhalte werden gesendet</td></tr>
+    </tbody></table>
     <h4 class="eh" style="font-size:14px">Anbieter einrichten, Schritt für Schritt</h4>
     <div data-hilfe="ki"></div>`],
   ['tasten', 'Tastenkürzel', `<div data-hilfe="tasten"></div>`],
