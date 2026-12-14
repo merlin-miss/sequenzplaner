@@ -66,6 +66,9 @@ for (const s of ['1-1', '3-2', '4-3']) await p.locator(`#dlg label[title="${['',
 await dlgLayout('Assistent Schritt 2');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 pruefe((await p.locator('#dlg h3').innerText()).includes('Schritt 3 von 3'), 'Assistent, Schritt 3 (Themen)');
+pruefe((await p.locator('#dlg .lpstat').innerText()).includes('noch keinen Lehrplan') && !(await p.locator('#dlg textarea[name=lehrplanText]').isVisible()), 'Schritt 3: ohne gespeicherten Lehrplan steht der Hinweis da, das Textfeld ist hinter einem Knopf');
+await p.click('#dlg [data-lpknopf]'); await p.waitForTimeout(150);
+pruefe(await p.locator('#dlg textarea[name=lehrplanText]').isVisible(), 'Knopf „Lehrplantext einfügen“ zeigt das Textfeld');
 await p.fill('#dlg textarea[name=lehrplanText]', 'kaputt ohne Gliederung');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(300);
 pruefe((await p.locator('#dlg h3').innerText()).includes('Schritt 3 von 3') && (await p.locator('#dlg .fehl').innerText()).includes('Keine Lernbereiche'), 'Lehrplantext ohne Lernbereiche wird am Feld beanstandet');
@@ -86,6 +89,8 @@ await p.click('[data-act=start]'); await p.waitForTimeout(300);
 await p.selectOption('#f-fach', 'D'); await p.fill('#f-jgst', '8'); await p.fill('#f-name', '8b');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 await p.locator('#dlg label[title="Fr 4. Stunde"]').first().click(); await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
+const st = await p.locator('#dlg .lpstat').innerText();
+pruefe(st.includes('schon ein Lehrplan gespeichert') && st.includes('Sprache und Sprachgebrauch') && !(await p.locator('#dlg textarea[name=lehrplanText]').isVisible()) && (await p.locator('#dlg [data-lpknopf]').innerText()).includes('ersetzt'), 'Schritt 3 meldet den schon gespeicherten Lehrplan und schlägt ihn vor');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(1500);
 await p.evaluate(() => { location.hash = 'planung'; }); await p.waitForTimeout(500);
 pruefe((await p.locator('#sqBody').innerText()).includes('Sprache und Sprachgebrauch'), 'Klasse 8b nutzt den gespeicherten Lehrplan ohne erneute Eingabe');
@@ -98,6 +103,15 @@ await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 pruefe((await p.locator('#dlg').innerText()).includes('2 Lernbereiche erkannt') && (await p.locator('#dlg').innerText()).includes('ca. 25 Std.'), 'Lehrplan-Vorschau zeigt erkannte Lernbereiche');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(600);
 pruefe((await p.locator('#thInfo').innerText()).includes('M 9 (2)'), 'Lehrplan für Mathematik 9 gespeichert');
+/* Klasse anlegen: der Hinweis folgt Fach und Jahrgangsstufe */
+await p.click('#einTabs [data-v=klassen]'); await p.waitForTimeout(300);
+await p.click('[data-act=klNeu]'); await p.waitForTimeout(300);
+await p.selectOption('#f-fach', 'M'); await p.fill('#f-jgst', '9'); await p.dispatchEvent('#f-jgst', 'input'); await p.waitForTimeout(150);
+pruefe((await p.locator('#dlg .lpstat').innerText()).includes('schon ein Lehrplan gespeichert'), 'Klasse anlegen: Hinweis, dass für Mathematik 9 schon ein Lehrplan vorliegt');
+await p.fill('#f-jgst', '5'); await p.dispatchEvent('#f-jgst', 'input'); await p.waitForTimeout(150);
+pruefe((await p.locator('#dlg .lpstat').innerText()).includes('noch keinen Lehrplan'), 'Klasse anlegen: Hinweis wechselt mit der Jahrgangsstufe');
+await p.click('#dlg button[value=x]'); await p.waitForTimeout(200);
+await p.click('#einTabs [data-v=lehrplan]'); await p.waitForTimeout(300);
 /* Lehrpläne weitergeben: auswählen, kopieren, bei jemand anderem einspielen */
 await p.evaluate(() => { window.__kopie = ''; Object.defineProperty(navigator, 'clipboard', {value: {writeText: async t => { window.__kopie = t; }}, configurable: true}); });
 pruefe(await p.locator('[data-act=lpExp][data-v=datei]').isDisabled(), 'Export ist ohne Auswahl gesperrt');

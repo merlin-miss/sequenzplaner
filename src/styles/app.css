@@ -727,3 +727,7 @@ button.slot:hover{box-shadow:var(--sh1)}
 .lpz{display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 .lpz:last-child{border-bottom:0}
 .lpz input{margin-top:3px}
+/* Hinweis „Lehrplan schon gespeichert?“ beim Anlegen einer Klasse */
+.lpstat{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--soft)}
+.lpstat p{margin:0}.lpstat .lpok b{color:var(--ok-ink,inherit)}
+.lpstat .infol{max-height:130px;overflow:auto}

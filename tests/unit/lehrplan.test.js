@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {fehlende, lehrplanGruppen, lehrplanPaket, lehrplanKopf, lehrplanPasst, lehrplanThemen, parseLehrplan} from '../../src/core/lehrplan.js';
+import {lehrplanUebersicht, fehlende, lehrplanGruppen, lehrplanPaket, lehrplanKopf, lehrplanPasst, lehrplanThemen, parseLehrplan} from '../../src/core/lehrplan.js';
 import {lbNr, lbStd, stdVorschlag} from '../../src/core/sequenz.js';
 
 const MIT_PUNKTEN = `Informatik 11 (NTG)
@@ -136,5 +136,16 @@ describe('Lehrpläne weitergeben', () => {
   it('liest nur unbekannte Fächer aus der Datei', () => {
     expect(fehlende([{k: 'INF', n: 'Informatik'}], [{k: 'INF', n: 'Info'}, {k: 'MUS', n: 'Musik', typ: 'neben'}, {k: '', n: 'x'}, null])).toEqual([{k: 'MUS', n: 'Musik', typ: 'neben'}]);
     expect(fehlende([], undefined)).toEqual([]);
+  });
+});
+
+describe('Hinweis beim Anlegen einer Klasse', () => {
+  it('fasst vorhandenen Lehrplan und eigene Themen zusammen', () => {
+    const lp = lehrplanThemen(parseLehrplan(ECHT), {fach: 'INF', jgst: 10, kurs: 'NTG'});
+    expect(lehrplanUebersicht(lp)).toMatchObject({n: 2, lehrplan: 2, eigen: 0, std: 44});
+    expect(lehrplanUebersicht(lp).titel[0]).toContain('Datenmodellierung');
+    const eigen = [{id: 'x', fach: 'MUS', jgst: 7, titel: 'Rhythmus', lernbereich: '', std: 4, eigen: true}];
+    expect(lehrplanUebersicht(eigen)).toMatchObject({n: 1, lehrplan: 0, eigen: 1, std: 4});
+    expect(lehrplanUebersicht([])).toMatchObject({n: 0, lehrplan: 0, eigen: 0, std: 0});
   });
 });
