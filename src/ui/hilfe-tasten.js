@@ -1,5 +1,5 @@
 /* Sequenzplaner – Hilfe, Tastenkürzel, Tooltips und Dateiablage (aus app.js ausgelagert) */
-import {add, heute, langD, newId, stdLabel, wd} from '../core/datum.js';
+import {heute, langD, newId, stdLabel, wd} from '../core/datum.js';
 import {sjInfo, tage} from '../core/schuljahr.js';
 import {betrifft, klassenSj, termineSj} from '../core/stunden.js';
 import {TASTEN, aktionFuer, tasteText} from '../core/tasten.js';
@@ -18,7 +18,7 @@ import {sbJetzt} from './sicherung.js';
 import {del, put} from './speicher.js';
 import {MAC, cmdTun, cmdkAuf, geh} from './suche.js';
 import {drag} from './verschieben.js';
-import {wocheStart} from './woche.js';
+import {wocheSchritt, wocheStart} from './woche.js';
 
 /* ---------- Hilfe ---------- */
 /* Anleitungen aller KI-Anbieter, die es auf diesem Gerät gibt (Apple nur in der Mac-App) */
@@ -103,7 +103,7 @@ export function initHilfeTasten1() {
       if (v === 'einrichtung' || (n === 0 ? v === 'planung' : !k)) return;
       ev.preventDefault(); ui.klasse = n === 0 ? '' : k.id; ui.fTh = ''; saveUi(); render(); return;
     }
-    if ((a === 'vor' || a === 'zurueck') && v === 'woche') { ev.preventDefault(); ui.woche = add(wocheStart(), a === 'vor' ? 7 : -7); render(); return; }
+    if ((a === 'vor' || a === 'zurueck') && v === 'woche') { ev.preventDefault(); ui.woche = wocheSchritt(a === 'vor' ? 1 : -1); render(); return; }
     if (a === 'heute') {
       ev.preventDefault();
       if (v === 'planung') { const z = [...document.querySelectorAll('.seq tr[data-k]')].find(tr => tr.dataset.k.slice(0, 10) >= heute()); if (z) { z.scrollIntoView({block: 'center', behavior: 'smooth'}); z.classList.add('moved'); } return; }

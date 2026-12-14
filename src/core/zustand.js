@@ -2,6 +2,7 @@
    S wird vom Speicher befüllt; die Kernfunktionen lesen daraus. */
 
 import {FAECHER_LISTE} from './fachvorlagen.js';
+/* plaene {id = Klassen-ID, items:[{id, typ, titel, …, gehalten (abgehakt), mat (vorbereitet), geplant (Planungsstatus der Wochenansicht, boolean, fehlt = nicht geplant)}]} */
 export const COLL = ['klassen', 'termine', 'regeln', 'schuljahre', 'einstellungen', 'themen', 'plaene', 'material'];
 export const ARTEN = {
   fahrt: {n: 'Klassenfahrt / Exkursion', c: 'red', aus: true},

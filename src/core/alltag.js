@@ -59,8 +59,8 @@ export function ampel(k, p, hd) {
 
 /* ---------- 7 Parallelklassen ---------- */
 
-/* Felder, die je Klasse eigen bleiben (Termin, Ist-Stand, Rückmeldung, Ergebnis, Vertretung) */
-export const LOKAL = ['gehalten', 'ist', 'istNotiz', 'fix', 'verbraucht', 'fb', 'fbNotiz', 'mat', 'ergebnis', 'ln', 'vertretung', 'lokal'];
+/* Felder, die je Klasse eigen bleiben (Termin, Ist-Stand, Rückmeldung, Ergebnis, Vertretung, Vorbereitung, Planungsstatus) */
+export const LOKAL = ['gehalten', 'ist', 'istNotiz', 'fix', 'verbraucht', 'fb', 'fbNotiz', 'mat', 'geplant', 'ergebnis', 'ln', 'vertretung', 'lokal'];
 /* Einheiten, die nur zu einer Klasse gehören: Ausfall, nachgeholter Rest, oder beim Angleichen behaltene gehaltene Stunde */
 export const nurHier = x => x.ist === 'weg' || !!x.nach || !!x.lokal;
 const ohne = (o, keys) => { const r = {}; for (const [kk, v] of Object.entries(o)) if (!keys.includes(kk)) r[kk] = v; return r; };
