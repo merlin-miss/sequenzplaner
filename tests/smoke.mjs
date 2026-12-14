@@ -94,9 +94,11 @@ await p.locator('#dlg button:text("Koppeln")').click(); await p.waitForTimeout(6
 pruefe(/gekoppelt mit 9a/.test(await p.innerText('main')) && /Stunden Unterricht/.test(await p.innerText('main')), '9b mit 9a gekoppelt');
 await p.click('#kChips [data-v=k9a]'); await p.waitForTimeout(300);
 await p.locator('main [data-act=itEdit]').nth(2).evaluate(b => b.click()); await p.waitForTimeout(300);
-await p.fill('#dlg [name=titel]', 'Synchron-Test Parallelklasse'); await p.locator('#dlg button:text("Speichern")').first().click(); await p.waitForTimeout(600);
+await p.fill('#dlg textarea[aria-label="Text für Einstieg"]', 'Synchron-Test Parallelklasse'); await p.locator('#dlg button:text("Speichern")').first().click(); await p.waitForTimeout(600);
 await p.click('#kChips [data-v=k9b]'); await p.waitForTimeout(300);
-pruefe((await p.innerText('main')).includes('Synchron-Test Parallelklasse'), 'Änderung in 9a erscheint in der gekoppelten 9b');
+await p.locator('main [data-act=itEdit]').nth(2).evaluate(b => b.click()); await p.waitForTimeout(300);
+pruefe((await p.inputValue('#dlg textarea[aria-label="Text für Einstieg"]')) === 'Synchron-Test Parallelklasse', 'Änderung in 9a erscheint in der gekoppelten 9b');
+await p.keyboard.press('Escape'); await p.waitForTimeout(300);
 await p.evaluate(() => location.hash = '#woche'); await p.waitForTimeout(400);
 await p.click('#wKlassen [data-v=""]'); await p.waitForTimeout(300);
 pruefe(await p.locator('.ampl .ampc').count() === 3, 'Woche: Ampel je Klasse');
@@ -116,9 +118,28 @@ await p.click('.wplan [data-act=wk][data-v="0"]'); await p.waitForTimeout(200);
 pruefe(await p.locator('.wplan [data-act=wk][data-v="-1"]').isEnabled(), 'Woche: „Heute“ springt zurück');
 const slot = p.locator('.wplan button.slot').first();
 if (await slot.count()) {
-  const vorher = await slot.getAttribute('class'), offenVor = await p.textContent('#wStats .stat.offen b'); await slot.click(); await p.waitForTimeout(400);
-  pruefe((await p.locator('.wplan button.slot').first().getAttribute('class')) !== vorher || await p.textContent('#wStats .stat.offen b') !== offenVor, 'Woche: Klick auf eine Stunde schaltet den Planungsstatus um');
-} else console.log('(kein Stundenblock in dieser Woche, Umschalten nicht geprüft)');
+  /* Klick öffnet das Stundenpopup, Status wechselt erst mit „Stunde fertig geplant“ */
+  await slot.click(); await p.waitForTimeout(300);
+  pruefe(await p.locator('dialog.stunde[open]').count() === 1, 'Woche: Klick auf eine Stunde öffnet das Stundenpopup');
+  pruefe(await p.locator('dialog.stunde[open] [role=dialog], dialog.stunde[open]').first().isVisible(), 'Popup ist sichtbar');
+  if (await p.locator('dialog.stunde button', {hasText: 'Planung ergänzen'}).count()) {
+    pruefe(await p.locator('dialog.stunde input[data-sp=status]').count() === 0, 'Leerzustand: nur Text und „Planung ergänzen“, kein Haken');
+    await p.click('dialog.stunde button:has-text("Planung ergänzen")'); await p.waitForTimeout(200);
+    await p.fill('dialog.stunde textarea[aria-label="Text für Einstieg"]', 'Kopfrechnen zum Einstieg');
+    await p.click('dialog.stunde button:has-text("Speichern")'); await p.waitForTimeout(500);
+    pruefe(await p.locator('dialog.stunde[open]').count() === 0, 'Speichern schließt das Popup');
+    await slot.click(); await p.waitForTimeout(300);
+    pruefe(await p.locator('dialog.stunde input[data-sp=status]').isEnabled(), 'Mit Inhalt ist der Haken aktiv');
+    await p.click('dialog.stunde input[data-sp=status]'); await p.waitForTimeout(400);
+    pruefe(await p.locator('dialog.stunde input[data-sp=status]').isChecked(), 'Haken „fertig geplant“ ist gesetzt');
+    await p.click('dialog.stunde button:has-text("Bearbeiten")'); await p.waitForTimeout(200);
+    pruefe(await p.locator('dialog.stunde textarea[aria-label="Text für Einstieg"]').count() === 1, 'Fertig geplante Stunde bleibt bearbeitbar');
+    await p.click('dialog.stunde button:has-text("Abbrechen")'); await p.waitForTimeout(200);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    pruefe(await p.locator('dialog.stunde[open]').count() === 0, 'Esc schließt das Popup');
+    pruefe((await p.locator('.wplan button.slot').first().getAttribute('class')).includes('ok'), 'Der Block wird nach dem Abschluss grün');
+  } else console.log('(erste Stunde hat schon Inhalt, Leerzustand nicht geprüft)');
+} else console.log('(kein Stundenblock in dieser Woche, Popup nicht geprüft)');
 await p.fill('#todoNeu', 'Smoke-To-do'); await p.click('[data-act=todoAdd]'); await p.waitForTimeout(400);
 pruefe((await p.innerText('.wtodo')).includes('Smoke-To-do'), 'Woche: To-do hinzufügen');
 await p.check('.wtodo [data-todo]'); await p.waitForTimeout(300);

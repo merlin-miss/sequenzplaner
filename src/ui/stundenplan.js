@@ -20,7 +20,9 @@ export function renderStundenplan() {
   /* Einträge: jede Stunde einer Klasse mit Tag und Stunde */
   const eintraege = sel.filter(k => imHj(k, hj)).flatMap(k => slotsFuer(k, hj).map(s => ({k, tag: s.tag, std: s.std})));
   const maxStd = Math.max(6, ...eintraege.map(e => e.std));
-  const beginn = zeiten().beginn;
+  const {beginn, dauer} = zeiten();
+  /* Endzeit = Beginn + Stundenlänge, z. B. 08:00 – 08:45 */
+  const ende = b => { const [h, m] = b.split(':').map(Number), t = h * 60 + m + dauer; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
   const mehrere = sel.length > 1;
 
   $('spTitel').textContent = kSel ? kLabel(kSel) : 'Stundenplan';
@@ -35,12 +37,11 @@ export function renderStundenplan() {
   else if (!eintraege.length) body = `<div class="empty">${kSel ? `Die Klasse ${esc(kSel.name)} hat im ${hj}. Halbjahr noch keine Stunden im Stundenplan.` : `Im ${hj}. Halbjahr hat noch keine Klasse Stunden im Stundenplan.`} Die Stunden trägst du unter Einrichtung › Klassen (Stundenplan) ein.</div>`;
   else {
     const kopf = `<tr><th scope="col" aria-label="Stunde"></th>${[1, 2, 3, 4, 5].map(t => `<th scope="col">${WT[t]}</th>`).join('')}</tr>`;
-    const zeilen = Array.from({length: maxStd}, (_, i) => i + 1).map(std => `<tr><th scope="row" class="stz">${std}. Std.${beginn[std - 1] ? `<span>${esc(beginn[std - 1])}</span>` : ''}</th>${[1, 2, 3, 4, 5].map(tag => {
+    const zeilen = Array.from({length: maxStd}, (_, i) => i + 1).map(std => `<tr><th scope="row" class="stz">${std}. Std.${beginn[std - 1] ? `<span>${esc(beginn[std - 1])} – ${ende(beginn[std - 1])}</span>` : ''}</th>${[1, 2, 3, 4, 5].map(tag => {
       const z = eintraege.filter(e => e.tag === tag && e.std === std);
       return `<td>${z.map(e => `<div class="stpe"><b>${esc(mehrere ? e.k.name : fachName(e.k.fach))}</b>${mehrere ? `<span>${esc(fachName(e.k.fach))}</span>` : ''}</div>`).join('')}</td>`;
     }).join('')}</tr>`).join('');
     body = `<div class="panel stpw"><table class="stp" aria-label="Stundenplan ${esc(kSel ? kLabel(kSel) : 'alle Klassen')}, ${hj}. Halbjahr"><thead>${kopf}</thead><tbody>${zeilen}</tbody></table></div>`;
   }
   $('spBody').innerHTML = body;
-  $('spKopf').innerHTML = kSel ? `<button type="button" class="btn sm" data-act="klEdit" data-v="${esc(kSel.id)}">Stundenplan ändern</button>` : '';
 }

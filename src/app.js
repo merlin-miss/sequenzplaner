@@ -29,8 +29,10 @@ import {dbStore, del, memStore, put} from './ui/speicher.js';
 import {cmdkAuf, initSuche1} from './ui/suche.js';
 import {ichKannDlg, ichKannPdf, ichKannText, spiralKi, vertretungDlg, vertretungPdf, vtStundeDlg} from './ui/unterrichtshilfen.js';
 import {drag, initVerschieben1, merk, planSetzen, rueckgaengig} from './ui/verschieben.js';
-import {alleAb, editItem, ist, kbText, kopieren, pufNutz, pufferNutzen, slotUmschalten, stundeVon, wocheSchritt, wocheStart, wocheText} from './ui/woche.js';
+import {alleAb, editItem, ist, kbText, kopieren, pufNutz, pufferNutzen, stundeVon, wocheSchritt, wocheStart, wocheText} from './ui/woche.js';
 import {initVersion} from './ui/version.js';
+import {initStundenpopup} from './ui/stundenpopup.js';
+import {stundeOeffnen, stundeOeffnenNachId} from './ui/stundenpopup.js';
 
 initHelfer1();
 initAbgleich1();
@@ -40,6 +42,7 @@ initLn1();
 initKi1();
 initSuche1();
 initHilfeTasten1();
+initStundenpopup();
 initVersion();
 
 document.addEventListener('click', async ev => {
@@ -70,7 +73,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'lnReset') { const k = pk(); cfgFuer(k).lnAuto = true; cfgNeu(k); }
   else if (act === 'cfgUp' || act === 'cfgDown') { const k = pk(), c = cfgFuer(k), i = Number(b.dataset.i), j = i + (act === 'cfgUp' ? -1 : 1); [c.themen[i], c.themen[j]] = [c.themen[j], c.themen[i]]; cfgNeu(k); }
   else if (act === 'sqGen') { const k = pk(); if (!k) return; if (plan(k.id) && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = plan(k.id).items.some(x => x.gehalten) ? 'Abgehakte Stunden gehen verloren. Trotzdem?' : 'Wirklich neu erzeugen?'; return; } merk(plan(k.id)); const p = erzeugen(k, cfgFuer(k)), war = plan(k.id)?.sync ? koppelText(plan(k.id)) : ''; if (war) { p.sync = null; const r = partner(plan(k.id)); if (r.length === 1) await put('plaene', {...r[0], sync: null}); } closeDlg(); if (await put('plaene', p)) { delete cfgEdit[k.id]; toast('Sequenz erzeugt: ' + p.items.length + (p.einheiten && hatDoppel(k) ? ' Einheiten.' : ' Stunden.') + (war ? ` Die Kopplung mit ${war} ist gelöst, bei Bedarf neu koppeln.` : '')); if (app.ki && ui.kiAuto !== false && !app.ctl) { await kiTitel(k, plan(k.id), true); } if (!app.ctl) await abdeckung(k); } }
-  else if (act === 'itEdit') { const k = pk(); editItem(k, plan(k.id), v); }
+  else if (act === 'itEdit') { const k = pk(); stundeOeffnenNachId(k.id, v, 'bearbeiten'); }
   else if (act === 'ex') exportieren(v);
   else if (act === 'macOpen') macOpen();
   else if (act === 'ist') { const [kid, kk] = v.split(/\|(.+)/); ist(kid, kk, b.dataset.a); }
@@ -88,7 +91,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'todoDel') { const id = 'todo-' + wocheStart(), d = S.einstellungen.find(x => x.id === id); if (d) await put('einstellungen', {...d, items: d.items.filter(x => x.id !== v)}); }
   else if (act === 'alleAb') { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Wirklich alle abhaken?'; return; } const ks = klassenSj(ui.sj); alleAb(v ? [v] : (ui.klasse ? [ui.klasse] : ks.map(k => k.id))); }
   else if (act === 'wk') { ui.woche = v === '0' ? '' : wocheSchritt(Number(v)); render(); }
-  else if (act === 'wSlot') await slotUmschalten(v);
+  else if (act === 'wSlot') stundeOeffnen(v);
   else if (act === 'matZeig') matZeig(v);
   else if (act === 'verlauf') verlaufDlg(v);
   else if (act === 'lnBau') lnBau(v);

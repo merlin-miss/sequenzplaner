@@ -663,6 +663,70 @@ button.slot:hover{box-shadow:var(--sh1)}
 .lpz{display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 .lpz:last-child{border-bottom:0}
 .lpz input{margin-top:3px}
+
+
+/* Stundenpopup nach Entwurf (Design-Datei): Desktop zentriert, Handy unter 640 px als Sheet von unten.
+   Maße 14/20 px stammen aus dem Entwurf. Farben über das Theme. */
+dialog.stunde{width:min(600px,calc(100vw - 24px));height:min(720px,calc(100dvh - 48px));max-height:calc(100dvh - 48px);overflow:hidden;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 24px 60px rgba(20,10,14,.18)}
+dialog.stunde[open]{animation:spHoch .22s ease-out}
+@keyframes spHoch{from{transform:translateY(16px);opacity:0}}
+.sp-rahmen{display:flex;flex-direction:column;height:100%;min-height:0}
+.phead{flex:none;padding:24px 24px 16px;display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.sp-eyebrow{font-size:13px;color:var(--mut);margin:0 0 6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp-chip{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:light-dark(#eeeeef,#2e2b2f);color:var(--ink);white-space:nowrap}
+.ptitle{font-size:24px;font-weight:700;letter-spacing:-.01em;margin:0;overflow-wrap:anywhere}
+.close{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--mut);font-size:16px;flex:none;cursor:pointer}
+.close:hover{border-color:var(--blue)}
+.sp-inhalt{flex:1 1 auto;min-height:0;overflow:auto;padding:8px 24px 24px;display:grid;gap:20px;align-content:start}
+.sp-form{display:contents;padding:0}
+.sp-leer{padding:40px 24px 32px;text-align:center;display:grid;gap:20px;justify-items:center}
+.sp-leer p{color:var(--mut);margin:0}
+.total{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:light-dark(#eeeeef,#2e2b2f);border:1px solid var(--line);font-size:14px;font-weight:700;color:var(--ink)}
+.total.under{background:light-dark(#fdf0dc,#3a2c16);border-color:light-dark(#f0c98a,#7a5a2a);color:light-dark(#9a5a0a,#f0b068)}
+.total.exact{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok-ink)}
+.total.over{background:var(--no-bg);border-color:var(--no-line);color:var(--no-ink)}
+.lernziel{background:light-dark(#eeeeef,#2e2b2f);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.lernziel h4{font-size:16px;font-weight:700;color:var(--ink);margin:0 0 8px}
+.lernziel p{margin:0;font-size:14px;color:var(--mut)}
+.readbody{display:grid;gap:20px}
+.sp-sec{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.sechead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 8px}
+.sechead h4{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:var(--ink);margin:0}
+.sechead h4::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue);flex:none}
+.sp-sec p{margin:0;font-size:14px;color:var(--mut)}
+.pfoot{flex:none;padding:16px 24px;border-top:1px solid var(--line);background:light-dark(#eeeeef,#2e2b2f);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.btn.plain{background:transparent}
+.check{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px}
+.check input{width:20px;height:20px;margin:0;accent-color:var(--ok-ink);cursor:pointer}
+.check:has(input:disabled){opacity:.6;cursor:default}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.field{display:grid;gap:8px}
+.field label{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:var(--ink);margin:0}
+.field label::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue);flex:none}
+.field textarea{width:100%;min-height:128px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:light-dark(#faf6f5,#171214);font:inherit;font-size:16px;line-height:1.5;color:var(--ink);resize:vertical;box-sizing:border-box}
+.field textarea:focus,.tw input:focus,.addbox input:focus,.addbox select:focus{outline:2px solid var(--blue);outline-offset:1px}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.tools{display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tw{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mut);white-space:nowrap}
+.tw input{width:84px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:0 10px;font:inherit}
+.del{font:inherit;font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer}
+.del:hover{color:var(--no-ink);border-color:var(--no-line)}
+.field.lz{background:light-dark(#eeeeef,#2e2b2f);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.field.lz label::before{display:none}
+.lzrow{display:grid;gap:8px}
+.lzlead{display:block;font-size:15px;color:var(--ink);padding:0 2px}
+.addwrap{display:grid;gap:12px;justify-items:start}
+.addbox{display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;align-items:center;background:light-dark(#eeeeef,#2e2b2f);border:1px dashed var(--line);border-radius:12px;padding:12px;width:100%;box-sizing:border-box}
+.addbox input,.addbox select{height:38px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:0 10px;font:inherit;min-width:0;width:100%;box-sizing:border-box}
+.addbox .btn{white-space:nowrap}
+@media (max-width:560px){.addbox{grid-template-columns:1fr}}
+.sp-frage{display:grid;gap:16px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--pan)}
+.sp-frage p{margin:0}
+@media (max-width:640px){dialog.stunde{margin:auto 0 0;width:100%;max-width:none;height:min(88dvh,720px);border-radius:18px 18px 0 0}.phead,.pfoot{padding-left:16px;padding-right:16px}.sp-inhalt{padding-left:16px;padding-right:16px}}
+@media (prefers-reduced-motion:reduce){dialog.stunde[open]{animation:none}}
+
+/* Nur für Bildschirmleser sichtbar */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* Hinweis „Lehrplan schon gespeichert?“ beim Anlegen einer Klasse */
 .lpstat{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--soft)}
 .lpstat p{margin:0}.lpstat .lpok b{color:var(--ok-ink,inherit)}
@@ -699,8 +763,9 @@ button.slot:hover{box-shadow:var(--sh1)}
   .stp{min-width:0;table-layout:fixed}
   .stp th,.stp td{padding:4px}
   .stp thead th{font-size:12px;padding:6px 2px}
-  .stp .stz{width:44px;font-size:12px;padding:6px 4px}
-  .stp .stz span{font-size:10px}
+  .stp .stz{width:60px;font-size:12px;padding:6px 4px}
+  .stp .stz{white-space:normal}
+  .stp .stz span{font-size:10px;overflow-wrap:anywhere}
   .stp td{height:auto;min-height:0}
   .stpe{padding:4px 5px;margin:0 0 4px;border-radius:6px;gap:0}
   .stpe b{font-size:11px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}
