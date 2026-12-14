@@ -11,7 +11,7 @@ import {COLL, S, allg, listen, plan} from './core/zustand.js';
 import {platform} from './platform/index.js';
 import {updateLeiste, updateWaechter} from './platform/pwa-update.js';
 import {darst_, hoehe, initAnsichten1, render, view} from './ui/ansichten.js';
-import {editKlasse, editRegel, editTermin, entkoppeln, ferOH, ferienAuto, klassenKopieren, koppelText, koppelnDlg, lstEdit, eigeneUebernehmen, lehrplanEinfuegen, promptKopieren, lehrplanExport, lpWahl, themaBearbeiten, themenAnlegen, renderTermine, seqUebernehmenDlg, sjSpeichern} from './ui/einrichtung.js';
+import {sjHinzufuegen, editKlasse, editRegel, editTermin, entkoppeln, ferOH, ferienAuto, klassenKopieren, koppelText, koppelnDlg, lstEdit, eigeneUebernehmen, lehrplanEinfuegen, promptKopieren, lehrplanExport, lpWahl, themaBearbeiten, themenAnlegen, renderTermine, seqUebernehmenDlg, sjSpeichern} from './ui/einrichtung.js';
 import {einstAuf, renderEinst, renderKalender, renderLehrplan} from './ui/einstellungen.js';
 import {lehrplanGruppen} from './core/lehrplan.js';
 import {exportieren, wocheDruck} from './ui/export.js';
@@ -169,6 +169,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'thEdit') { const k = pk(), wieder = $('dlg').open && $('cfgBox'); themaBearbeiten(v, gel => { if (gel) { const c = cfgFuer(k); c.themen = c.themen.filter(x => x.id !== gel); } if (wieder) setTimeout(() => cfgOpen(k), 0); else cfgNeu(k); }); }
   else if (act === 'ferNeu') { const s = sjInfo(ui.sj); await sjSpeichern({ferien: [...s.ferien, {n: 'Zusätzlich frei', von: s.start, bis: s.start}]}); }
   else if (act === 'ferDel') { const s = sjInfo(ui.sj); await sjSpeichern({ferien: s.ferien.filter((_, i) => i !== Number(b.dataset.i))}); }
+  else if (act === 'sjNeu') sjHinzufuegen();
   else if (act === 'sjReset') { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Wirklich zurücksetzen?'; return; } delete b.dataset.sure; b.textContent = 'Amtliche Termine wiederherstellen'; if (S.schuljahre.find(x => x.id === ui.sj)) await del('schuljahre', ui.sj); toast('Amtliche Termine wiederhergestellt.'); }
 });initHilfeTasten2();
 

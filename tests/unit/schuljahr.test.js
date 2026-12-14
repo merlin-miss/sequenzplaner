@@ -1,6 +1,6 @@
 import {describe, it, expect, beforeEach} from 'vitest';
 import {S} from '../../src/core/zustand.js';
-import {sjInfo, tage, sjListe} from '../../src/core/schuljahr.js';
+import {sjInfo, tage, sjListe, sjId} from '../../src/core/schuljahr.js';
 import {leeren} from './helfer.js';
 
 beforeEach(leeren);
@@ -53,5 +53,17 @@ describe('Abweichungen', () => {
     const sj = sjInfo('2031-32');
     expect(sj.start).toBe('2031-09-11');
     expect(sj.hjArt).toMatch(/geschätzt/);
+  });
+});
+
+describe('Schuljahr hinzufügen', () => {
+  it('Kennung aus dem Beginnjahr, auch über die Jahrhundertgrenze', () => {
+    expect(sjId(2031)).toBe('2031-32'); expect(sjId(2008)).toBe('2008-09'); expect(sjId(2099)).toBe('2099-00');
+  });
+  it('ein hinzugefügtes Schuljahr ohne amtliche Tabelle erscheint in der Liste und hat vorbelegte Eckdaten', () => {
+    expect(sjListe()).not.toContain('2031-32');
+    S.schuljahre.push({id: '2031-32', start: '2031-09-11', ende: '2032-07-30', ferien: [], aus: []});
+    expect(sjListe()).toContain('2031-32');
+    const sj = sjInfo('2031-32'); expect(sj.start).toBe('2031-09-11'); expect(sj.ferien).toEqual([]);
   });
 });

@@ -2,7 +2,7 @@
 import {OH_URL, angleichen, ferienAusOH, ferienUnterschiede, ohZeitraum, partner, sjAusFerien} from '../core/alltag.js';
 import {TAGE, add, heute, key, kurzD, langD, newId, sumL, tageZw} from '../core/datum.js';
 import {wochentagDatum} from '../core/kalender.js';
-import {sjAktuell, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
+import {sjAktuell, sjId, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
 import {parseThemen} from '../core/fachvorlagen.js';
 import {lehrplanKopf, lehrplanLage, lehrplanVonLink, lehrplanPaket, lehrplanPasst, eigeneAlsLehrplan, istLehrplan, lehrplanPrompt, lehrplanThemen, lpSchluessel, lehrplanUebersicht, parseLehrplan} from '../core/lehrplan.js';
 import {themenFuer_, zuordnen} from '../core/sequenz.js';
@@ -270,6 +270,23 @@ export async function ferienAuto() {
     ui.ohVersucht = {...vers, [id]: heute()}; saveUi();
     try { const neu = await ohHolen(id); if (await ohSpeichern(id, neu)) toast(`Ferien für ${sjLabel(id)} von OpenHolidays übernommen.`); } catch { /* still: beim nächsten Mal wieder */ }
   }
+}
+/* Schuljahr hinzufügen (z. B. ein vergangenes oder ein weiter entferntes): nur das Beginnjahr angeben, Beginn und Ende sind vorbelegt,
+   die Ferien kommen auf Wunsch von OpenHolidays, sonst trägt man sie selbst ein */
+export function sjHinzufuegen() {
+  const spaet = Math.max(...sjAlle().map(id => Number(id.slice(0, 4))));
+  openForm('Schuljahr hinzufügen', [
+    {k: 'jahr', l: 'Das Schuljahr beginnt im Jahr', t: 'num', req: true, full: true},
+    ...(an('ferien') ? [{k: 'oh', l: 'Ferien von OpenHolidays holen', t: 'check', full: true}] : [])
+  ], {jahr: spaet + 1, oh: true}, async v => {
+    const y = Math.round(Number(v.jahr)), id = sjId(y);
+    if (!(y >= 2000 && y <= 2099)) { toast('Bitte ein Jahr zwischen 2000 und 2099 angeben.'); return false; }
+    if (sjAlle().includes(id)) { ui.sj = id; ui.klasse = ''; saveUi(); toast(`Das Schuljahr ${sjLabel(id)} gibt es schon, es ist jetzt geöffnet.`); return; }
+    const s = sjInfo(id); ui.sj = id; ui.klasse = ''; saveUi();
+    if (!(await put('schuljahre', {id, start: s.start, ende: s.ende, ferien: [], aus: []}))) return;
+    toast(`Schuljahr ${sjLabel(id)} hinzugefügt. Prüfe Beginn, Ende und Ferien.`);
+    if (v.oh) { try { await ohSpeichern(id, await ohHolen(id)); toast(`Schuljahr ${sjLabel(id)} hinzugefügt, die Ferien kommen von OpenHolidays.`); } catch { toast(`Schuljahr ${sjLabel(id)} hinzugefügt. Die Ferien gibt es online noch nicht, bitte selbst eintragen.`); } }
+  }, null, [], 'Hinzufügen');
 }
 export async function sjSpeichern(patch) { const s = sjInfo(ui.sj); await put('schuljahre', {id: ui.sj, start: s.start, ende: s.ende, hj: s.hj, ferien: s.ferien, aus: s.aus, ...patch}); }
 

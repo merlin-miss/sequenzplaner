@@ -332,6 +332,21 @@ for (const t of ['ln', 'sj', 'lehrplan']) {
   await p.locator(`#einTabs [data-v=${t}]`).click().catch(() => {}); await p.waitForTimeout(400);
   const l = await layout(); pruefe(!l.length, `Handy-Layout: Einrichtung › ${t}${l.length ? ' – ' + l.join('; ') : ''}`);
 }
+/* Schuljahr hinzufügen */
+await p.locator('#einTabs [data-v=sj]').click(); await p.waitForTimeout(300);
+await p.click('[data-act=sjNeu]'); await p.waitForTimeout(300);
+await p.fill('#f-jahr', '2031'); if (await p.locator('#f-oh').count()) await p.uncheck('#f-oh');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(700);
+pruefe(await p.locator('#selSj').inputValue() === '2031-32' && (await p.locator('#sjTitel').innerText()).includes('2031/32') && (await p.locator('#selSj option[value="2031-32"]').count()) === 1, 'Schuljahr hinzufügen: 2031/32 steht in der Auswahl und ist geöffnet');
+await p.click('[data-act=sjNeu]'); await p.waitForTimeout(300);
+await p.fill('#f-jahr', '2026');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(700);
+pruefe(await p.locator('#selSj').inputValue() === '2026-27' && !(await p.locator('#dlg').evaluate(d => d.open)), 'Schuljahr hinzufügen: ein vorhandenes Schuljahr wird nur geöffnet');
+await p.click('[data-act=sjNeu]'); await p.waitForTimeout(300);
+await p.fill('#f-jahr', '1999');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(300);
+pruefe(await p.locator('#dlg').evaluate(d => d.open) && await p.locator('#selSj option[value="1999-00"]').count() === 0, 'Schuljahr hinzufügen: unsinniges Jahr wird abgelehnt, Dialog bleibt offen');
+await p.click('#dlg button[value=x]'); await p.waitForTimeout(200);
 await p.locator('#einTabs [data-v=ln]').click(); await p.waitForTimeout(300);
 pruefe((await p.locator('#tRegeln').innerText()).includes('Deutsch'), 'Regeln für Deutsch wurden mit der Klasse angelegt');
 
