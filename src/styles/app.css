@@ -828,8 +828,8 @@ dialog.stunde[open]{animation:spHoch .22s ease-out}
 .todo-kl.kl-allg{color:light-dark(#3730a3,#c7d2fe);background:light-dark(#e0e7ff,#312e81)}
 .todo-kl.kl-grau{color:var(--mut);background:var(--pan)}
 /* Gespeicherte Lehrpläne: Liste und Dialog (Issue #46) */
-.lv-zeile{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:10px 12px 10px 14px;margin-bottom:8px;background:var(--card)}
-.lv-zeile .hint{margin:0;font-size:12.5px}.lv-sp{flex:1}
+.lpzr{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}.lpzr:last-child{border-bottom:0}.lpzr .lpz{flex:1;border-bottom:0}
+.lv-sp{flex:1}
 .lv-ib{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;color:var(--ink);padding:0}
 .lv-ib:hover{background:var(--pan)}.lv-ib.del:hover{background:color-mix(in srgb,var(--err) 10%,var(--card));color:var(--err)}
 .lv-ib.sm{width:34px;height:34px;border-radius:10px}

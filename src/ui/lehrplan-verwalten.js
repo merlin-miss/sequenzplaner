@@ -1,5 +1,5 @@
 /* Sequenzplaner – Gespeicherte Lehrpläne: ansehen, Lernbereiche ändern, ganzen Lehrplan löschen (Issue #46) */
-import {lehrplanAlsText, lehrplanLernbereiche, lehrplanListe, lernbereichGeaendert, lernbereichNeu, lpSchluessel, lbStunden} from '../core/lehrplan.js';
+import {lehrplanAlsText, lehrplanLernbereiche, lernbereichGeaendert, lernbereichNeu, lpSchluessel, lbStunden} from '../core/lehrplan.js';
 import {themenFuer_} from '../core/sequenz.js';
 import {S} from '../core/zustand.js';
 import {$, esc, fachName, kLabel, kursName, toast} from './helfer.js';
@@ -21,19 +21,14 @@ const gruppe = key => {
   const name = `${fachName(z.fach)} · Jahrgangsstufe ${z.jgst}${z.kurs ? ' · ' + kursName(z.kurs) : ''}`;
   return {key, lb, klassen, name, std: lb.reduce((a, t) => a + lbStunden(t), 0), ziel: {fach: z.fach, jgst: Number(z.jgst), kurs: z.kurs || ''}};
 };
-const genutzt = g => g.klassen.length ? ` · genutzt von ${esc(g.klassen.map(kLabel).join(', '))}` : '';
-const anzahl = n => `${n} ${n === 1 ? 'Lernbereich' : 'Lernbereiche'}`;
 
-/* Übersicht auf der Seite „Lehrplan“: je Lehrplan eine Zeile mit Auge und Mülltonne */
-export function lvListe() {
-  const box = $('lvListe'); if (!box) return;
-  const l = lehrplanListe(S.themen).map(x => gruppe(x.key)).filter(Boolean);
-  box.innerHTML = l.length ? l.map(g => `<div class="lv-zeile"><div><b>${esc(g.name)}</b><div class="hint">${anzahl(g.lb.length)}${g.std ? ` · ca. ${g.std} Std.` : ''}${genutzt(g)}</div></div><span class="lv-sp"></span>${ib('auge', 'Ansehen', `data-lv="auf" data-k="${esc(g.key)}"`)}${ib('tonne', 'Löschen', `data-lv="weg" data-k="${esc(g.key)}"`)}</div>`).join('')
-    : '<p class="hint" style="margin:0">Noch kein Lehrplan gespeichert.</p>';
-  box.onclick = ev => {
-    const b = ev.target.closest('[data-lv]'); if (!b) return;
-    if (b.dataset.lv === 'auf') lvAuf(b.dataset.k, lvListe); else if (b.dataset.lv === 'weg') lvLoeschen(b.dataset.k, lvListe);
-  };
+/* Für die Liste auf der Seite: Namen der Klassen, die den Lehrplan nutzen, sowie die Anzahl der Lernbereiche (0 = nur eigene Themen) */
+export function lvInfo(key) { const g = gruppe(key); return {lernbereiche: g ? g.lb.length : 0, klassen: g ? g.klassen.map(kLabel) : []}; }
+/* Knöpfe der Liste: Auge und Mülltonne */
+export const lvKnoepfe = key => ib('auge', 'Ansehen', `data-lv="auf" data-k="${esc(key)}"`) + ib('tonne', 'Löschen', `data-lv="weg" data-k="${esc(key)}"`);
+export function lvKlick(ev, danach) {
+  const b = ev.target.closest('[data-lv]'); if (!b) return;
+  if (b.dataset.lv === 'auf') lvAuf(b.dataset.k, danach); else if (b.dataset.lv === 'weg') lvLoeschen(b.dataset.k, danach);
 }
 
 /* Die Liste auf der Seite wird aufgefrischt, sobald der Dialog zugeht (egal wie) */

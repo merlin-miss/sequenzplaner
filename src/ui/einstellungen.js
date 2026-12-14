@@ -11,7 +11,7 @@ import {platform} from '../platform/index.js';
 import {abglOrdnerNamen, abglStatus} from './abgleich.js';
 import {darst_} from './ansichten.js';
 import {lpWahl, renderTermine} from './einrichtung.js';
-import {lvListe} from './lehrplan-verwalten.js';
+import {lvInfo, lvKlick, lvKnoepfe} from './lehrplan-verwalten.js';
 import {$, ES, FUNKTIONEN, an, app, esc, kLabel, opts, ui} from './helfer.js';
 import {menusZu, tastenTabelle} from './hilfe-tasten.js';
 import {zeiten} from './planung.js';
@@ -50,7 +50,6 @@ export function renderEinst() {
   if (!$('zeitForm').contains(document.activeElement)) $('zeitForm').innerHTML = z.beginn.map((b, i) => `<div><label class="lbl" for="zt-${i}">${i + 1}. Stunde</label><input type="text" inputmode="numeric" pattern="[0-9]{1,2}:[0-9]{2}" id="zt-${i}" data-zt="${i}" value="${esc(b)}"></div>`).join('') + `<div><label class="lbl" for="zt-dauer">Dauer (min)</label><input type="number" id="zt-dauer" data-zt="dauer" value="${z.dauer}"></div>`;
 }
 export function renderLehrplan() {
-  lvListe();
   lpListe();
   const zahl = {}; for (const t of S.themen) { const x = t.fach + ' ' + t.jgst; zahl[x] = (zahl[x] || 0) + 1; }
   $('thInfo').textContent = (S.themen.length ? `${S.themen.length} Themen vorhanden: ` + Object.entries(zahl).sort().map(([x, n]) => `${x} (${n})`).join(', ') + '.' : 'Noch keine Lehrplanthemen vorhanden.') + (S.material.length ? ` ${S.material.length} Aufgaben als Material.` : ' Noch kein Material eingespielt.');
@@ -128,8 +127,12 @@ function lpListe() {
   const box = $('lpListe'); if (!box) return;
   const g = lehrplanGruppen(S.themen), L = listen(), nm = (a, k) => (a.find(x => x.k === k) || {}).n || k;
   for (const k of [...lpWahl]) if (!g.some(x => x.key === k)) lpWahl.delete(k);
-  box.innerHTML = g.length ? g.map(x => `<label class="chk lpz"><input type="checkbox" data-lpw="${esc(x.key)}" ${lpWahl.has(x.key) ? 'checked' : ''}><span><b>${esc(nm(L.faecher, x.fach))} · Jahrgangsstufe ${esc(x.jgst)}${x.kurs ? ' · ' + esc(nm(L.kurse, x.kurs)) : ''}</b><br><span class="hint">${x.n} ${x.n === 1 ? 'Thema' : 'Themen'}${x.std ? `, zusammen ca. ${x.std} Std.` : ''}${x.eigen ? ` · davon ${x.eigen} selbst eingetragen` : ''}</span></span></label>`).join('')
+  box.innerHTML = g.length ? g.map(x => {
+    const i = lvInfo(x.key), kl = i.klassen.length ? ` · genutzt von ${esc(i.klassen.join(', '))}` : '';
+    return `<div class="lpzr"><label class="chk lpz"><input type="checkbox" data-lpw="${esc(x.key)}" ${lpWahl.has(x.key) ? 'checked' : ''}><span><b>${esc(nm(L.faecher, x.fach))} · Jahrgangsstufe ${esc(x.jgst)}${x.kurs ? ' · ' + esc(nm(L.kurse, x.kurs)) : ''}</b><br><span class="hint">${x.n} ${x.eigen ? (x.n === 1 ? 'Thema' : 'Themen') : (x.n === 1 ? 'Lernbereich' : 'Lernbereiche')}${x.std ? `, zusammen ca. ${x.std} Std.` : ''}${x.eigen ? ` · davon ${x.eigen} selbst eingetragen` : ''}${kl}</span></span></label>${i.lernbereiche ? lvKnoepfe(x.key) : ''}</div>`;
+  }).join('')
     : '<p class="hint" style="margin:0">Noch keine Lehrpläne gespeichert. Mit „Lehrplan einfügen …“ geht es los.</p>';
+  box.onclick = ev => lvKlick(ev, lpListe);
   const wand = g.filter(x => x.eigen);
   if (wand.length) box.insertAdjacentHTML('beforeend', `<div class="lpstat" style="margin-top:10px"><p class="hint" style="margin:0 0 6px">Selbst eingetragene Themen kannst du als Lehrplan übernehmen, wenn sie einer sind. Sie lassen sich dann wie die anderen Lehrpläne auswählen und weitergeben.</p>${wand.map(x => `<button type="button" class="btn sm" data-act="lpWandeln" data-v="${esc(x.key)}">${esc(nm(L.faecher, x.fach))} ${esc(x.jgst)}${x.kurs ? ' · ' + esc(nm(L.kurse, x.kurs)) : ''}: ${x.eigen} ${x.eigen === 1 ? 'Thema' : 'Themen'} als Lehrplan übernehmen</button>`).join(' ')}</div>`);
   const n = lpWahl.size, aus = n ? '' : ' disabled';
