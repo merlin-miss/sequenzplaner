@@ -113,3 +113,8 @@ export function lehrplanUebersicht(themen) {
   const lp = themen.filter(t => t.lehrplan), eigen = themen.filter(t => !t.lehrplan);
   return {n: themen.length, lehrplan: lp.length, eigen: eigen.length, std: themen.reduce((s, t) => s + std(t), 0), titel: lp.map(t => t.lernbereich || t.titel)};
 }
+
+/* Gehört das Thema zum Lehrplan? Altdaten ohne Kennzeichnung `eigen` gelten als Lehrplan. */
+export const istLehrplan = t => !!t.lehrplan || !t.eigen;
+/* Lehrplan-Lage einer Themenliste: 'fehlt' (keine Themen), 'da' (mindestens ein Lehrplanthema), 'eigen' (nur selbst eingetragene) */
+export const lehrplanLage = themen => !themen.length ? 'fehlt' : themen.some(istLehrplan) ? 'da' : 'eigen';

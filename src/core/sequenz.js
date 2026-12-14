@@ -26,21 +26,26 @@ export function stdVorschlag(t, liste) {
   return Math.max(1, Math.round(h * w(t) / lb.reduce((s, x) => s + w(x), 0)));
 }
 export const hjsVon = k => k.zeitraum === 'hj1' ? [1] : k.zeitraum === 'hj2' ? [2] : [1, 2];
-/* Leistungsnachweise laut Regel als Startvorschlag: [{id, typ: sa|ka|ex, hj, wunsch}] */
-export function lnStandard(k) {
-  const r = regelFuer(k), hjs = hjsVon(k), out = [], sa = Number(r.sa) || 0;
+/* Leistungsnachweise aus Anzahlen {sa, ka, ex}: [{id, typ: sa|ka|ex, hj, wunsch}].
+   Schulaufgaben werden auf die Halbjahre der Klasse verteilt, Kurzarbeiten und Stegreifaufgaben je Halbjahr in voller Anzahl. */
+export function lnAusAnzahl(k, {sa: saN, ka, ex}) {
+  const hjs = hjsVon(k), out = [], sa = Number(saN) || 0;
   const saJe = hjs.length === 2 ? [Math.ceil(sa / 2), Math.floor(sa / 2)] : [sa];
   hjs.forEach((hj, i) => {
     for (let j = 0; j < saJe[i]; j++) out.push({id: newId('l'), typ: 'sa', hj, wunsch: ''});
-    for (let j = 0; j < (Number(r.ka) || 0); j++) out.push({id: newId('l'), typ: 'ka', hj, wunsch: ''});
-    for (let j = 0; j < (Number(r.ex) || 0); j++) out.push({id: newId('l'), typ: 'ex', hj, wunsch: ''});
+    for (let j = 0; j < (Number(ka) || 0); j++) out.push({id: newId('l'), typ: 'ka', hj, wunsch: ''});
+    for (let j = 0; j < (Number(ex) || 0); j++) out.push({id: newId('l'), typ: 'ex', hj, wunsch: ''});
   });
   return out;
 }
-export function regelFuer(k) {
-  const pass = S.regeln.filter(r => r.fach === k.fach && (!r.jgst || Number(r.jgst) === Number(k.jgst)) && (!r.kurs || r.kurs === k.kurs));
+/* Leistungsnachweise laut Regel als Startvorschlag */
+export const lnStandard = k => lnAusAnzahl(k, regelFuer(k));
+/* spezifischste passende Regel (Fach, optional Jahrgangsstufe und Kurs), sonst ein Rückfall ohne Leistungsnachweise */
+export function regelAus(regeln, k) {
+  const pass = regeln.filter(r => r.fach === k.fach && (!r.jgst || Number(r.jgst) === Number(k.jgst)) && (!r.kurs || r.kurs === k.kurs));
   return pass.sort((a, b) => (!!b.jgst + !!b.kurs) - (!!a.jgst + !!a.kurs))[0] || {sa: 0, ka: 0, ex: 0, abstand: 2, saDauer: 45};
 }
+export const regelFuer = k => regelAus(S.regeln, k);
 /* Tage, an denen kein Leistungsnachweis liegen soll: Schonfrist nach Ferien, Puffer vor Zeugnissen, Sperrtermine */
 export function sperrTage(sj, T, k) {
   const a = allg(), sper = new Set(), ds = Object.keys(T).sort(); let n = 0;

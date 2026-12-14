@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {lehrplanUebersicht, fehlende, lehrplanGruppen, lehrplanPaket, lehrplanKopf, lehrplanPasst, lehrplanThemen, parseLehrplan} from '../../src/core/lehrplan.js';
+import {lehrplanLage, lehrplanUebersicht, fehlende, lehrplanGruppen, lehrplanPaket, lehrplanKopf, lehrplanPasst, lehrplanThemen, parseLehrplan} from '../../src/core/lehrplan.js';
 import {lbNr, lbStd, stdVorschlag} from '../../src/core/sequenz.js';
 
 const MIT_PUNKTEN = `Informatik 11 (NTG)
@@ -147,5 +147,15 @@ describe('Hinweis beim Anlegen einer Klasse', () => {
     const eigen = [{id: 'x', fach: 'MUS', jgst: 7, titel: 'Rhythmus', lernbereich: '', std: 4, eigen: true}];
     expect(lehrplanUebersicht(eigen)).toMatchObject({n: 1, lehrplan: 0, eigen: 1, std: 4});
     expect(lehrplanUebersicht([])).toMatchObject({n: 0, lehrplan: 0, eigen: 0, std: 0});
+  });
+});
+
+describe('lehrplanLage', () => {
+  it('fehlt bei leerer Liste, da bei Lehrplanthemen und Altdaten, eigen nur bei eigenen Themen', () => {
+    expect(lehrplanLage([])).toBe('fehlt');
+    expect(lehrplanLage([{lehrplan: true}])).toBe('da');
+    expect(lehrplanLage([{}])).toBe('da');
+    expect(lehrplanLage([{eigen: true}])).toBe('eigen');
+    expect(lehrplanLage([{eigen: true}, {lehrplan: true}])).toBe('da');
   });
 });
