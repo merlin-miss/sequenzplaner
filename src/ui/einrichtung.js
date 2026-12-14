@@ -3,6 +3,7 @@ import {OH_URL, angleichen, ferienAusOH, ferienUnterschiede, ohZeitraum, partner
 import {TAGE, add, heute, key, kurzD, langD, newId, sumL, tageZw} from '../core/datum.js';
 import {sjAktuell, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
 import {parseThemen, stdRegeln} from '../core/fachvorlagen.js';
+import {lehrplanThemen, parseLehrplan} from '../core/lehrplan.js';
 import {zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {ARTEN, S, allg, listen, plan} from '../core/zustand.js';
@@ -301,4 +302,46 @@ export function themaBearbeiten(id, danach) {
       const titel = String(v.titel || '').trim(); if (!titel) { toast('Bitte einen Titel angeben.'); return false; }
       await put('themen', {...t, titel, std: Number(v.std) || 6, lernbereich: String(v.lernbereich || '').trim() || 'Eigene Themen', inhalte: String(v.inh || '').split('\n').map(x => x.trim()).filter(Boolean)}); danach?.();
     }, t.eigen ? async () => { await del('themen', t.id); danach?.(t.id); } : null);
+}
+
+/* ----- Lehrplan einfügen (Weg A): Text von lehrplanplus.bayern.de einfügen, Lernbereiche prüfen, speichern ----- */
+export const LEHRPLAN_URL = 'https://www.lehrplanplus.bayern.de';
+export async function lehrplanSpeichern(ziel, text) {
+  const lb = parseLehrplan(text); if (!lb.length) return 0;
+  let n = 0; for (const t of lehrplanThemen(lb, ziel)) if (await put('themen', t)) n++;
+  for (const x in cfgEdit) delete cfgEdit[x];
+  return n;
+}
+const ziele = ziel => `${fachName(ziel.fach)}, Jgst. ${ziel.jgst}${ziel.kurs ? ' (' + kursName(ziel.kurs) + ')' : ''}`;
+export function lehrplanEinfuegen(vorgabe, danach) {
+  const L = listen(), d = {fach: vorgabe?.fach || L.faecher[0].k, jgst: vorgabe?.jgst || 8, kurs: vorgabe?.kurs ?? '', text: '', alle: false};
+  const dialog1 = () => {
+    openForm('Lehrplan einfügen', [
+      ...(vorgabe ? [] : [{k: 'fach', l: 'Fach', t: 'select', o: L.faecher.map(f => [f.k, f.n]), full: true}, {k: 'jgst', l: 'Jahrgangsstufe', t: 'num', req: true}, {k: 'kurs', l: 'Kursart', t: 'select', o: [['', 'alle Kursarten'], ...L.kurse.map(f => [f.k, f.n])]}]),
+      {k: 'text', l: `${vorgabe ? ziele(vorgabe) + ': ' : ''}Lehrplantext hier einfügen. Auf ${LEHRPLAN_URL.replace('https://www.', '')} das Fach und die Jahrgangsstufe öffnen, den Text ab „Lernbereich 1“ markieren, kopieren und hier einfügen (Strg+V bzw. ⌘V). Mehrere Lernbereiche auf einmal sind in Ordnung.`, t: 'area', req: 'Bitte den kopierten Lehrplantext einfügen.'},
+      ...(vorgabe && vorgabe.kurs ? [{k: 'alle', l: 'Für alle Kursarten dieses Fachs und dieser Jahrgangsstufe verwenden', t: 'check', full: true}] : [])
+    ], d, async v => {
+      const ziel = {fach: vorgabe?.fach || v.fach, jgst: vorgabe?.jgst || Number(v.jgst), kurs: vorgabe ? (v.alle ? '' : vorgabe.kurs) : v.kurs};
+      const lb = parseLehrplan(v.text);
+      if (!lb.length) {
+        const ta = $('f-text'); ta.classList.add('ungueltig'); ta.setAttribute('aria-invalid', 'true');
+        ta.insertAdjacentHTML('afterend', '<p class="fehl" role="alert">Keine Lernbereiche gefunden. Der Text muss Zeilen wie „Lernbereich 1: … (ca. 20 Std.)“ enthalten; bitte ab dem ersten Lernbereich kopieren.</p>');
+        ta.focus(); return false;
+      }
+      Object.assign(d, {text: v.text, fach: ziel.fach, jgst: ziel.jgst, kurs: ziel.kurs}); setTimeout(() => dialog2(ziel, lb), 60);
+    }, null, [], 'Weiter');
+    const ta = $('f-text'); if (ta) ta.rows = 9;
+  };
+  const dialog2 = (ziel, lb) => {
+    const vorhanden = S.themen.filter(t => t.lehrplan && t.fach === ziel.fach && Number(t.jgst) === Number(ziel.jgst) && (t.kurs || '') === (ziel.kurs || '')).length;
+    openForm('Lehrplan prüfen · ' + ziele(ziel), [
+      {k: 'info', t: 'info', l: `${lb.length} ${lb.length === 1 ? 'Lernbereich' : 'Lernbereiche'} erkannt${vorhanden ? ` (ersetzt ${vorhanden} bereits gespeicherte)` : ''}`,
+        o: null}
+    ], {info: lb.map(x => `Lernbereich ${x.nr}: ${x.titel || '(ohne Titel)'} · ${x.std ? 'ca. ' + x.std + ' Std.' : 'ohne Stundenangabe (6 Std. Vorschlag)'} · ${x.kompetenzen.length} Kompetenzen, ${x.inhalte.length} Inhalte`)}, async () => {
+      const n = await lehrplanSpeichern(ziel, d.text); if (!n) return false;
+      toast(`Lehrplan gespeichert: ${n} ${n === 1 ? 'Lernbereich' : 'Lernbereiche'} für ${ziele(ziel)}. Er gilt für alle Klassen dieses Fachs und dieser Jahrgangsstufe, auch in späteren Schuljahren.`);
+      danach?.();
+    }, null, [['Zurück', () => setTimeout(dialog1, 60)]], 'Lehrplan speichern');
+  };
+  dialog1();
 }

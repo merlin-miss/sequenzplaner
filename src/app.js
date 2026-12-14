@@ -10,7 +10,7 @@ import {stdRegeln} from './core/fachvorlagen.js';
 import {COLL, S, allg, listen, plan} from './core/zustand.js';
 import {platform} from './platform/index.js';
 import {darst_, hoehe, initAnsichten1, render, view} from './ui/ansichten.js';
-import {editKlasse, editRegel, editTermin, entkoppeln, ferOH, ferienAuto, klassenKopieren, koppelText, koppelnDlg, lstEdit, themaBearbeiten, themenAnlegen, renderTermine, seqUebernehmenDlg, sjSpeichern} from './ui/einrichtung.js';
+import {editKlasse, editRegel, editTermin, entkoppeln, ferOH, ferienAuto, klassenKopieren, koppelText, koppelnDlg, lstEdit, lehrplanEinfuegen, themaBearbeiten, themenAnlegen, renderTermine, seqUebernehmenDlg, sjSpeichern} from './ui/einrichtung.js';
 import {einstAuf, renderEinst, renderKalender} from './ui/einstellungen.js';
 import {exportieren, wocheDruck} from './ui/export.js';
 import {$, PRESETS, app, esc, initHelfer1, kLabel, loaded, pk, saveUi, toast, ui} from './ui/helfer.js';
@@ -140,6 +140,8 @@ document.addEventListener('click', async ev => {
   else if (act === 'tag') editTermin(null, {von: v, art: 'tag'});
   else if (act === 'klNeu') editKlasse(null);
   else if (act === 'start') startAssistent();
+  else if (act === 'lpNeu') lehrplanEinfuegen(null);
+  else if (act === 'lpKlasse') { const k = pk(), wieder = $('dlg').open && $('cfgBox'); lehrplanEinfuegen({fach: k.fach, jgst: Number(k.jgst), kurs: k.kurs || ''}, () => { if (wieder) setTimeout(() => cfgOpen(k), 0); else cfgNeu(k); }); }
   else if (act === 'klEdit') editKlasse(S.klassen.find(k => k.id === v));
   else if (act === 'klKal') { ui.klasse = v; location.hash = 'kalender'; }
   else if (act === 'klPlan') { ui.klasse = v; location.hash = 'planung'; }
