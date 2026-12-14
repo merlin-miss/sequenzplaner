@@ -3,7 +3,7 @@ import {OH_URL, angleichen, ferienAusOH, ferienUnterschiede, ohZeitraum, partner
 import {TAGE, add, heute, key, kurzD, langD, newId, sumL, tageZw} from '../core/datum.js';
 import {sjAktuell, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
 import {parseThemen, stdRegeln} from '../core/fachvorlagen.js';
-import {lehrplanKopf, lehrplanPaket, lehrplanPasst, lehrplanThemen, lehrplanUebersicht, parseLehrplan} from '../core/lehrplan.js';
+import {lehrplanKopf, lehrplanPaket, lehrplanPasst, eigeneAlsLehrplan, istLehrplan, lehrplanPrompt, lehrplanThemen, lpSchluessel, lehrplanUebersicht, parseLehrplan} from '../core/lehrplan.js';
 import {themenFuer_, zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {ARTEN, S, allg, listen, plan} from '../core/zustand.js';
@@ -322,7 +322,7 @@ export async function lehrplanSpeichern(ziel, text) {
   const neu = lehrplanThemen(lb, ziel), ids = new Set(neu.map(t => t.id));
   let n = 0; for (const t of neu) if (await put('themen', t)) n++;
   /* ein neuer Text ersetzt den bisherigen Lehrplan dieser Gruppe, übrig gebliebene alte Lernbereiche fallen weg */
-  for (const t of S.themen.filter(t => t.lehrplan && t.fach === ziel.fach && Number(t.jgst) === Number(ziel.jgst) && (t.kurs || '') === (ziel.kurs || '') && !ids.has(t.id))) await del('themen', t.id);
+  for (const t of S.themen.filter(t => istLehrplan(t) && t.fach === ziel.fach && Number(t.jgst) === Number(ziel.jgst) && (t.kurs || '') === (ziel.kurs || '') && !ids.has(t.id))) await del('themen', t.id);
   for (const x in cfgEdit) delete cfgEdit[x];
   return n;
 }
@@ -345,9 +345,11 @@ export function lehrplanEinfuegen(vorgabe, danach) {
       Object.assign(d, {text: v.text, fach: ziel.fach, jgst: ziel.jgst, kurs: ziel.kurs}); setTimeout(() => dialog2(ziel, lb), 60);
     }, null, [], 'Weiter');
     const ta = $('f-text'); if (ta) ta.rows = 9;
+    const f = $('dlg').querySelector('form');
+    promptKnopf(ta, () => vorgabe ? {fach: vorgabe.fach, jgst: vorgabe.jgst, kurs: vorgabe.kurs || ''} : {fach: f.elements.fach.value, jgst: Number(f.elements.jgst.value) || '', kurs: f.elements.kurs.value});
   };
   const dialog2 = (ziel, lb) => {
-    const vorhanden = S.themen.filter(t => t.lehrplan && t.fach === ziel.fach && Number(t.jgst) === Number(ziel.jgst) && (t.kurs || '') === (ziel.kurs || '')).length;
+    const vorhanden = S.themen.filter(t => istLehrplan(t) && t.fach === ziel.fach && Number(t.jgst) === Number(ziel.jgst) && (t.kurs || '') === (ziel.kurs || '')).length;
     const L2 = listen(), name = (a, k) => (a.find(x => x.k === k) || {}).n || k;
     const warn = lehrplanPasst(lehrplanKopf(d.text), {jgst: ziel.jgst, fachName: name(L2.faecher, ziel.fach), kurs: ziel.kurs, kursName: name(L2.kurse, ziel.kurs)});
     openForm('Lehrplan prüfen · ' + ziele(ziel), [
@@ -387,14 +389,68 @@ export function lehrplanHinweis(form, holeZiel) {
     const wo = `${fachName(z.fach)} · Jahrgangsstufe ${z.jgst || '?'}${z.kurs ? ' · ' + kursName(z.kurs) : ''}`;
     let h;
     if (u.lehrplan) h = `<p class="lpok"><b>✓ Für ${esc(wo)} ist schon ein Lehrplan gespeichert.</b> Er wird für diese Klasse verwendet.</p><ul class="infol">${u.titel.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${u.eigen ? `<p class="hint">Dazu ${u.eigen} selbst eingetragene${u.eigen === 1 ? 's Thema' : ' Themen'}.</p>` : ''}`;
-    else if (u.eigen) h = `<p class="lpok"><b>Für ${esc(wo)} sind ${u.eigen} selbst eingetragene ${u.eigen === 1 ? 'Thema' : 'Themen'} gespeichert, aber noch kein Lehrplan.</b></p>`;
+    else if (u.eigen) h = `<p class="lpok"><b>Für ${esc(wo)} sind ${u.eigen} selbst eingetragene ${u.eigen === 1 ? 'Thema' : 'Themen'} gespeichert, aber noch kein Lehrplan.</b></p><p class="hint" style="margin:4px 0 0">Passen sie als Lehrplan, kannst du sie als solchen übernehmen. Dann gelten sie wie ein eingefügter Lehrplan.</p><p style="margin:6px 0 0"><button type="button" class="btn sm" data-lpwandeln>${u.eigen === 1 ? 'Dieses Thema' : 'Diese ' + u.eigen + ' Themen'} als Lehrplan übernehmen</button></p>`;
     else h = `<p class="lpnein"><b>Für ${esc(wo)} gibt es noch keinen Lehrplan.</b> Am schnellsten ist es, ihn von lehrplanplus.bayern.de zu kopieren und einzufügen. Er gilt dann auch für alle späteren Klassen.</p>`;
-    h += `<p style="margin:6px 0 0"><button type="button" class="btn sm${u.lehrplan || offen ? '' : ' pri'}" data-lpknopf>${offen ? 'Eingabefeld ausblenden' : u.lehrplan ? 'Anderen Lehrplantext einfügen (ersetzt den gespeicherten) …' : 'Lehrplantext einfügen …'}</button></p>`;
+    h += `<p style="margin:6px 0 0"><button type="button" class="btn sm${u.lehrplan || offen ? '' : ' pri'}" data-lpknopf>${offen ? 'Eingabefeld ausblenden' : u.lehrplan ? 'Anderen Lehrplantext einfügen (ersetzt den gespeicherten) …' : 'Lehrplantext einfügen …'}</button> <button type="button" class="btn sm" data-lpprompt title="Legt eine fertige Anweisung in die Zwischenablage, mit der eine beliebige KI den Lehrplan recherchiert und im passenden Format ausgibt">KI-Prompt kopieren</button></p>`;
     if (offen && u.lehrplan) h += '<p class="hint" style="margin:6px 0 0">Der eingefügte Text ersetzt den gespeicherten Lehrplan für dieses Fach, diese Stufe und Kursart.</p>';
-    box.innerHTML = h;
+    if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; } /* unveränderten Inhalt nicht ersetzen: sonst geht ein Klick verloren, der gerade ein Feld verlässt */
   };
-  box.addEventListener('click', ev => { if (!ev.target.closest('[data-lpknopf]')) return; wrap.hidden = !wrap.hidden; zeige(); if (!wrap.hidden) ta.focus(); });
-  form.addEventListener('change', ev => { if (ev.target !== ta) zeige(); });
+  box.addEventListener('click', async ev => {
+    if (ev.target.closest('[data-lpwandeln]')) { const z = holeZiel(); await eigeneUebernehmen(lpSchluessel({fach: z.fach, jgst: z.jgst, kurs: z.kurs})); zeige(); return; }
+    if (ev.target.closest('[data-lpprompt]')) { promptKopieren(holeZiel(), ev.target.closest('[data-lpprompt]')); return; }
+    if (!ev.target.closest('[data-lpknopf]')) return; wrap.hidden = !wrap.hidden; zeige(); if (!wrap.hidden) ta.focus(); });
+  form.addEventListener('change', ev => { if (['fach', 'jgst', 'kurs'].includes(ev.target.name)) zeige(); });
   form.addEventListener('input', ev => { if (ev.target.name === 'jgst') zeige(); });
   zeige();
+}
+
+/* Selbst eingetragene Themen einer Gruppe (Fach, Jahrgangsstufe, Kursart) als Lehrplan übernehmen */
+export async function eigeneUebernehmen(key) {
+  const docs = eigeneAlsLehrplan(S.themen, key); let n = 0;
+  for (const d of docs) if (await put('themen', d)) n++;
+  for (const x in cfgEdit) delete cfgEdit[x];
+  if (n) toast(`${n} ${n === 1 ? 'Thema' : 'Themen'} als Lehrplan übernommen. Sie gelten wie ein eingefügter Lehrplan für alle Klassen dieses Fachs und dieser Stufe.`);
+  return n;
+}
+
+/* ----- KI-Prompt für den Lehrplan in die Zwischenablage ----- */
+export const PROMPT_HINWEIS = 'Prompt kopiert. In eine KI mit Internetzugang einfügen (z. B. Claude oder ChatGPT), die Antwort kopieren und hier als Lehrplantext einfügen.';
+/* Prompt in die Zwischenablage; fehlen Fach oder Jahrgangsstufe, fragt ein kleines Popup sie ab (nie Platzhalter im Text).
+   ziel: {fach, jgst, kurs, fachName?} mit Kürzeln oder null; nach: Element, hinter dem im Notfall der Text zum Kopieren erscheint */
+export async function promptKopieren(ziel, nach) {
+  if (ziel && (ziel.fach || ziel.fachName) && Number(ziel.jgst)) return promptSchreiben(ziel, nach);
+  if ($('dlg').open) {
+    toast('Bitte erst Fach und Jahrgangsstufe eintragen, dann den Prompt kopieren.');
+    $('dlg').querySelector('input[name=jgst]')?.focus();
+    return false;
+  }
+  const L = listen();
+  openForm('KI-Prompt für den Lehrplan', [
+    {k: 'fach', l: 'Für welches Fach?', t: 'select', o: L.faecher.map(f => [f.k, f.n]), full: true},
+    {k: 'jgst', l: 'Jahrgangsstufe', t: 'num', req: 'Bitte die Jahrgangsstufe eintragen.'},
+    {k: 'kurs', l: 'Kursart (nur falls der Lehrplan sich unterscheidet)', t: 'select', o: [['', 'keine Angabe'], ...L.kurse.map(f => [f.k, f.n])]}
+  ], {fach: ziel?.fach || L.faecher[0].k, jgst: ziel?.jgst || '', kurs: ziel?.kurs || ''}, async v => {
+    const ok = await promptSchreiben({fach: v.fach, jgst: Number(v.jgst), kurs: v.kurs}, $('dlg').querySelector('.gen'));
+    if (!ok) return false;
+  }, null, [], 'Prompt kopieren');
+  return true;
+}
+async function promptSchreiben(ziel, nach) {
+  const text = lehrplanPrompt({fach: ziel.fachName || fachName(ziel.fach), jgst: ziel.jgst, kurs: ziel.kurs ? kursName(ziel.kurs) : ''});
+  try { await navigator.clipboard.writeText(text); toast(PROMPT_HINWEIS); return true; }
+  catch {
+    if (!nach) { toast('Kopieren hat nicht geklappt.'); return false; }
+    let ta = nach.parentNode.querySelector('textarea[data-promptnotfall]');
+    if (!ta) { ta = document.createElement('textarea'); ta.readOnly = true; ta.rows = 6; ta.dataset.promptnotfall = '1'; ta.setAttribute('aria-label', 'Prompt zum Kopieren'); nach.after(ta); }
+    ta.value = text; ta.focus(); ta.select(); toast('Kopieren ging nicht automatisch. Der Text ist markiert: bitte mit Strg+C bzw. ⌘C kopieren.');
+    return false;
+  }
+}
+/* Knopf „KI-Prompt kopieren“ hinter einem Eingabefeld für Lehrplantext; holeZiel liefert {fach, jgst, kurs} */
+export function promptKnopf(ta, holeZiel) {
+  if (!ta || ta.parentNode.querySelector('[data-lpprompt]')) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.style.marginTop = '6px'; b.dataset.lpprompt = '1';
+  b.textContent = 'KI-Prompt kopieren'; b.title = 'Legt eine fertige Anweisung in die Zwischenablage, mit der eine beliebige KI den Lehrplan recherchiert und im passenden Format ausgibt';
+  b.addEventListener('click', () => promptKopieren(holeZiel(), b));
+  ta.after(b);
 }

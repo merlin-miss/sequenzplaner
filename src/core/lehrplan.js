@@ -88,13 +88,16 @@ export function lehrplanPasst(kopf, ziel) {
 /* ----- Lehrpläne weitergeben: Auswahl exportieren, Datei lesen ----- */
 export const LP_FORMAT = 'sequenzplaner-lehrplaene';
 const std = t => Number(t.std) > 0 ? Number(t.std) : (Number((String(t.lernbereich).match(/ca\.?\s*(\d+)\s*Std/i) || [])[1]) || 0);
+/* Lehrplan sind eingefügte Lernbereiche und alles, was nicht ausdrücklich „selbst eingetragen“ ist (z. B. früher eingespielte Themen).
+   Selbst eingetragen (eigen) gilt nur, solange es nicht in einen Lehrplan übernommen wurde. */
+export const istLehrplan = t => !!t.lehrplan || !t.eigen;
 export const lpSchluessel = t => `${t.fach}|${t.jgst}|${t.kurs || ''}`;
 /* gespeicherte Themen, zusammengefasst je Fach, Jahrgangsstufe und Kursart */
 export function lehrplanGruppen(themen) {
   const m = new Map();
   for (const t of themen) {
     const k = lpSchluessel(t), g = m.get(k) || {key: k, fach: t.fach, jgst: t.jgst, kurs: t.kurs || '', n: 0, std: 0, eigen: 0};
-    g.n++; g.std += std(t); if (t.eigen) g.eigen++; m.set(k, g);
+    g.n++; g.std += std(t); if (!istLehrplan(t)) g.eigen++; m.set(k, g);
   }
   return [...m.values()].sort((a, b) => String(a.fach).localeCompare(String(b.fach)) || Number(a.jgst) - Number(b.jgst) || a.kurs.localeCompare(b.kurs));
 }
@@ -110,6 +113,50 @@ export const fehlende = (vorhanden, neu) => (Array.isArray(neu) ? neu : []).filt
 
 /* Was für ein Fach/eine Jahrgangsstufe/eine Kursart schon gespeichert ist (für den Hinweis beim Anlegen einer Klasse) */
 export function lehrplanUebersicht(themen) {
-  const lp = themen.filter(t => t.lehrplan), eigen = themen.filter(t => !t.lehrplan);
+  const lp = themen.filter(istLehrplan), eigen = themen.filter(t => !istLehrplan(t));
   return {n: themen.length, lehrplan: lp.length, eigen: eigen.length, std: themen.reduce((s, t) => s + std(t), 0), titel: lp.map(t => t.lernbereich || t.titel)};
+}
+
+/* Selbst eingetragene Themen einer Gruppe als Lehrplan übernehmen: Kennzeichnung ändern, IDs bleiben (bestehende Sequenzen verweisen darauf) */
+export const eigeneAlsLehrplan = (themen, key) => themen.filter(t => lpSchluessel(t) === key && !istLehrplan(t)).map(t => { const neu = {...t, lehrplan: true}; delete neu.eigen; return neu; });
+
+/* ----- KI-Prompt: Recherche des Lehrplans durch eine beliebige (nicht verbundene) KI, Antwort im Format von parseLehrplan ----- */
+export const PROMPT_BEISPIEL = `Lernbereich 1: Titel des ersten Lernbereichs (ca. 20 Std.)
+Kompetenzerwartungen
+Die Schülerinnen und Schüler
+* erste Kompetenzerwartung, als Satzfortsetzung formuliert
+* zweite Kompetenzerwartung
+Inhalte zu den Kompetenzen
+* erster Inhalt
+* zweiter Inhalt
+
+Lernbereich 2: Titel des zweiten Lernbereichs (ca. 12 Std.)
+Kompetenzerwartungen
+Die Schülerinnen und Schüler
+* …
+Inhalte zu den Kompetenzen
+* …`;
+/* ziel: {fach, jgst, kurs} mit Namen statt Kürzeln. Fach und Jahrgangsstufe müssen vorher erfragt sein; fehlende Angaben werden weggelassen, nie durch Platzhalter ersetzt. */
+export function lehrplanPrompt({fach, jgst, kurs} = {}) {
+  const f = String(fach || '').trim(), j = String(jgst || '').trim(), k = String(kurs || '').trim();
+  const zeilen = [`- Bundesland und Schulart: Bayern, Gymnasium (LehrplanPLUS, https://www.lehrplanplus.bayern.de)`, f && `- Fach: ${f}`, j && `- Jahrgangsstufe: ${j}`, k && !/^regul/i.test(k) && `- Kursart bzw. Ausbildungsrichtung: ${k}`].filter(Boolean).join('\n');
+  return `Du hilfst mir bei der Unterrichtsplanung an einem bayerischen Gymnasium. Recherchiere den offiziellen Lehrplan und gib ihn mir in genau dem unten beschriebenen Textformat zurück. Ich füge deine Antwort unverändert in ein Planungsprogramm ein.
+
+GEWÜNSCHTER LEHRPLAN
+${zeilen}
+
+Nimm den aktuell gültigen Fachlehrplan genau dieser Jahrgangsstufe (bei Fächern mit Varianten genau die genannte). Brauchst du dafür einen Internetzugriff und hast keinen, sag es mir ausdrücklich, statt etwas aus dem Gedächtnis zu schreiben. Erfinde nichts und lass nichts weg. Bist du bei einer Stelle unsicher, schreibe sie trotzdem hin und setze danach „[unsicher]“.
+
+FORMAT DER ANTWORT
+Gib ausschließlich einen einzigen Codeblock mit reinem Text aus, ohne Einleitung, ohne Erklärungen davor oder danach. Für jeden Lernbereich genau diese Struktur:
+
+${PROMPT_BEISPIEL}
+
+REGELN
+1. Alle Lernbereiche der Jahrgangsstufe, in der Reihenfolge und mit den Nummern des Lehrplans. Jede Überschrift beginnt mit „Lernbereich“, der Nummer, einem Doppelpunkt und dem Titel.
+2. Die Stundenzahl steht, wie im Lehrplan angegeben, als „(ca. 20 Std.)“ hinter dem Titel. Nennt der Lehrplan keine Stunden, lass die Klammer weg.
+3. Kompetenzerwartungen und Inhalte so wörtlich wie möglich aus dem Lehrplan, je eine Zeile mit „* “ am Anfang. Gliederungen im Lehrplan (Unterpunkte) werden eigene Zeilen mit „* “.
+4. Keine Tabellen, keine Markdown-Überschriften, kein Fettdruck, keine Links, kein Inhaltsverzeichnis und keine Zusatzhinweise des Lehrplans (zum Beispiel Verweise auf fächerübergreifende Themen).
+5. Gibt es Wahl- oder Alternativbereiche, nimm sie auf und schreibe „(Wahl)“ in den Titel.
+6. Prüfe zum Schluss, ob Anzahl und Reihenfolge der Lernbereiche mit der Übersicht des Lehrplans übereinstimmen.`;
 }

@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {lehrplanUebersicht, fehlende, lehrplanGruppen, lehrplanPaket, lehrplanKopf, lehrplanPasst, lehrplanThemen, parseLehrplan} from '../../src/core/lehrplan.js';
+import {PROMPT_BEISPIEL, lehrplanPrompt, eigeneAlsLehrplan, istLehrplan, lehrplanUebersicht, fehlende, lehrplanGruppen, lehrplanPaket, lehrplanKopf, lehrplanPasst, lehrplanThemen, parseLehrplan} from '../../src/core/lehrplan.js';
 import {lbNr, lbStd, stdVorschlag} from '../../src/core/sequenz.js';
 
 const MIT_PUNKTEN = `Informatik 11 (NTG)
@@ -147,5 +147,39 @@ describe('Hinweis beim Anlegen einer Klasse', () => {
     const eigen = [{id: 'x', fach: 'MUS', jgst: 7, titel: 'Rhythmus', lernbereich: '', std: 4, eigen: true}];
     expect(lehrplanUebersicht(eigen)).toMatchObject({n: 1, lehrplan: 0, eigen: 1, std: 4});
     expect(lehrplanUebersicht([])).toMatchObject({n: 0, lehrplan: 0, eigen: 0, std: 0});
+  });
+});
+
+describe('Selbst eingetragene Themen als Lehrplan', () => {
+  const alt = {id: 'wr-9-1', fach: 'WR', jgst: 9, kurs: '', lernbereich: 'Lernbereich 1: Markt (ca. 10 Std.)', titel: 'Markt'};
+  const eigen = [1, 2].map(i => ({id: 'eigen-' + i, eigen: true, fach: 'WR', jgst: 9, kurs: '', lernbereich: 'Eigene Themen', titel: 'T' + i, std: 4}));
+  it('früher eingespielte Themen zählen als Lehrplan, nur „eigen“ als selbst eingetragen', () => {
+    expect(istLehrplan(alt)).toBe(true); expect(istLehrplan(eigen[0])).toBe(false); expect(istLehrplan({...eigen[0], lehrplan: true})).toBe(true);
+    expect(lehrplanUebersicht([alt, ...eigen])).toMatchObject({lehrplan: 1, eigen: 2});
+    expect(lehrplanGruppen([alt, ...eigen])[0].eigen).toBe(2);
+  });
+  it('Übernehmen ändert nur die Kennzeichnung und behält die IDs', () => {
+    const r = eigeneAlsLehrplan([alt, ...eigen, {...eigen[0], id: 'x', fach: 'D'}], 'WR|9|');
+    expect(r.map(t => t.id)).toEqual(['eigen-1', 'eigen-2']);
+    expect(r.every(t => t.lehrplan === true && !('eigen' in t) && t.std === 4)).toBe(true);
+    expect(eigeneAlsLehrplan(r, 'WR|9|')).toEqual([]);
+  });
+});
+
+describe('KI-Prompt für den Lehrplan', () => {
+  it('nennt Fach, Jahrgangsstufe und Kursart und beschreibt das Format', () => {
+    const p = lehrplanPrompt({fach: 'Informatik', jgst: 10, kurs: 'NTG'});
+    expect(p).toContain('- Fach: Informatik'); expect(p).toContain('- Jahrgangsstufe: 10'); expect(p).toContain('Kursart bzw. Ausbildungsrichtung: NTG');
+    expect(p).toContain('lehrplanplus.bayern.de'); expect(p).toContain('Lernbereich 1:'); expect(p).toContain('Inhalte zu den Kompetenzen');
+  });
+  it('lässt die Kursart „regulärer Unterricht“ weg und nie Platzhalter im Text', () => {
+    expect(lehrplanPrompt({fach: 'Deutsch', jgst: 8, kurs: 'regulärer Unterricht'})).not.toContain('Kursart');
+    const leer = lehrplanPrompt();
+    expect(leer).not.toContain('eintragen]'); expect(leer).not.toContain('- Fach:'); expect(leer).not.toContain('- Jahrgangsstufe:');
+  });
+  it('das Beispiel im Prompt wird vom Programm selbst richtig gelesen', () => {
+    const r = parseLehrplan(PROMPT_BEISPIEL);
+    expect(r.map(x => [x.nr, x.titel, x.std])).toEqual([[1, 'Titel des ersten Lernbereichs', 20], [2, 'Titel des zweiten Lernbereichs', 12]]);
+    expect(r[0].kompetenzen).toHaveLength(2); expect(r[0].inhalte).toHaveLength(2);
   });
 });
