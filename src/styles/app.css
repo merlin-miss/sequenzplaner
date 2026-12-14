@@ -771,7 +771,7 @@ dialog.stunde[open]{animation:spHoch .22s ease-out}
   .stpe b{font-size:11px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}
   .stpe span{display:none}
 }
-.todoadd .todokl{flex:0 0 auto;width:auto;max-width:220px;border-radius:999px;padding:0 16px;min-height:44px}
+.todoadd .todokl{flex:0 0 auto;width:auto;max-width:220px;border-radius:999px;padding:0 4px 0 16px;min-height:44px}
 /* To-do-Zeile: Klassenetikett (Text, nicht nur Farbe), Klassenwahl und „⋯“-Menü */
 .todo-kl{display:inline-block;flex:none;align-self:center;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;line-height:1.4;white-space:nowrap;background:var(--pan);color:var(--mut)}
 .todo li.done .todo-kl{text-decoration:none}
