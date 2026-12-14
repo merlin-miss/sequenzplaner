@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {lehrplanThemen, parseLehrplan} from '../../src/core/lehrplan.js';
+import {lehrplanKopf, lehrplanPasst, lehrplanThemen, parseLehrplan} from '../../src/core/lehrplan.js';
 import {lbNr, lbStd, stdVorschlag} from '../../src/core/sequenz.js';
 
 const MIT_PUNKTEN = `Informatik 11 (NTG)
@@ -46,5 +46,68 @@ describe('Lehrplantext einlesen', () => {
     expect(stdVorschlag(th[0], th)).toBe(24); expect(stdVorschlag(th[1], th)).toBe(12);
     expect(lehrplanThemen([], {fach: 'D', jgst: 8, kurs: ''})).toEqual([]);
     expect(lehrplanThemen([{nr: 1, titel: 'x', std: 0, kompetenzen: [], inhalte: []}], {fach: 'D', jgst: 8, kurs: ''})[0].id).toBe('lp-D-8-alle-LB1');
+  });
+});
+
+/* Echte Kopie von lehrplanplus.bayern.de (gekürzt): Präfix „Inf10“, kein Leerzeichen nach dem Doppelpunkt, Stunden in der Folgezeile */
+const ECHT = `Fachlehrplan
+Informatik 10 (NTG)
+Gymnasium, Informatik, Jahrgangsstufe 10
+
+* PDF zur Sammlung hinzufügen
+
+Inhaltsverzeichnis
+
+1. [1 Datenmodellierung und relationale Datenbanksysteme](https://www.lehrplanplus.bayern.de/fachlehrplan/gymnasium/10/informatik#218967)
+2. [2 Objektorientierte Modellierung und Programmierung](https://www.lehrplanplus.bayern.de/fachlehrplan/gymnasium/10/informatik#218974)
+
+Inf10Lernbereich 1:Datenmodellierung und relationale Datenbanksysteme
+ca. 17 Std.
+Kompetenzerwartungen
+Die Schülerinnen und Schüler ...
+
+* analysieren und strukturieren mithilfe objektorientierter Konzepte Datenbestände.
+* überführen objektorientierte Datenmodelle in entsprechende relationale Modelle.
+
+Inhalte zu den Kompetenzen:
+
+* objektorientiertes Datenmodell: Objekt, Klasse, Attribut, Beziehung, Kardinalität
+* relationales Modell: Tabellenschema, Primär- und Fremdschlüssel
+
+Digital
+Inf10Lernbereich 2:Objektorientierte Modellierung und Programmierung
+ca. 27 Std.
+Kompetenzerwartungen
+Die Schülerinnen und Schüler ...
+
+* wenden eine eindimensional indizierte Datenstruktur bei einfachen Problemstellungen an.
+
+Inhalte zu den Kompetenzen:
+
+* eindimensional indizierte Datenstruktur (Array/Feld): Index, Element, Länge
+* Polymorphismus und Überschreiben von Methoden
+
+Digital
+Weitere Informationen
+© 2026 Staatsinstitut für Schulqualität und Bildungsforschung (ISB)
+
+* [Impressum](https://www.lehrplanplus.bayern.de/seite/impressum)
+* [Datenschutz](https://www.lehrplanplus.bayern.de/seite/datenschutz)
+`;
+describe('Echter Text von LehrplanPLUS', () => {
+  it('erkennt Lernbereiche trotz Präfix, Fußzeile und Zusatzzeilen', () => {
+    const r = parseLehrplan(ECHT);
+    expect(r.map(x => [x.nr, x.titel, x.std])).toEqual([[1, 'Datenmodellierung und relationale Datenbanksysteme', 17], [2, 'Objektorientierte Modellierung und Programmierung', 27]]);
+    expect(r[0].kompetenzen).toHaveLength(2);
+    expect(r[0].inhalte).toHaveLength(2);
+    expect(r[1].inhalte.join(' ')).not.toMatch(/Impressum|Datenschutz|©|Digital/);
+  });
+  it('liest Fach, Stufe und Kursart aus dem Kopf und warnt bei Abweichung', () => {
+    const k = lehrplanKopf(ECHT);
+    expect(k).toEqual({fach: 'Informatik', jgst: 10, kurs: 'NTG'});
+    expect(lehrplanPasst(k, {jgst: 10, fachName: 'Informatik', kurs: 'NTG', kursName: 'NTG'})).toEqual([]);
+    expect(lehrplanPasst(k, {jgst: 11, fachName: 'Informatik', kurs: '', kursName: ''})).toHaveLength(1);
+    expect(lehrplanPasst(k, {jgst: 10, fachName: 'Wirtschaft und Recht', kurs: '', kursName: ''})).toHaveLength(1);
+    expect(lehrplanKopf('Lernbereich 1: x')).toBeNull();
   });
 });

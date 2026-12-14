@@ -3,7 +3,7 @@ import {OH_URL, angleichen, ferienAusOH, ferienUnterschiede, ohZeitraum, partner
 import {TAGE, add, heute, key, kurzD, langD, newId, sumL, tageZw} from '../core/datum.js';
 import {sjAktuell, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
 import {parseThemen, stdRegeln} from '../core/fachvorlagen.js';
-import {lehrplanThemen, parseLehrplan} from '../core/lehrplan.js';
+import {lehrplanKopf, lehrplanPasst, lehrplanThemen, parseLehrplan} from '../core/lehrplan.js';
 import {zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {ARTEN, S, allg, listen, plan} from '../core/zustand.js';
@@ -334,8 +334,10 @@ export function lehrplanEinfuegen(vorgabe, danach) {
   };
   const dialog2 = (ziel, lb) => {
     const vorhanden = S.themen.filter(t => t.lehrplan && t.fach === ziel.fach && Number(t.jgst) === Number(ziel.jgst) && (t.kurs || '') === (ziel.kurs || '')).length;
+    const L2 = listen(), name = (a, k) => (a.find(x => x.k === k) || {}).n || k;
+    const warn = lehrplanPasst(lehrplanKopf(d.text), {jgst: ziel.jgst, fachName: name(L2.faecher, ziel.fach), kurs: ziel.kurs, kursName: name(L2.kurse, ziel.kurs)});
     openForm('Lehrplan prüfen · ' + ziele(ziel), [
-      {k: 'info', t: 'info', l: `${lb.length} ${lb.length === 1 ? 'Lernbereich' : 'Lernbereiche'} erkannt${vorhanden ? ` (ersetzt ${vorhanden} bereits gespeicherte)` : ''}`,
+      {k: 'info', t: 'info', l: `${lb.length} ${lb.length === 1 ? 'Lernbereich' : 'Lernbereiche'} erkannt${vorhanden ? ` (ersetzt ${vorhanden} bereits gespeicherte)` : ''}${warn.length ? ' · ⚠ ' + warn.join(' ') + ' Bitte „Zurück“ wählen und Fach, Stufe oder Kursart prüfen.' : ''}`,
         o: null}
     ], {info: lb.map(x => `Lernbereich ${x.nr}: ${x.titel || '(ohne Titel)'} · ${x.std ? 'ca. ' + x.std + ' Std.' : 'ohne Stundenangabe (6 Std. Vorschlag)'} · ${x.kompetenzen.length} Kompetenzen, ${x.inhalte.length} Inhalte`)}, async () => {
       const n = await lehrplanSpeichern(ziel, d.text); if (!n) return false;

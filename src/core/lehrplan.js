@@ -3,17 +3,20 @@
    Der Parser ist tolerant: mit oder ohne Aufzählungszeichen, Stundenangabe in der Titelzeile oder darunter,
    Übersichten am Anfang (derselbe Lernbereich mehrfach) werden zusammengeführt. */
 
-const KOPF = /^\s*Lernbereich\s*(\d+)\s*[:.\-–—]?\s*(.*?)\s*$/i;
+const KOPF = /^\s*(?:[A-Za-zÄÖÜäöü]{1,6}\d{1,2})?\s*Lernbereich\s*(\d+)\s*[:.\-–—]?\s*(.*?)\s*$/i;
 const STD = /\(?\s*ca\.?\s*(\d+)\s*(?:Std|Stunden)\.?\s*\)?/i;
 const PUNKT = /^\s*(?:[•●○▪◦▫·*]|[-–—])\s+(.*)$/;
-const RAUSCHEN = /^(zurück|weiter|drucken|nach oben|seite drucken|lehrplanplus.*|lehrplan\s*plus.*)$/i;
-const SSS = /^Die\s+Sch(?:ü|ue)lerinnen\s+und\s+Sch(?:ü|ue)ler\b[\s:,]*/i;
+const RAUSCHEN = /^(zurück|weiter|drucken|nach oben|seite drucken|digital|lehrplanplus.*|lehrplan\s*plus.*)$/i;
+/* ab hier folgt nicht mehr der Lehrplan (Seitenende von lehrplanplus.bayern.de) */
+const ENDE = /^(Weitere Informationen|©|Impressum|Das Angebot LehrplanPLUS)/i;
+const SSS = /^Die\s+Sch(?:ü|ue)lerinnen\s+und\s+Sch(?:ü|ue)ler\b[\s:,.…]*/i;
 
 export function parseLehrplan(text) {
   const zeilen = String(text || '').replace(/\r/g, '').split('\n').map(z => z.replace(/\u00a0/g, ' ').trimEnd());
   const bloecke = [];
   let b = null;
   for (const z of zeilen) {
+    if (ENDE.test(z.trim())) { b = null; continue; }
     const m = z.match(KOPF);
     if (m && m[2] !== undefined && !/^(und|bis|oder)\b/i.test(m[2])) {
       const s = m[2].match(STD);
@@ -60,4 +63,24 @@ export function lehrplanThemen(lb, {fach, jgst, kurs}) {
     lernbereich: `Lernbereich ${x.nr}${x.titel ? ': ' + x.titel : ''}${x.std ? ` (ca. ${x.std} Std.)` : ''}`,
     titel: x.titel || `Lernbereich ${x.nr}`, kompetenzen: x.kompetenzen, inhalte: x.inhalte
   }));
+}
+
+/* Kopf des kopierten Textes („Informatik 10 (NTG)“, „Gymnasium, Informatik, Jahrgangsstufe 10“), falls vorhanden */
+export function lehrplanKopf(text) {
+  const t = String(text || '');
+  const j = t.match(/^\s*[^\n,]+,\s*([^\n,]+?),\s*Jahrgangsstufe\s*(\d{1,2})\s*$/im);
+  const titel = t.match(/^\s*Fachlehrplan\s*\n+\s*(.+?)\s*$/im);
+  const k = titel && titel[1].match(/\(([^)]+)\)\s*$/);
+  if (!j && !titel) return null;
+  const tm = titel && titel[1].match(/^(.+?)\s+(\d{1,2})\b/);
+  return {fach: (j ? j[1] : tm ? tm[1] : '').trim(), jgst: j ? Number(j[2]) : tm ? Number(tm[2]) : 0, kurs: k ? k[1].trim() : ''};
+}
+/* Warnungen, wenn der Text offensichtlich zu einem anderen Fach, einer anderen Stufe oder Kursart gehört */
+export function lehrplanPasst(kopf, ziel) {
+  if (!kopf) return [];
+  const w = [], n = x => String(x || '').toLowerCase().replace(/[^a-zäöüß0-9]/g, '');
+  if (kopf.jgst && Number(ziel.jgst) && kopf.jgst !== Number(ziel.jgst)) w.push(`Der Text gehört zu Jahrgangsstufe ${kopf.jgst}, gespeichert wird für Jahrgangsstufe ${ziel.jgst}.`);
+  if (kopf.fach && ziel.fachName && !n(ziel.fachName).includes(n(kopf.fach)) && !n(kopf.fach).includes(n(ziel.fachName))) w.push(`Der Text gehört zum Fach „${kopf.fach}“, gespeichert wird für „${ziel.fachName}“.`);
+  if (kopf.kurs && ziel.kurs && !n(ziel.kursName).includes(n(kopf.kurs)) && n(ziel.kurs) !== n(kopf.kurs)) w.push(`Der Text gehört zur Kursart „${kopf.kurs}“, gespeichert wird für „${ziel.kursName || ziel.kurs}“.`);
+  return w;
 }
