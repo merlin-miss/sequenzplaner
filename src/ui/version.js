@@ -1,7 +1,8 @@
 /* global __BUILD__ */
 /* Versionsanzeige oben rechts.
    • „#Commit-Anzahl“ mit Tooltip (Branch, Hash, Build-Datum); die Werte setzt vite.config.js beim Build.
-   • Neben „Synchronisiert“ die Nummer des neuesten Pull Requests zum Zeitpunkt des Öffnens (GitHub-API).
+   • Neben „Synchronisiert“ die Nummer des neuesten Pull Requests (GitHub-API), die beim Öffnen der Seite erhoben wird.
+   Die PR-Nummer wird bei jedem Öffnen und Neuladen abgefragt, nicht zwischengespeichert.
    Fehlt eine Information, steht „#?“ bzw. „PR #?“; die App läuft in jedem Fall weiter. */
 import {$} from './helfer.js';
 
@@ -11,20 +12,8 @@ const info = () => {
   try { return typeof __BUILD__ === 'object' && __BUILD__ ? __BUILD__ : {}; } catch { return {}; }
 };
 
-/* Ergebnis zehn Minuten merken (GitHub begrenzt anonyme Abfragen); bei Fehler die zuletzt bekannte Nummer zeigen */
-const CACHE = 'sp-letzter-pr', FRISCH = 10 * 60 * 1000;
-const gemerkt = () => { try { return JSON.parse(localStorage.getItem(CACHE)) || null; } catch { return null; } };
-const merken = nr => { try { localStorage.setItem(CACHE, JSON.stringify({nr, zeit: Date.now()})); } catch { /* ohne Speicher egal */ } };
-
+/* Bei jedem Öffnen und Neuladen der Seite frisch abgefragt, ohne Zwischenspeicher */
 async function letzterPr() {
-  const m = gemerkt();
-  if (m && m.nr && Date.now() - m.zeit < FRISCH) return m.nr;
-  const nr = await abrufen();
-  if (nr) { merken(nr); return nr; }
-  return m?.nr || null;
-}
-
-async function abrufen() {
   const ctrl = new AbortController(), zeit = setTimeout(() => ctrl.abort(), 6000);
   try {
     const r = await fetch(`https://api.github.com/repos/${REPO}/pulls?state=all&sort=created&direction=desc&per_page=1`, {signal: ctrl.signal, headers: {Accept: 'application/vnd.github+json'}});
