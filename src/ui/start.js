@@ -133,5 +133,6 @@ export async function speichern(d) {
   if (await put('plaene', p)) { delete cfgEdit[kl.id]; meldung += ` Sequenz mit ${p.items.length} Stunden erzeugt.`; }
   toast(meldung);
   ui.klasse = kl.id; location.hash = 'planung';
-  weiter(() => nachErzeugen(kl, !!d.erzeugen));
+  /* KI-Schritt samt Lehrplan-Check nur auf Wunsch; ohne KI bleibt die Zusammenfassung oben stehen (der Check würde sie mit seiner Meldung ersetzen) */
+  if (app.ki && d.erzeugen) weiter(() => nachErzeugen(kl, true));
 }
