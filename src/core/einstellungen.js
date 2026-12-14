@@ -5,15 +5,15 @@
 export const THEMEN = [['light', 'Hell'], ['dark', 'Dunkel'], ['', 'Automatisch']];
 export const AKZENTE = [['', 'Standard'], ['violett', 'Violett'], ['petrol', 'Petrol'], ['gruen', 'Grün'], ['blau', 'Electric Blue']];
 export const GROESSEN = [[0.9, 'Klein'], [1, 'Normal'], [1.1, 'Groß'], [1.25, 'Sehr groß']];
-export const STARTS = [['', 'Automatisch (Woche, sobald es eine Sequenz gibt)'], ['woche', 'Woche'], ['planung', 'Planung'], ['kalender', 'Kalender'], ['letzte', 'Zuletzt geöffnete Ansicht']];
+export const STARTS = [['', 'Automatisch (Woche, sobald es eine Sequenz gibt)'], ['woche', 'Woche'], ['stundenplan', 'Stundenplan'], ['planung', 'Planung'], ['kalender', 'Kalender'], ['letzte', 'Zuletzt geöffnete Ansicht']];
 export const ERINNERN = [[0, 'Nie'], [7, 'Jede Woche'], [14, 'Alle zwei Wochen'], [30, 'Jeden Monat']];
-const ANSICHTEN = ['woche', 'planung', 'kalender', 'einrichtung'];
+const ANSICHTEN = ['woche', 'stundenplan', 'planung', 'kalender', 'einrichtung'];
 
 /* Ansicht beim Öffnen ohne Adresse (#…) */
 export function startAnsicht(ui, hatSequenz) {
   const s = ui?.start || '';
   if (s === 'letzte' && ANSICHTEN.includes(ui.letzte)) return ui.letzte;
-  if (['woche', 'planung', 'kalender'].includes(s)) return s;
+  if (['woche', 'stundenplan', 'planung', 'kalender'].includes(s)) return s;
   return hatSequenz ? 'woche' : 'planung';
 }
 

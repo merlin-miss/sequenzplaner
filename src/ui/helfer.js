@@ -17,7 +17,7 @@ export const app = {store: null, ki: null, downloads: null, ctl: null, toastT: u
      material  {id, titel, art, afb, be, minuten, operator, themaIds[], text, erwartung, quelle}  · plaene.items[].material = [ids]
      einstellungen {id:"listen", faecher, kurse} · {id:"allg", schonfrist, maxTag, maxWoche, ankuendigung, zeugnisPuffer}
    ================================================================ */
-export const VIEWS = ['woche', 'planung', 'kalender', 'einrichtung'];
+export const VIEWS = ['woche', 'stundenplan', 'planung', 'kalender', 'einrichtung'];
 /* alte Adressen auf die neuen Bereiche umleiten */
 export const ALIAS = {sequenz: ['planung'], termine: ['kalender'], klassen: ['einrichtung', 'klassen'], regeln: ['einrichtung', 'ln'], schuljahr: ['einrichtung', 'sj']};
 export const EIN = [['klassen', 'Klassen'], ['ln', 'Leistungsnachweise'], ['sj', 'Schuljahr und Ferien'], ['lehrplan', 'Fächer und Lehrplan']];
