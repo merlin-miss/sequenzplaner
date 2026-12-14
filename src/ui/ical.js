@@ -99,6 +99,8 @@ export function openForm(title, fields, val, onSave, onDelete, extras = [], save
     if (f.t === 'area') return `<div class="full"><label class="lbl" for="${id}">${esc(f.l)}</label><textarea id="${id}" name="${f.k}" rows="3">${esc(v)}</textarea></div>`;
     if (f.t === 'multi') return `<fieldset class="full" style="border:0;padding:0;margin:0"><legend class="lbl">${esc(f.l)}</legend><div class="checks">${f.o.map(([ov, ot]) => `<label><input type="checkbox" name="${f.k}" value="${esc(ov)}" ${(v || []).includes(ov) ? 'checked' : ''}> ${esc(ot)}</label>`).join('') || '<span class="hint">Noch keine Klassen angelegt.</span>'}</div></fieldset>`;
     if (f.t === 'plan') { let h = '<b></b>' + [1, 2, 3, 4, 5].map(t => `<b>${TAGE[t]}</b>`).join(''); for (let s = 1; s <= STD; s++) h += `<b>${s}.</b>` + [1, 2, 3, 4, 5].map(t => `<label title="${TAGE[t]} ${s}. Stunde"><input type="checkbox" name="${f.k}" data-plan="1" value="${t}-${s}" ${(v || []).some(x => x.tag === t && x.std === s) ? 'checked' : ''} aria-label="${TAGE[t]} ${s}. Stunde"></label>`).join(''); return `<fieldset class="full" data-k="${f.k}" ${f.hide ? 'hidden' : ''} style="border:0;padding:0;margin:0"><legend class="lbl">${esc(f.l)} <span class="planN" data-for="${f.k}"></span></legend><div class="plan">${h}</div></fieldset>`; }
+    /* vor: Feld, dessen Wert als fester Vorsatz vor dem Eingabefeld steht (z. B. Jahrgangsstufe vor dem Klassennamen) */
+    if (f.vor) return `<div class="${cls}"><label class="lbl" for="${id}">${esc(f.l)}</label><div class="vorwort"><span class="vor" data-vor="${f.k}">${esc(val[f.vor] ?? '')}</span><input id="${id}" name="${f.k}" type="text" value="${esc(v)}"></div></div>`;
     return `<div class="${cls}"><label class="lbl" for="${id}">${esc(f.l)}</label><input id="${id}" name="${f.k}" type="${f.t === 'num' ? 'number' : f.t === 'date' ? 'date' : 'text'}" value="${esc(v)}"></div>`;
   };
   d.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3><div class="gen">${fields.map(feld).join('')}</div><div class="acts"><button class="btn pri" value="save">${esc(saveL)}</button><button class="btn" value="x">Abbrechen</button>${extras.map(([l], i) => `<button class="btn" value="extra${i}">${esc(l)}</button>`).join('')}${onDelete ? '<button class="btn red" value="del" style="margin-left:auto">Löschen</button>' : ''}</div></form>`;
@@ -110,6 +112,8 @@ export function openForm(title, fields, val, onSave, onDelete, extras = [], save
   form.addEventListener('change', ev => { const fs = ev.target.closest('fieldset.ungueltig'); if (fs) { fs.classList.remove('ungueltig'); fs.querySelector(':scope > .fehl')?.remove(); } else fehlerWeg(ev.target); });
   const planN = () => { form.querySelectorAll('.planN').forEach(sp => { sp.textContent = '· ' + form.querySelectorAll(`input[name="${sp.dataset.for}"]:checked`).length + ' Wochenstunden'; }); const w = form.elements.wechsel, fs = form.querySelector('fieldset[data-k=slots2]'); if (w && fs) fs.hidden = !w.checked; };
   form.addEventListener('change', planN); planN(); matPickWire(form);
+  /* der Vorsatz folgt dem Feld, das er zeigt (Jahrgangsstufe ändern → Vorsatz ändert sich mit) */
+  for (const f of fields.filter(x => x.vor)) { const sp = form.querySelector(`[data-vor="${f.k}"]`), src = form.elements[f.vor]; if (sp && src) form.addEventListener('input', () => { sp.textContent = src.value; }); }
   form.onsubmit = async ev => {
     ev.preventDefault();
     const act = ev.submitter?.value;
