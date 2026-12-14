@@ -144,7 +144,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'abglExport') abglExport();
   else if (act === 'abglOrdner') abglOrdnerWaehlen();
   else if (act === 'tag') editTermin(null, {von: v, art: 'tag'});
-  else if (act === 'klNeu' || act === 'start') startAssistent();
+  else if (act === 'klNeu') startAssistent();
   else if (act === 'lpNeu') lehrplanEinfuegen(null);
   else if (act === 'lpPrompt') { const k = v === 'leer' ? null : pk(); promptKopieren(k ? {fach: k.fach, jgst: k.jgst, kurs: k.kurs || ''} : null, b); }
   else if (act === 'lpExp') lehrplanExport(v);

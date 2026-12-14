@@ -90,6 +90,15 @@ export function startAssistent() {
       weiter(d.von ? schritt4 : schritt3); /* übernommene Sequenz bringt ihre Leistungsnachweise mit: Schritt 3 entfällt */
     }, null, [['Zurück', () => { lies(d, felder2); weiter(schritt1); }]], 'Weiter');
     dateiLaden($('dlg').querySelector('textarea[name=themenText]'));
+    /* Mit übernommener Sequenz werden eingetippte Themen nur als eigene Themen gespeichert, sie fließen nicht in den Plan dieser Klasse */
+    const vs = $('f-von'), th = $('dlg').querySelector('textarea[name=themenText]');
+    if (vs) {
+      const hin = document.createElement('p'); hin.id = 'vonHinweis'; hin.className = 'hint full';
+      hin.textContent = 'Die Themen aus dem Feld unten werden als eigene Themen gespeichert. Die Sequenz dieser Klasse kommt aber von der gewählten Klasse.';
+      vs.parentElement.after(hin);
+      const z = () => { hin.hidden = !(vs.value && th.value.trim()); }; z();
+      for (const ev of ['input', 'change']) $('dlg').querySelector('form').addEventListener(ev, z);
+    }
     lehrplanHinweis($('dlg').querySelector('form'), () => ({fach: d.fach === NEU ? '' : d.fach, fachName: d.fach === NEU ? String(d.fachNeu || '').trim() : undefined, jgst: Number(d.jgst) || '', kurs: d.kurs}),
       {vormerken: {ist: () => d.eigeneWandeln === gruppe(kl), setzen: an => { d.eigeneWandeln = an ? gruppe(kl) : ''; }}});
   };

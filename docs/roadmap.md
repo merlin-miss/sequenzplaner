@@ -67,7 +67,7 @@ Reihenfolge = empfohlene Abarbeitung. Aufwand: S = bis ca. 1 Stunde, M = einige 
 - **Abnahme:** Rauchtest findet den Hinweis bei gewähltem Apple-Anbieter (Anbieter-Auswahl wird dort schon geprüft).
 
 ## A6 Ersteinrichtungs-Assistent
-- **Stand:** „Klasse anlegen“ kann bereits Regeln und Themen mitanlegen.
+- **Stand (erledigt 14.12.2026):** „Klasse anlegen“ und die Ersteinrichtung sind ein einziger vierstufiger Assistent „Klasse anlegen und planen“ (`src/ui/start.js`), der mit einer fertigen Sequenz endet.
 - **Neu:** Beim ersten Start (keine Klassen) ein kurzer, überspringbarer Assistent: 1) Fach wählen oder eigenes anlegen, 2) Klasse mit Stundenplan, 3) Themen (Text, Datei, später KI aus A7), 4) Sequenz erzeugen. Über die Hilfe erneut startbar.
 - **Dateien:** neu `src/ui/start.js`; Einbindung in `src/app.js`, `src/ui/planung.js` (Startseite); Texte `src/hilfe.js`.
 - **Abnahme:** A3 deckt den Assistenten ab; Unit-Test für die Schrittlogik (welcher Schritt als Nächstes, wenn Daten fehlen); Handy-Prüfung A2 schließt ihn ein.

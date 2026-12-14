@@ -14,7 +14,6 @@ import {$, PRESETS, an, esc, fachName, kLabel, kursName, norm, opts, saveUi, toa
 import {openForm} from './ical.js';
 import {cfgEdit} from './planung.js';
 import {del, fixAbbild, put} from './speicher.js';
-import {startAssistent} from './start.js';
 import {merk} from './verschieben.js';
 
 /* ----- Klassen ----- */
@@ -36,7 +35,6 @@ export function renderKlassen() {
     : `<div class="empty">Für ${sjLabel(ui.sj)} sind noch keine Klassen angelegt.</div>`;
 }
 export function editKlasse(k) {
-  if (!k) { startAssistent(); return; } /* neue Klassen entstehen nur zusammen mit ihrer Planung */
   const L = listen();
   openForm('Klasse bearbeiten', [
     {k: 'name', l: 'Klasse oder Kurs (z. B. 9a, Q12 inf1)', req: 'Bitte einen Namen für die Klasse eintragen, z. B. 9a.'}, {k: 'fach', l: 'Fach', t: 'select', o: L.faecher.map(f => [f.k, f.n])},

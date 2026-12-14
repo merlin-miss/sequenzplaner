@@ -49,7 +49,7 @@ await ansicht('Planung leer', 'planung');
 /* Assistent „Klasse anlegen und planen“: Deutsch, Klasse 8a, Stundenplan, Lehrplan, Themen, Leistungsnachweise, Sequenz */
 const dlgLayout = async name => { const l = await layout(); pruefe(!l.length, `Handy-Layout: ${name}${l.length ? ' – ' + l.join('; ') : ''}`); };
 const titel = () => p.locator('#dlg h3').innerText();
-await p.click('.hero [data-act=start]'); await p.waitForTimeout(300);
+await p.click('.hero [data-act=klNeu]'); await p.waitForTimeout(300);
 pruefe(await p.locator('#dlg').evaluate(d => d.open) && (await titel()).includes('Klasse anlegen und planen') && (await titel()).includes('1 von 4'), 'Assistent, Schritt 1 von 4 geöffnet');
 pruefe(await p.locator('#f-fach option').count() > 10, 'Fächerliste enthält viele Fächer, nicht nur WR und Inf');
 await p.selectOption('#f-fach', 'D'); await p.fill('#f-jgst', '8');
@@ -111,7 +111,7 @@ pruefe(await lnSumme() === '3 Schulaufgaben 2 Kurzarbeiten 4 Stegreifaufgaben', 
 
 /* spätere Klasse im selben Fach und derselben Jahrgangsstufe: Lehrplan ist schon da */
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(400);
-await p.click('[data-act=start]'); await p.waitForTimeout(300);
+await p.click('#klTitel ~ [data-act=klNeu]'); await p.waitForTimeout(300);
 await p.selectOption('#f-fach', 'D'); await p.fill('#f-jgst', '8'); await p.fill('#f-name', '8b');
 await p.locator('#dlg label[title="Fr 4. Stunde"]').first().click();
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
@@ -219,6 +219,11 @@ pruefe(await p.locator('#dlg textarea[name=themenText]').isVisible() && (await p
 await dlgLayout('Assistent Schritt 2 ohne Lehrplan');
 const von8a = await p.locator('#f-von option', {hasText: '8a'}).getAttribute('value');
 await p.selectOption('#f-von', von8a);
+pruefe(await p.locator('#vonHinweis').isHidden(), 'Sequenz übernehmen ohne eigene Themen: kein Hinweis');
+await p.fill('#dlg textarea[name=themenText]', 'Probe'); await p.waitForTimeout(100);
+pruefe(await p.locator('#vonHinweis').isVisible() && (await p.locator('#vonHinweis').innerText()).includes('als eigene Themen gespeichert') && (await p.locator('#vonHinweis').innerText()).includes('von der gewählten Klasse'), 'Sequenz übernehmen mit eigenen Themen: Hinweis, dass sie nur gespeichert werden');
+await p.fill('#dlg textarea[name=themenText]', ''); await p.waitForTimeout(100);
+pruefe(await p.locator('#vonHinweis').isHidden(), 'Hinweis verschwindet mit dem Themenfeld');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 pruefe((await titel()).includes('4 von 4') && (await p.locator('#dlg .infol').innerText()).includes('Sequenz von 8a'), 'Sequenz übernehmen überspringt Schritt 3, Schritt 4 nennt „Sequenz von 8a übernommen“');
 await p.click('#dlg button:has-text("Zurück")'); await p.waitForTimeout(400);
@@ -251,7 +256,7 @@ pruefe(!(await p.locator('[data-act=lpExp][data-v=datei]').isDisabled()), 'Einge
 /* zweites Fach, das es nicht in der Liste gibt */
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(400);
 await p.click('#einTabs [data-v=klassen]'); await p.waitForTimeout(300);
-await p.click('[data-act=start]'); await p.waitForTimeout(300);
+await p.click('#klTitel ~ [data-act=klNeu]'); await p.waitForTimeout(300);
 await p.selectOption('#f-fach', '__neu'); await p.fill('#f-name', 'Q11 pug'); await p.fill('#f-jgst', '11');
 await p.locator('#dlg label[title="Di 2. Stunde"]').first().click();
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(300);
