@@ -94,10 +94,11 @@ await p.locator('#dlg button:text("Koppeln")').click(); await p.waitForTimeout(6
 pruefe(/gekoppelt mit 9a/.test(await p.innerText('main')) && /Stunden Unterricht/.test(await p.innerText('main')), '9b mit 9a gekoppelt');
 await p.click('#kChips [data-v=k9a]'); await p.waitForTimeout(300);
 await p.locator('main [data-act=itEdit]').nth(2).evaluate(b => b.click()); await p.waitForTimeout(300);
-await p.fill('#dlg [name=titel]', 'Synchron-Test Parallelklasse'); await p.locator('#dlg button:text("Speichern")').first().click(); await p.waitForTimeout(600);
-await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+await p.fill('#dlg textarea[aria-label="Text für Einstieg"]', 'Synchron-Test Parallelklasse'); await p.locator('#dlg button:text("Speichern")').first().click(); await p.waitForTimeout(600);
 await p.click('#kChips [data-v=k9b]'); await p.waitForTimeout(300);
-pruefe((await p.innerText('main')).includes('Synchron-Test Parallelklasse'), 'Änderung in 9a erscheint in der gekoppelten 9b');
+await p.locator('main [data-act=itEdit]').nth(2).evaluate(b => b.click()); await p.waitForTimeout(300);
+pruefe((await p.inputValue('#dlg textarea[aria-label="Text für Einstieg"]')) === 'Synchron-Test Parallelklasse', 'Änderung in 9a erscheint in der gekoppelten 9b');
+await p.keyboard.press('Escape'); await p.waitForTimeout(300);
 await p.evaluate(() => location.hash = '#woche'); await p.waitForTimeout(400);
 await p.click('#wKlassen [data-v=""]'); await p.waitForTimeout(300);
 pruefe(await p.locator('.ampl .ampc').count() === 3, 'Woche: Ampel je Klasse');
@@ -122,9 +123,9 @@ if (await slot.count()) {
   pruefe(await p.locator('dialog.stunde[open]').count() === 1, 'Woche: Klick auf eine Stunde öffnet das Stundenpopup');
   pruefe(await p.locator('dialog.stunde[open] [role=dialog], dialog.stunde[open]').first().isVisible(), 'Popup ist sichtbar');
   if (await p.locator('dialog.stunde button', {hasText: 'Planung ergänzen'}).count()) {
-    pruefe(await p.locator('dialog.stunde input[data-sp=status]').isEnabled(), 'Auch ohne Inhalt ist der Haken „Stunde fertig geplant“ aktiv');
+    pruefe(await p.locator('dialog.stunde input[data-sp=status]').count() === 0, 'Leerzustand: nur Text und „Planung ergänzen“, kein Haken');
     await p.click('dialog.stunde button:has-text("Planung ergänzen")'); await p.waitForTimeout(200);
-    await p.fill('dialog.stunde textarea[name=einstieg]', 'Kopfrechnen zum Einstieg');
+    await p.fill('dialog.stunde textarea[aria-label="Text für Einstieg"]', 'Kopfrechnen zum Einstieg');
     await p.click('dialog.stunde button:has-text("Speichern")'); await p.waitForTimeout(500);
     pruefe(await p.locator('dialog.stunde[open]').count() === 0, 'Speichern schließt das Popup');
     await slot.click(); await p.waitForTimeout(300);
@@ -132,7 +133,7 @@ if (await slot.count()) {
     await p.click('dialog.stunde input[data-sp=status]'); await p.waitForTimeout(400);
     pruefe(await p.locator('dialog.stunde input[data-sp=status]').isChecked(), 'Haken „fertig geplant“ ist gesetzt');
     await p.click('dialog.stunde button:has-text("Bearbeiten")'); await p.waitForTimeout(200);
-    pruefe(await p.locator('dialog.stunde textarea[name=einstieg]').count() === 1, 'Fertig geplante Stunde bleibt bearbeitbar');
+    pruefe(await p.locator('dialog.stunde textarea[aria-label="Text für Einstieg"]').count() === 1, 'Fertig geplante Stunde bleibt bearbeitbar');
     await p.click('dialog.stunde button:has-text("Abbrechen")'); await p.waitForTimeout(200);
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     pruefe(await p.locator('dialog.stunde[open]').count() === 0, 'Esc schließt das Popup');
