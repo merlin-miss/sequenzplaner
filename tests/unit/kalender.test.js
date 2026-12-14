@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import {wd} from '../../src/core/datum.js';
-import {beschriftung, imHalbjahr, kurzDatumZ, monatsListe, relativ, tagArt, tagMarkierung, wochenRaster} from '../../src/core/kalender.js';
+import {beschriftung, imHalbjahr, kurzDatumZ, monatsListe, relativ, tagArt, tagMarkierung, wochenRaster, wochentagDatum} from '../../src/core/kalender.js';
 
 /* Schuljahr 2026/27 mit Zwischenzeugnis am 19.02.2027 (wie in den amtlichen Daten) */
 const sj = {start: '2026-09-14', ende: '2027-07-30', hj: '2027-02-19'};
@@ -113,6 +113,10 @@ describe('Beschriftung und Angaben', () => {
   it('Einzahl bei einer Stunde', () => {
     expect(beschriftung('2026-10-06', {art: 'unterricht', std: 1, ausStd: 0, termine: [], grund: [], leistung: [], name: ''}))
       .toContain('Unterricht 1 Stunde');
+  });
+  it('Wochentag und Datum für die Terminliste', () => {
+    expect(wochentagDatum('2026-12-16')).toBe('Mi, 16.12.');
+    expect(wochentagDatum('2026-10-07')).toBe('Mi, 07.10.');
   });
   it('Zweistelliges Datum für „Als Nächstes“', () => {
     expect(kurzDatumZ('2027-02-08')).toBe('08.02.');

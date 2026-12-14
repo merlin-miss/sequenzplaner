@@ -73,6 +73,9 @@ export function beschriftung(d, m) {
 /* Datum kurz, immer zweistellig: „08.02.“ */
 export const kurzDatumZ = s => zwei(P(s).getDate()) + '.' + zwei(P(s).getMonth() + 1) + '.';
 
+/* Wochentag und Datum für die Terminliste: „Mi, 16.12.“ */
+export const wochentagDatum = s => (['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][wd(s)]) + ', ' + kurzDatumZ(s);
+
 /* Relative Angabe für „Als Nächstes“ */
 export function relativ(d, heuteD) {
   const n = tageZw(heuteD, d);

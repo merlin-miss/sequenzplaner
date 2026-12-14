@@ -1,6 +1,7 @@
 /* Sequenzplaner – Einrichtung: Klassen, Termine, Regeln, Schuljahr und Ferienabgleich (aus app.js ausgelagert) */
 import {OH_URL, angleichen, ferienAusOH, ferienUnterschiede, ohZeitraum, partner, sjAusFerien} from '../core/alltag.js';
 import {TAGE, add, heute, key, kurzD, langD, newId, sumL, tageZw} from '../core/datum.js';
+import {wochentagDatum} from '../core/kalender.js';
 import {sjAktuell, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
 import {parseThemen, stdRegeln} from '../core/fachvorlagen.js';
 import {lehrplanKopf, lehrplanPaket, lehrplanPasst, eigeneAlsLehrplan, istLehrplan, lehrplanPrompt, lehrplanThemen, lpSchluessel, lehrplanUebersicht, parseLehrplan} from '../core/lehrplan.js';
@@ -184,8 +185,8 @@ export function renderTermine() {
   $('tTermine').innerHTML = tl.length ? `<thead><tr><th>Datum</th><th>Termin</th><th class="n h-m">Ausfall</th><th><span class="sr">Aktionen</span></th></tr></thead><tbody>` + tl.map(t => {
     const betr = (t.klassen || []).length ? t.klassen.map(kName).join(', ') : '';
     return `<tr>
-    <td class="nw">${esc(kurzD(t.von))}${t.bis && t.bis !== t.von ? ' – ' + esc(kurzD(t.bis)) : ''}${t.ganztags === false ? `<br><span class="hint">${esc(t.stVon)}.–${esc(t.stBis)}. Std.</span>` : ''}</td>
-    <td><strong>${esc(t.titel)}</strong><br><span class="tag h-m ${ARTEN[t.art]?.c || ''}">${esc(ARTEN[t.art]?.n || t.art)}</span>${betr ? `<br><span class="hint">${esc(betr)}</span>` : ''}</td>
+    <td class="nw">${esc(wochentagDatum(t.von))}${t.bis && t.bis !== t.von ? ' – ' + esc(wochentagDatum(t.bis)) : ''}${t.ganztags === false ? `<br><span class="hint">${esc(t.stVon)}.–${esc(t.stBis)}. Std.</span>` : ''}</td>
+    <td><strong>${esc(t.titel)}</strong><span class="hint h-m"> · ${esc(ARTEN[t.art]?.n || t.art)}</span>${betr ? `<br><span class="hint">${esc(betr)}</span>` : ''}</td>
     <td class="n h-m">${ARTEN[t.art]?.aus ? verlust(t) + ' Std.' : '–'}</td>
     <td class="n"><details class="menu re"><summary class="btn sm" aria-label="Aktionen für ${esc(t.titel)}">⋯</summary><div class="pop"><button type="button" data-act="tmEdit" data-v="${esc(t.id)}">Bearbeiten</button><button type="button" class="red" data-act="tmDel" data-v="${esc(t.id)}">Löschen</button></div></details></td></tr>`;
   }).join('') + '</tbody>'

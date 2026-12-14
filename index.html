@@ -39,10 +39,10 @@
 <section class="view" id="v-kalender"><div class="wrap sec">
   <div class="head">
     <div><span class="eyebrow" id="kEyebrow">Kalender</span><h2 id="kTitel">Alle Klassen</h2><p id="kSub"></p></div>
-    <div class="kklassen" id="kKlassen" role="group" aria-label="Klasse wählen" hidden></div>
   </div>
   <div class="kal">
     <div class="kmain">
+    <div class="kklassen" id="kKlassen" role="group" aria-label="Klasse wählen" hidden></div>
       <div class="kzeile">
         <div class="seg2" id="kHj" role="group" aria-label="Zeitraum"></div>
         <div class="kaktion">
@@ -51,7 +51,7 @@
         </div>
       </div>
       <div class="panel klegend" role="group" aria-label="Legende">
-        <span><i class="dd u probe" aria-hidden="true"><span class="c">2 Std.</span></i>Unterricht</span>
+        <span><i class="dd u probe" aria-hidden="true"></i>Unterricht</span>
         <span><i class="dd fe probe" aria-hidden="true"></i>Ferien</span>
         <span><i class="dd ft probe" aria-hidden="true"></i>Feiertag</span>
         <span><i class="dd aus probe" aria-hidden="true"></i>Ausfall</span>
@@ -65,7 +65,7 @@
     </aside>
   </div>
   <div class="panel tlist">
-    <div class="tkopf"><h3 id="tmTitel">Termine</h3><div class="filt"><input type="search" id="tmQ" placeholder="Termine durchsuchen …" aria-label="Termine durchsuchen"><select id="tmArt" aria-label="Art filtern"></select></div></div>
+    <div class="tkopf"><h3 id="tmTitel" class="sr">Termine</h3><div class="filt"><input type="search" id="tmQ" placeholder="Termine durchsuchen …" aria-label="Termine durchsuchen"><select id="tmArt" aria-label="Art filtern"></select></div></div>
     <table class="tl" id="tTermine"></table>
   </div>
 </div></section>
