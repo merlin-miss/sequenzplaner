@@ -1,9 +1,9 @@
 /* Sequenzplaner – Ansicht „Woche“, Ist-Stand, Klassenbuch, Heute-Karte (aus app.js ausgelagert) */
 import {ampel, ausfallEintragen, ausfallFolgen} from '../core/alltag.js';
 import {P, add, heute, key, kurzD, kurzT, kw, langD, newId, stdLabel, sumL, wd} from '../core/datum.js';
-import {sjInfo, tage} from '../core/schuljahr.js';
 import {pin, zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
+import {sjInfo, sjLabel, sjNachDatum, tage} from '../core/schuljahr.js';
 import {ARTEN, S, allg, plan} from '../core/zustand.js';
 import {$, an, app, esc, fachName, kLabel, toast, ui} from './helfer.js';
 import {openForm} from './ical.js';
@@ -14,8 +14,6 @@ import {TYPEN, WT, zeiten} from './planung.js';
 import {put} from './speicher.js';
 import {merk, planSetzen} from './verschieben.js';
 
-/* ---------- Wochenwahl: aktuelle Woche und Grenzen (4 Wochen zurück, 3 voraus, z. B. KW 47 bis KW 1) ---------- */
-const WOCHEN_ZURUECK = 4, WOCHEN_VORAUS = 3;
 
 /* ---------- Ist-Stand: abhaken, teilweise, ausgefallen ---------- */
 const CKSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -117,16 +115,18 @@ export function stundeVon(v) { const [kid, kk] = v.split(/\|(.+)/), k = S.klasse
 export const montag = d => { let m = d; while (wd(m) !== 1) m = add(m, -1); return m; };
 export const aktWoche = () => wd(heute()) >= 6 ? add(montag(heute()), 7) : montag(heute());
 export const wocheStart = () => ui.woche || aktWoche();
-export const wocheGrenzen = () => ({min: add(aktWoche(), -7 * WOCHEN_ZURUECK), max: add(aktWoche(), 7 * WOCHEN_VORAUS)});
 /* neuer Wert für ui.woche, n Wochen weiter (begrenzt; die aktuelle Woche heißt ''), ohne ui zu ändern */
-export function wocheSchritt(n) { const {min, max} = wocheGrenzen(), ziel = add(wocheStart(), 7 * n), g = ziel < min ? min : ziel > max ? max : ziel; return g === aktWoche() ? '' : g; }
+/* Die Woche ist ein Versatz zur aktuellen Woche, ohne Obergrenze. Die aktuelle Woche heißt ''. */
+export function wocheSchritt(n) { const ziel = add(wocheStart(), 7 * n); return ziel === aktWoche() ? '' : ziel; }
+/* Schuljahr einer Woche: Datum bestimmt das Schuljahr, nicht die Auswahl oben. Stunden, Ferien und Klassen kommen aus diesem Jahr. */
+export const wocheSj = mo => sjNachDatum(mo);
 /* „14.12. – 18.12.2026“ (über den Jahreswechsel mit beiden Jahren) */
 export function zeitraum(mo) {
   const a = P(mo), b = P(add(mo, 4)), t = d => String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.';
   return a.getFullYear() === b.getFullYear() ? `${t(a)} – ${t(b)}${b.getFullYear()}` : `${t(a)}${a.getFullYear()} – ${t(b)}${b.getFullYear()}`;
 }
 export function wocheDaten(mo, alle = false) {
-  const ks = klassenSj(ui.sj), kSel = alle ? null : ks.find(k => k.id === ui.klasse), sel = kSel ? [kSel] : ks, bis = add(mo, 4), out = [];
+  const ks = klassenSj(wocheSj(mo)), kSel = alle ? null : ks.find(k => k.id === ui.klasse), sel = kSel ? [kSel] : ks, bis = add(mo, 4), out = [];
   for (const k of sel) {
     const sj = sjInfo(k.sj), T = tage(sj), p = plan(k.id), alle = stunden(k, sj, T).filter(s => s.d >= mo && s.d <= bis);
     const voll = p ? zuordnen(k, p).rows : [];
@@ -145,8 +145,8 @@ function fokusZurueck(f) {
 }
 export function renderWoche() { const f = fokusMerken(); renderWocheInnen(); fokusZurueck(f); }
 /* Klassenwahl als Segmentcontrol oben auf der Seite (filtert alles darunter) */
-function klassenWahl() {
-  const ks = klassenSj(ui.sj), el = $('wKlassen');
+function klassenWahl(sj) {
+  const ks = klassenSj(sj), el = $('wKlassen');
   el.innerHTML = ks.length ? `<div class="seg2 wseg" role="group" aria-label="Klasse wählen"><button type="button" data-act="kl" data-v="" aria-pressed="${!ui.klasse}">Alle Klassen</button>${ks.map(k => `<button type="button" data-act="kl" data-v="${esc(k.id)}" aria-pressed="${ui.klasse === k.id}">${esc(kLabel(k))}</button>`).join('')}</div>` : '';
 }
 /* Planungsstatus einer Stunde: geplant = Plan-Eintrag mit gesetztem Attribut `geplant` oder schon gehalten */
@@ -171,8 +171,8 @@ export async function slotUmschalten(v) {
   await planSetzen(p, p.items.map(x => x.id === it.id ? {...x, geplant: !x.geplant} : x), it.geplant ? 'Als nicht geplant markiert.' : 'Als geplant markiert.');
 }
 function wochenplanHtml(mo, out, kSel, T, tm) {
-  const hd = heute(), sj = sjInfo(ui.sj), {min, max} = wocheGrenzen(), ersteW = mo <= min, letzteW = mo >= max;
-  const kopf = `<div class="wkopf"><button type="button" class="btn wpf" data-act="wk" data-v="-1" aria-label="Vorige Woche"${ersteW ? ' disabled' : ''}>‹</button><div class="wkw"><span class="kwl">KW ${kw(mo)}</span><span class="zr">${esc(zeitraum(mo))}</span></div><button type="button" class="btn wpf" data-act="wk" data-v="1" aria-label="Nächste Woche"${letzteW ? ' disabled' : ''}>›</button><button type="button" class="btn" data-act="wk" data-v="0" aria-label="Zur aktuellen Woche springen"${mo === aktWoche() ? ' aria-current="date"' : ''}>Heute</button></div>`;
+  const hd = heute(), sj = sjInfo(wocheSj(mo));
+  const kopf = `<div class="wkopf"><button type="button" class="btn wpf" data-act="wk" data-v="-1" aria-label="Vorige Woche">‹</button><div class="wkw"><span class="kwl">KW ${kw(mo)}</span><span class="zr">${esc(zeitraum(mo))}</span></div><button type="button" class="btn wpf" data-act="wk" data-v="1" aria-label="Nächste Woche">›</button><button type="button" class="btn" data-act="wk" data-v="0" aria-label="Zur aktuellen Woche springen"${mo === aktWoche() ? ' aria-current="date"' : ''}>Heute</button></div>`;
   const leg = '<div class="wleg" aria-label="Legende"><span class="ok"><i></i>Geplant</span><span class="no"><i></i>Nicht geplant</span></div>';
   let cols = '';
   for (let i = 0; i < 5; i++) {
@@ -184,8 +184,8 @@ function wochenplanHtml(mo, out, kSel, T, tm) {
   return `<section class="panel wplan" aria-label="Wochenplan">${kopf}${leg}<div class="wcols">${cols}</div></section>`;
 }
 function renderWocheInnen() {
-  klassenWahl();
-  const mo = wocheStart(), T = tage(sjInfo(ui.sj));
+  const mo = wocheStart(), sjW = wocheSj(mo), T = tage(sjInfo(sjW));
+  klassenWahl(sjW);
   const {sel, kSel, out} = wocheDaten(mo);
   $('wHead').classList.add('neu'); $('wStats').classList.add('kpis'); $('wStats').hidden = false;
   $('wEyebrow').textContent = ''; $('wSub').textContent = '';
@@ -193,9 +193,10 @@ function renderWocheInnen() {
   const zaehl = out.filter(o => !planAus(o));
   const kpi = [[sumL(zaehl.map(o => o.r)), 'Wochenstunden', ''], [sumL(zaehl.filter(o => o.it && (o.it.typ === 'sa' || o.it.typ === 'ka')).map(o => o.r)), 'Leistungsnachweise diese Woche', ''], [sumL(zaehl.filter(o => !istGeplant(o)).map(o => o.r)), 'Noch nicht geplant', ' offen']];
   $('wStats').innerHTML = kpi.map(([n, l, c]) => `<div class="stat${c}"><b>${n}</b><span>${esc(l)}</span></div>`).join('');
-  if (!sel.length) { $('wBody').innerHTML = '<div class="panel"><div class="acts"><span class="hint">Noch keine Klassen für dieses Schuljahr.</span><button class="btn sm pri" data-act="klNeu">Erste Klasse anlegen</button></div></div>'; return; }
-  const tm = termineSj(ui.sj).filter(t => !kSel || betrifft(t, kSel));
-  $('wBody').innerHTML = wochenplanHtml(mo, out, kSel, T, tm) + todoKarte(mo, sel) + `<div class="wmehr">${ampelLeiste(sel)}</div>`;
+  const tm = termineSj(sjW).filter(t => !kSel || betrifft(t, kSel));
+  /* Ohne Klassen in diesem Schuljahr bleibt der Wochenplan mit Pfeilen sichtbar, nur mit Leerzustand und Hinweis */
+  const hinweis = sel.length ? '' : `<div class="panel wleerhinweis"><p class="hint" style="margin:0">Für das Schuljahr ${esc(sjLabel(sjW))} gibt es noch keine Klassen. Unter Einrichtung › Klassen lassen sie sich anlegen.</p></div>`;
+  $('wBody').innerHTML = hinweis + wochenplanHtml(mo, out, kSel, T, tm) + todoKarte(mo, sel) + `<div class="wmehr">${ampelLeiste(sel)}</div>`;
 }
 /* Kopfbereich der Woche: Als Nächstes + To-dos */
 export const TODO_AUTO = () => S.einstellungen.find(x => x.id === 'todoAuto')?.done || {};

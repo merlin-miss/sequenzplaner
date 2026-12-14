@@ -104,8 +104,14 @@ pruefe(await p.locator('.ampl .ampc').count() === 3, 'Woche: Ampel je Klasse');
 pruefe(await p.locator('#wStats .stat').count() === 3 && /Meine Woche/.test(await p.textContent('#wTitel')), 'Woche: Überschrift „Meine Woche“ und drei Kennzahlen');
 pruefe(/^KW \d+$/.test(await p.textContent('.wplan .kwl')) && /^\d\d\.\d\d\. – \d\d\.\d\d\.\d{4}$/.test(await p.textContent('.wplan .zr')), 'Woche: Kopfleiste mit KW und Zeitraum');
 if (process.env.SCREENSHOTS) await p.screenshot({path: process.env.SCREENSHOTS + '/woche-alle.png', fullPage: true});
-for (let i = 0; i < 6; i++) if (await p.locator('.wplan [data-act=wk][data-v="-1"]').isEnabled()) await p.click('.wplan [data-act=wk][data-v="-1"]');
-pruefe(await p.locator('.wplan [data-act=wk][data-v="-1"]').isDisabled(), 'Woche: Pfeil „vorige Woche“ ist am Anfang deaktiviert');
+/* Navigation ohne Grenze: weit in die Zukunft und Vergangenheit, Leerzustand statt Fehler */
+const zr = () => p.textContent('.wplan .zr');
+const vor = await zr();
+await p.evaluate(n => { for (let i = 0; i < n; i++) document.querySelector('.wplan [data-act="wk"][data-v="1"]').click(); }, 45);
+pruefe(await p.locator('.wplan [data-act=wk][data-v="1"]').isEnabled() && /2027/.test(await zr()), `Woche: Pfeil vorwärts ohne Grenze (${vor} → ${await zr()})`);
+pruefe(/Für das Schuljahr 2027\/28 gibt es noch keine Klassen|Kein Unterricht|Stunden|Klassen/.test(await p.textContent('#wBody')), 'Woche: Leerzustand im Schuljahr ohne Daten, kein Fehler');
+await p.evaluate(n => { for (let i = 0; i < n; i++) document.querySelector('.wplan [data-act="wk"][data-v="-1"]').click(); }, 120);
+pruefe(/2025/.test(await zr()) && await p.locator('.wplan [data-act=wk][data-v="-1"]').isEnabled(), `Woche: Pfeil rückwärts ohne Grenze (${await zr()})`);
 await p.click('.wplan [data-act=wk][data-v="0"]'); await p.waitForTimeout(200);
 pruefe(await p.locator('.wplan [data-act=wk][data-v="-1"]').isEnabled(), 'Woche: „Heute“ springt zurück');
 const slot = p.locator('.wplan button.slot').first();
