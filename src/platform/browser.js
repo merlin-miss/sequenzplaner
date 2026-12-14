@@ -3,6 +3,7 @@
    KI mit eigenem Schlüssel (Anthropic, OpenAI, Gemini, Mistral oder eigener Server), der nur in diesem Browser gespeichert wird. */
 import {kiBereich} from './ki-anbieter.js';
 import {kartenSpeicher} from './kartenspeicher.js';
+import {jetztPruefen} from './pwa-update.js';
 import {stempel} from '../core/sicherung.js';
 
 const DB_NAME = 'sequenzplaner', DB_STORE = 'sammlungen', KEY_NAME = 'sequenzplaner-ki-schluessel';
@@ -107,13 +108,18 @@ export function einstellungenHtml() {
   return `<h3>Web-App auf diesem Gerät</h3>
     <p class="hint" style="margin-top:-4px">${esc(ort + schutz)}</p>${install}
     <p class="hint">Stand vom Rechner übernehmen: dort unter Datensicherung „Herunterladen“, die Datei aufs Handy schicken (z. B. AirDrop oder iCloud Drive) und hier unten wiederherstellen. Wiederherstellen ergänzt nur. Für einen sauberen Neustart vorher die Daten auf diesem Gerät löschen (das entfernt auch die automatischen Sicherungsstände).</p>
-    ${db ? '<div class="row first" style="gap:8px;flex-wrap:wrap;margin:0 0 10px"><button class="btn" data-act="pl:allesLoeschen">Daten auf diesem Gerät löschen</button></div>' : ''}
+    <div class="row first" style="gap:8px;flex-wrap:wrap;margin:0 0 10px"><button class="btn" data-act="pl:update">Nach neuer Version suchen</button>${db ? '<button class="btn" data-act="pl:allesLoeschen">Daten auf diesem Gerät löschen</button>' : ''}</div>
     ${ki.html()}`;
 }
 
 export async function aktion(act, {toast, neu}) {
   if (ki.behandelt(act)) return ki.aktion(act, {toast, neu});
   try {
+    if (act === 'pl:update') {
+      const neu = await jetztPruefen();
+      toast(neu === null ? 'Hier gibt es keine automatischen Updates. Die installierte Web-App holt neue Versionen selbst.' : neu ? 'Eine neue Version wird geladen. Gleich erscheint ein Hinweis zum Neuladen.' : 'Du hast die neueste Version.');
+      return;
+    }
     if (act === 'pl:allesLoeschen' && db) {
       /* zweimal tippen wie überall in der App */
       const b = document.querySelector('[data-act="pl:allesLoeschen"]');
