@@ -24,8 +24,10 @@ const vorbelegung = (fach, kl) => ln(regelAus([...S.regeln, ...stdRegeln([fach],
 
 /* Fach der Eingabe: vorhandenes aus der Liste oder das neue (Kürzel wie beim Speichern) */
 const fachVon = d => d.fach === NEU ? neuesFach(d.fachNeu, listen().faecher) : listen().faecher.find(f => f.k === d.fach);
+/* Klassenname: die Jahrgangsstufe steht als fester Vorsatz vor dem Eingabefeld, d.name ist nur der Rest („a“ → „8a“) */
+const nameVon = d => `${Number(d.jgst) || ''}${String(d.name ?? '')}`.trim();
 /* ungespeicherter Entwurf der Klasse aus dem Zustand; wird erst in speichern() mit Kennung abgelegt */
-const entwurf = (d, fach) => ({id: '', sj: ui.sj, name: String(d.name).trim(), fach: fach.k, jgst: Number(d.jgst) || '', kurs: d.kurs, zeitraum: d.zeitraum,
+const entwurf = (d, fach) => ({id: '', sj: ui.sj, name: nameVon(d), fach: fach.k, jgst: Number(d.jgst) || '', kurs: d.kurs, zeitraum: d.zeitraum,
   slots: d.slots, wechsel: !!d.wechsel && d.slots2.length > 0, slots2: d.wechsel ? d.slots2 : [], notiz: ''});
 /* Lehrplangruppe (Fach, Stufe, Kursart) der Klasse; „Als Lehrplan übernehmen“ ist nur für genau diese Gruppe vorgemerkt */
 const gruppe = kl => lpSchluessel({fach: kl.fach, jgst: kl.jgst, kurs: kl.kurs});
@@ -54,7 +56,7 @@ export function startAssistent() {
     {k: 'fach', l: 'Fach', t: 'select', o: [...L.faecher.map(f => [f.k, f.n]), [NEU, 'Anderes Fach …']], full: true},
     {k: 'fachNeu', l: 'Name des neuen Fachs', full: true},
     {k: 'jgst', l: 'Jahrgangsstufe', t: 'num'}, {k: 'kurs', l: 'Kursart', t: 'select', o: L.kurse.map(f => [f.k, f.n])},
-    {k: 'name', l: 'Name der Klasse oder des Kurses (z. B. 8a, Q12 inf1)', full: true, req: 'Bitte einen Namen für die Klasse eintragen, z. B. 8a.'},
+    {k: 'name', l: 'Name der Klasse oder des Kurses (z. B. a für 8a)', full: true, vor: 'jgst', req: 'Bitte einen Namen für die Klasse eintragen, z. B. a für 8a.'},
     {k: 'foto', t: 'foto', ziel: 'slots', l: 'Die KI liest deinen Stundenplan (Foto oder Screenshot) und kreuzt die Stunden dieser Klasse unten an.'},
     {k: 'slots', l: 'Stunden im Stundenplan (antippen)', t: 'plan', req: 'Bitte mindestens eine Stunde im Stundenplan antippen.'},
     {k: 'zeitraum', l: 'Zeitraum', t: 'select', o: [['jahr', 'ganzes Schuljahr'], ['hj1', 'nur 1. Halbjahr'], ['hj2', 'nur 2. Halbjahr']], full: true},

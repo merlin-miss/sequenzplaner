@@ -149,6 +149,11 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}
 .gen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .gen .full{grid-column:1/-1}
 @media(max-width:480px){.gen{grid-template-columns:minmax(0,1fr)}}
+/* fester Vorsatz vor einem Eingabefeld (Jahrgangsstufe vor dem Klassennamen); die Fehlermeldung bricht in eine eigene Zeile */
+.vorwort{display:flex;flex-wrap:wrap;align-items:stretch}
+.vorwort .vor{display:flex;align-items:center;padding:0 2px 0 12px;min-height:44px;background:var(--pan);border:1px solid var(--line);border-right:0;border-radius:12px 0 0 12px;font-size:16px;font-weight:700;white-space:pre}
+.vorwort input{flex:1;width:auto;border-radius:0 12px 12px 0}
+.vorwort .fehl{flex-basis:100%}
 .sw{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 .checks{display:flex;flex-wrap:wrap;gap:4px 16px}
 .checks label{display:flex;gap:8px;align-items:center;min-height:36px}
