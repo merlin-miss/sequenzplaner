@@ -218,16 +218,7 @@ export function startAssistent() {
       () => { const x = {}; lies(x, felder3); d.ln = ln(x); weiter(schritt2); },
       {nachRender: form => {
         form.querySelector('.gen').insertAdjacentHTML('afterbegin', `<p class="hint full wzeinl">${esc(einl)}</p>`);
-        /* Zahlen über Knöpfe „−“ und „+“ verändern; sie nutzen den Schrittweiten-Mechanismus des Feldes (Grenzen 0 bis 9) */
-        const namen = {sa: 'Schulaufgaben', ka: 'Kurzarbeiten', ex: 'Stegreifaufgaben'};
-        for (const k of ['sa', 'ka', 'ex']) {
-          const el = $('f-' + k); if (!el) continue;
-          Object.assign(el, {min: 0, max: 9, step: 1});
-          const weg = (t, ax, dir) => Object.assign(document.createElement('button'), {type: 'button', className: 'wzpfeil', textContent: t, ariaLabel: `${namen[k]} ${ax}`,
-            onclick: () => { dir < 0 ? el.stepDown() : el.stepUp(); el.dispatchEvent(new Event('input', {bubbles: true})); }});
-          const zeile = document.createElement('div'); zeile.className = 'wzzahl';
-          el.before(zeile); zeile.append(weg('−', 'verringern', -1), el, weg('+', 'erhöhen', 1));
-        }
+        for (const k of ['sa', 'ka', 'ex']) { const el = $('f-' + k); if (el) Object.assign(el, {min: 0, max: 9, step: 1}); }
       }});
   };
 
