@@ -27,7 +27,7 @@ import {dbStore, del, memStore, put} from './ui/speicher.js';
 import {cmdkAuf, initSuche1} from './ui/suche.js';
 import {ichKannDlg, ichKannPdf, ichKannText, spiralKi, vertretungDlg, vertretungPdf, vtStundeDlg} from './ui/unterrichtshilfen.js';
 import {drag, initVerschieben1, merk, planSetzen, rueckgaengig} from './ui/verschieben.js';
-import {alleAb, editItem, ist, kbText, kopieren, pufNutz, pufferNutzen, renderWoche, slotUmschalten, stundeVon, wocheSchritt, wocheStart, wocheText} from './ui/woche.js';
+import {alleAb, editItem, ist, kbText, kopieren, pufNutz, pufferNutzen, slotUmschalten, stundeVon, wocheSchritt, wocheStart, wocheText} from './ui/woche.js';
 
 initHelfer1();
 initAbgleich1();
@@ -76,7 +76,6 @@ document.addEventListener('click', async ev => {
   else if (act === 'entkoppeln') { const k = pk(); if (k) entkoppeln(k); }
   else if (act === 'ferOH') ferOH();
   else if (act === 'seqVon') { const k = pk(); if (k) { closeDlg(); seqUebernehmenDlg(k); } }
-  else if (act === 'wVoll') { ui.wVoll = v; renderWoche(); saveUi(); scrollTo({top: 0}); }
   else if (act === 'mat' || act === 'haEdit') { const {k, r} = stundeVon(v); if (!r?.it) return; const p = plan(k.id);
     if (act === 'mat') await planSetzen(p, p.items.map(x => x.id === r.it.id ? {...x, mat: !x.mat} : x), r.it.mat ? 'Als nicht vorbereitet markiert.' : 'Als vorbereitet markiert.');
     else openForm('Hausaufgabe · ' + kLabel(k) + ', ' + kurzD(r.d), [{k: 'ha', l: 'Hausaufgabe bis zur nächsten Stunde (leer lassen zum Entfernen)', t: 'area'}], {ha: r.it.ha || ''}, async f => { await planSetzen(plan(k.id), plan(k.id).items.map(x => x.id === r.it.id ? {...x, ha: f.ha.trim()} : x), f.ha.trim() ? 'Hausaufgabe gespeichert. Sie erscheint in der nächsten Stunde.' : 'Hausaufgabe entfernt.'); }); }
@@ -164,7 +163,7 @@ document.addEventListener('change', async ev => {
   if (ev.target.dataset?.todo) { const id = 'todo-' + wocheStart(), d = S.einstellungen.find(x => x.id === id); if (d) await put('einstellungen', {...d, items: d.items.map(x => x.id === ev.target.dataset.todo ? {...x, done: ev.target.checked} : x)}); return; }
   if (ev.target.dataset?.todoAuto) { const d = S.einstellungen.find(x => x.id === 'todoAuto') || {id: 'todoAuto', done: {}}; await put('einstellungen', {...d, done: {...d.done, [ev.target.dataset.todoAuto]: ev.target.checked}}); return; }
   if (ev.target.dataset?.uiopt) { const t = ev.target, k = t.dataset.uiopt; ui[k] = t.type === 'checkbox' ? t.checked : ['bkErinnern', 'bkAuto', 'bkBehalten'].includes(k) ? Number(t.value) || 0 : t.value; saveUi();
-    if (k === 'ruhig') darst_(); else if (k === 'wVoll' && view() === 'woche') renderWoche(); else if (k === 'bkErinnern' || k === 'bkAuto') renderEinst(); else if (k === 'bkBehalten') sbAufraeumen(); else if (k === 'abglAuto') { renderEinst(); abglAuto(); }
+    if (k === 'ruhig') darst_(); else if (k === 'bkErinnern' || k === 'bkAuto') renderEinst(); else if (k === 'bkBehalten') sbAufraeumen(); else if (k === 'abglAuto') { renderEinst(); abglAuto(); }
     toast(k === 'start' ? 'Gilt beim nächsten Öffnen.' : 'Gespeichert.'); return; }
   if (ev.target.dataset?.plchg) { platform.aktion(ev.target.dataset.plchg, {toast, neu: () => { $('platOpt').innerHTML = platform.einstellungenHtml(); }}); return; }
   if (ev.target.dataset?.ui === 'kiAuto') { ui.kiAuto = ev.target.checked; saveUi(); document.querySelectorAll('[data-ui=kiAuto]').forEach(x => x.checked = ev.target.checked); return; }
