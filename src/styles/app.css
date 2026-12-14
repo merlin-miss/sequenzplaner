@@ -29,6 +29,9 @@ a{color:var(--blue)}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto}
 .brand svg{width:34px;height:34px;flex:none}
 .top h1{font-size:20px;font-weight:700}
+/* Versionsanzeige oben rechts (nur Entwicklung und Nicht-main-Builds) */
+.buildnr{font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut);opacity:.75;align-self:center;white-space:nowrap;cursor:help;user-select:all}
+.buildnr[hidden]{display:none}
 .nav{display:flex;gap:2px;background:var(--pan);border:1px solid var(--line);border-radius:999px;padding:4px;overflow-x:auto;scrollbar-width:none}
 .nav a{flex:none;color:var(--mut);text-decoration:none;padding:8px 16px;border-radius:999px;font-weight:600;font-size:15px;min-height:40px;display:inline-flex;align-items:center;white-space:nowrap}
 .nav a:hover{color:var(--ink)}
