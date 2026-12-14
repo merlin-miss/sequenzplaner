@@ -258,10 +258,10 @@ body.dnd,body.dnd *{user-select:none;-webkit-user-select:none;cursor:grabbing!im
 .pop small{display:block;color:var(--mut);font-size:12px}
 /* Kalender: Monatskarten */
 /* Kalender: ruhige Kacheln, wenige klar unterscheidbare Markierungen. Farben als Tokens, hell und dunkel über light-dark(). */
-#v-kalender{--kal-akz:light-dark(#be123c,#fda4af);--kal-akz-weich:light-dark(#ffe4e8,color-mix(in srgb,#fb7185 20%,var(--card)));--kal-lila:light-dark(#5b21b6,#ddd6fe);--kal-lila-weich:light-dark(#ede9fe,color-mix(in srgb,#a78bfa 18%,var(--card)));--kal-lila-linie:light-dark(#c4b5fd,#6d4fb0);--kal-orange:light-dark(#ea580c,#fb923c);--kal-schraffur:light-dark(#cfc6cb,#4f414b);--kal-schraffur-hell:light-dark(#fbf9fa,#241a20)}
-#v-kalender .head{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+#v-kalender{--kal-akz:light-dark(#be123c,#fda4af);--kal-akz-weich:light-dark(#ffe4e8,color-mix(in srgb,#fb7185 20%,var(--card)));--kal-lila:light-dark(#5b21b6,#ddd6fe);--kal-lila-weich:light-dark(#dcd2f7,color-mix(in srgb,#a78bfa 18%,var(--card)));--kal-lila-linie:light-dark(#c4b5fd,#6d4fb0);--kal-orange:light-dark(#ea580c,#fb923c);--kal-neutral:light-dark(#f1ecee,#2a2026);--kal-schraffur:light-dark(#cfc6cb,#4f414b);--kal-schraffur-hell:light-dark(#fbf9fa,#241a20)}
+#v-kalender .head{display:block}
 #v-kalender h2#kTitel{font-size:40px;line-height:1.1;font-weight:800;letter-spacing:-.03em}
-.kklassen{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.kklassen{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start;margin-bottom:16px}
 .kklassen[hidden]{display:none}
 .seg2{display:inline-flex;background:var(--pan);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
 .seg2 button{border:0;background:transparent;border-radius:999px;padding:6px 13px;font-weight:600;font-size:14px;color:var(--mut);min-height:36px;display:inline-flex;align-items:center;gap:6px}
@@ -290,7 +290,7 @@ body.dnd,body.dnd *{user-select:none;-webkit-user-select:none;cursor:grabbing!im
 .mg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 .mg .wh{font-size:12px;color:var(--mut);text-align:center;padding-bottom:4px;font-weight:500}
 .dd{position:relative;min-height:40px;min-width:0;border:0;margin:0;padding:6px 3px;border-radius:8px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font:inherit;color:var(--ink);background:none;overflow:hidden}
-.dd .n{font-size:14px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.dd .n{font-size:14px;font-weight:500;line-height:1.2;font-variant-numeric:tabular-nums}
 .dd .cap,.dd .c{font-size:12px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dd .cap{color:var(--mut);font-weight:500}
 .dd .c{font-weight:600}
@@ -298,8 +298,8 @@ body.dnd,body.dnd *{user-select:none;-webkit-user-select:none;cursor:grabbing!im
 .dd.leer{visibility:hidden}
 .dd.vor{color:var(--mut);font-weight:500}
 .dd.vor .n{font-weight:500}
-.dd.sch{box-shadow:inset 0 0 0 1px var(--line)}
-.dd.u{background:var(--kal-akz-weich)}
+.dd.sch{background:var(--kal-neutral)}
+.dd.u{background:var(--kal-akz-weich)}.dd.u .n,.dd.aus .n{font-weight:700}
 .dd.u .c{color:var(--kal-akz)}
 .dd.aus{background:var(--kal-lila-weich)}
 .dd.aus .c{color:var(--kal-lila)}
@@ -319,9 +319,9 @@ button.dd:hover{box-shadow:inset 0 0 0 2px var(--ink)}
 .tlist{margin-top:24px}
 .tkopf{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:16px}
 .tkopf h3{margin:0 auto 0 0}
-.tkopf .filt{display:flex;flex-wrap:wrap;gap:8px}
-.tkopf #tmQ{width:min(280px,100%)}
-.tkopf #tmArt{width:auto;min-width:160px}
+.tkopf .filt{display:flex;flex:1 1 auto;gap:8px;min-width:0}
+.tkopf #tmQ{flex:1 1 auto;min-width:0}
+.tkopf #tmArt{width:auto;min-width:160px;flex:none}
 table.tl{width:100%;border-collapse:separate;border-spacing:0 8px}
 table.tl th{font-size:12px;color:var(--mut);font-weight:600;text-align:left;padding:0 16px;border:0}
 table.tl td{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 16px;vertical-align:middle;font-size:14px}
