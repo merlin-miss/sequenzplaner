@@ -1,5 +1,5 @@
 /* Sequenzplaner – KI-Funktionen: Stundenthemen, Stundenverlauf, Stundenplan per Foto (aus app.js ausgelagert) */
-import {add, heute, kurzD, kurzT, stdLabel} from '../core/datum.js';
+import {heute, kurzD, kurzT, stdLabel} from '../core/datum.js';
 import {zuordnen} from '../core/sequenz.js';
 import {plan, thema} from '../core/zustand.js';
 import {render, view} from './ansichten.js';
@@ -10,7 +10,7 @@ import {matById} from './material.js';
 import {busy, pick, zeiten} from './planung.js';
 import {put} from './speicher.js';
 import {merk, planSetzen} from './verschieben.js';
-import {kbText, renderWoche, stundeVon, wocheStart} from './woche.js';
+import {kbText, renderWoche, stundeVon, wocheSchritt} from './woche.js';
 
 /* ---------- KI: Stundenthemen ---------- */
 export async function kiTitel(k, p, alle, nurTh) {
@@ -104,7 +104,7 @@ export function initKi1() {
   });
   document.addEventListener('touchstart', ev => { if (view() !== 'woche' || ev.touches.length !== 1 || ev.target.closest('button,a,input,textarea,select,details,.menu')) { wisch = null; return; } wisch = {x: ev.touches[0].clientX, y: ev.touches[0].clientY}; }, {passive: true});
   document.addEventListener('touchend', ev => { if (!wisch) return; const t = ev.changedTouches[0], dx = t.clientX - wisch.x, dy = t.clientY - wisch.y; wisch = null;
-    if (Math.abs(dx) > 70 && Math.abs(dy) < 45) { ui.woche = add(wocheStart(), dx < 0 ? 7 : -7); render(); toast(dx < 0 ? 'Nächste Woche' : 'Vorige Woche'); } }, {passive: true});
+    if (Math.abs(dx) > 70 && Math.abs(dy) < 45) { ui.woche = wocheSchritt(dx < 0 ? 1 : -1); render(); toast(dx < 0 ? 'Nächste Woche' : 'Vorige Woche'); } }, {passive: true});
   matchMedia('(max-width: 640px)').addEventListener?.('change', () => { if (view() === 'woche') renderWoche(); });
 }
 
