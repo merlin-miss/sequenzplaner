@@ -29,9 +29,10 @@ import {dbStore, del, memStore, put} from './ui/speicher.js';
 import {cmdkAuf, initSuche1} from './ui/suche.js';
 import {ichKannDlg, ichKannPdf, ichKannText, spiralKi, vertretungDlg, vertretungPdf, vtStundeDlg} from './ui/unterrichtshilfen.js';
 import {drag, initVerschieben1, merk, planSetzen, rueckgaengig} from './ui/verschieben.js';
-import {alleAb, editItem, ist, kbText, kopieren, pufNutz, pufferNutzen, slotUmschalten, stundeVon, wocheSchritt, wocheStart, wocheText} from './ui/woche.js';
+import {alleAb, editItem, ist, kbText, kopieren, pufNutz, pufferNutzen, stundeVon, wocheSchritt, wocheStart, wocheText} from './ui/woche.js';
 import {initVersion} from './ui/version.js';
 import {initStundenpopup} from './ui/stundenpopup.js';
+import {stundeOeffnen} from './ui/stundenpopup.js';
 
 initHelfer1();
 initAbgleich1();
@@ -89,7 +90,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'todoDel') { const id = 'todo-' + wocheStart(), d = S.einstellungen.find(x => x.id === id); if (d) await put('einstellungen', {...d, items: d.items.filter(x => x.id !== v)}); }
   else if (act === 'alleAb') { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Wirklich alle abhaken?'; return; } const ks = klassenSj(ui.sj); alleAb(v ? [v] : (ui.klasse ? [ui.klasse] : ks.map(k => k.id))); }
   else if (act === 'wk') { ui.woche = v === '0' ? '' : wocheSchritt(Number(v)); render(); }
-  else if (act === 'wSlot') await slotUmschalten(v);
+  else if (act === 'wSlot') stundeOeffnen(v);
   else if (act === 'matZeig') matZeig(v);
   else if (act === 'verlauf') verlaufDlg(v);
   else if (act === 'lnBau') lnBau(v);

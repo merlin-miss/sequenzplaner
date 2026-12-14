@@ -116,9 +116,23 @@ await p.click('.wplan [data-act=wk][data-v="0"]'); await p.waitForTimeout(200);
 pruefe(await p.locator('.wplan [data-act=wk][data-v="-1"]').isEnabled(), 'Woche: „Heute“ springt zurück');
 const slot = p.locator('.wplan button.slot').first();
 if (await slot.count()) {
-  const vorher = await slot.getAttribute('class'), offenVor = await p.textContent('#wStats .stat.offen b'); await slot.click(); await p.waitForTimeout(400);
-  pruefe((await p.locator('.wplan button.slot').first().getAttribute('class')) !== vorher || await p.textContent('#wStats .stat.offen b') !== offenVor, 'Woche: Klick auf eine Stunde schaltet den Planungsstatus um');
-} else console.log('(kein Stundenblock in dieser Woche, Umschalten nicht geprüft)');
+  /* Klick öffnet das Stundenpopup, Status wechselt erst mit „Stunde fertig geplant“ */
+  await slot.click(); await p.waitForTimeout(300);
+  pruefe(await p.locator('dialog.stunde[open]').count() === 1, 'Woche: Klick auf eine Stunde öffnet das Stundenpopup');
+  pruefe(await p.locator('dialog.stunde[open] [role=dialog], dialog.stunde[open]').first().isVisible(), 'Popup ist sichtbar');
+  if (await p.locator('dialog.stunde button', {hasText: 'Planung ergänzen'}).count()) {
+    pruefe(await p.locator('dialog.stunde button', {hasText: 'Stunde fertig geplant'}).isDisabled(), 'Ohne Inhalt ist „Stunde fertig geplant“ deaktiviert');
+    await p.click('dialog.stunde button:has-text("Planung ergänzen")'); await p.waitForTimeout(200);
+    await p.fill('dialog.stunde textarea[name=einstieg]', 'Kopfrechnen zum Einstieg');
+    await p.click('dialog.stunde button:has-text("Speichern")'); await p.waitForTimeout(500);
+    pruefe(await p.locator('dialog.stunde button', {hasText: 'Stunde fertig geplant'}).isEnabled(), 'Mit Inhalt ist der Status-Knopf aktiv');
+    await p.click('dialog.stunde button:has-text("Stunde fertig geplant")'); await p.waitForTimeout(400);
+    pruefe(await p.locator('dialog.stunde button', {hasText: 'Als in Arbeit markieren'}).count() === 1, 'Status „fertig geplant“ wird gesetzt');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    pruefe(await p.locator('dialog.stunde[open]').count() === 0, 'Esc schließt das Popup');
+    pruefe((await p.locator('.wplan button.slot').first().getAttribute('class')).includes('ok'), 'Der Block wird nach dem Abschluss grün');
+  } else console.log('(erste Stunde hat schon Inhalt, Leerzustand nicht geprüft)');
+} else console.log('(kein Stundenblock in dieser Woche, Popup nicht geprüft)');
 await p.fill('#todoNeu', 'Smoke-To-do'); await p.click('[data-act=todoAdd]'); await p.waitForTimeout(400);
 pruefe((await p.innerText('.wtodo')).includes('Smoke-To-do'), 'Woche: To-do hinzufügen');
 await p.check('.wtodo [data-todo]'); await p.waitForTimeout(300);
