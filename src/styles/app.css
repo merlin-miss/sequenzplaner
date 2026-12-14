@@ -667,7 +667,7 @@ button.slot:hover{box-shadow:var(--sh1)}
 
 /* Stundenpopup nach Entwurf (Design-Datei): Desktop zentriert, Handy unter 640 px als Sheet von unten.
    Maße 14/20 px stammen aus dem Entwurf. Farben über das Theme. */
-dialog.stunde{width:min(600px,calc(100vw - 24px));height:min(720px,calc(100dvh - 48px));max-height:calc(100dvh - 48px);overflow:hidden;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 24px 60px rgba(20,10,14,.18)}
+dialog.stunde{width:min(760px,calc(100vw - 24px));height:min(720px,calc(100dvh - 48px));max-height:calc(100dvh - 48px);overflow:hidden;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 24px 60px rgba(20,10,14,.18)}
 dialog.stunde[open]{animation:spHoch .22s ease-out}
 @keyframes spHoch{from{transform:translateY(16px);opacity:0}}
 .sp-rahmen{display:flex;flex-direction:column;height:100%;min-height:0}
