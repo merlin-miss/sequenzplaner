@@ -11,3 +11,6 @@ src-tauri/gen/schemas/
 dist-pwa/
 src-tauri/binaries/
 src-tauri/apple-ki/bau/
+
+# Lokale Schulbuch-Gliederungen (urheberrechtlich, nicht ins öffentliche Repo)
+/privat/
