@@ -262,6 +262,49 @@ pruefe((await p.locator('#thInfo').innerText()).includes('ZZZ 9') && (await p.lo
 await p.locator('#lpListe label', {hasText: 'Zeichnen'}).click(); await p.waitForTimeout(150);
 pruefe(!(await p.locator('[data-act=lpExp][data-v=datei]').isDisabled()), 'Eingespielter Lehrplan lässt sich wieder auswählen');
 
+/* Gespeicherte Lehrpläne: ansehen, Lernbereiche ändern, löschen (jeweils mit Rückfrage) */
+const lvZ = () => p.locator('#lvListe .lv-zeile', {hasText: 'Zeichnen'});
+const lvLb = () => p.locator('#dlg details.lv-lb');
+pruefe(await p.locator('#lvListe .lv-zeile').count() >= 2 && await lvZ().count() === 1 && !(await p.locator('#lvListe').innerText()).includes('selbst eingetragen'), 'Gespeicherte Lehrpläne: eine Zeile je Lehrplan');
+pruefe(await lvZ().locator('[data-lv=auf]').count() === 1 && await lvZ().locator('[data-lv=weg]').count() === 1 && await lvZ().locator('[data-lv=bearb]').count() === 0, 'Zeile hat Auge und Mülltonne, aber keinen Stift');
+await lvZ().locator('[data-lv=auf]').click(); await p.waitForTimeout(250);
+pruefe(await lvLb().count() === 2 && await p.locator('#dlg details.lv-lb[open]').count() === 0 && (await p.locator('#dlg').innerText()).includes('Zeichnen'), 'Auge öffnet den Lehrplan mit zugeklappten Lernbereichen');
+await p.click('#dlg [data-lv=alle]'); await p.waitForTimeout(100);
+pruefe(await p.locator('#dlg details.lv-lb[open]').count() === 2 && (await p.locator('#dlg').innerText()).includes('rechnen'), '„Alle aufklappen“ zeigt Kompetenzen und Inhalte');
+await lvLb().first().locator('[data-lv=bearb]').click(); await p.waitForTimeout(200);
+await p.fill('#lv-t', 'Zahlen neu'); await p.fill('#lv-s', '12'); await p.fill('#lv-k', 'erste\nzweite');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
+const lvT = await p.locator('#dlg').innerText();
+pruefe(lvT.includes('Zahlen neu') && lvT.includes('ca. 12 Std.') && await lvLb().count() === 2, 'Lernbereich ändern: Titel und Stunden stehen sofort im Dialog');
+await p.click('#dlg [data-lv=neu]'); await p.waitForTimeout(200);
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(200);
+pruefe((await p.locator('#dlg h3').innerText()).includes('Neuer Lernbereich'), 'Neuer Lernbereich ohne Titel wird nicht gespeichert');
+await p.fill('#lv-t', 'Statistik'); await p.fill('#lv-s', '8');
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
+pruefe(await lvLb().count() === 3 && (await p.locator('#dlg').innerText()).includes('Statistik'), 'Neuer Lernbereich erscheint als dritter');
+await lvLb().nth(2).locator('[data-lv=lbweg]').click(); await p.waitForTimeout(200);
+pruefe((await p.locator('#dlg').innerText()).includes('wirklich löschen') && (await p.locator('#dlg').innerText()).includes('Statistik'), 'Lernbereich löschen fragt nach');
+await p.click('#dlg [data-lv=nein]'); await p.waitForTimeout(250);
+pruefe(await lvLb().count() === 3, 'Abbrechen lässt den Lernbereich stehen');
+await lvLb().nth(2).locator('[data-lv=lbweg]').click(); await p.waitForTimeout(200);
+await p.click('#dlg [data-lv=ja]'); await p.waitForTimeout(400);
+pruefe(await lvLb().count() === 2 && !(await p.locator('#dlg').innerText()).includes('Statistik'), '„Ja, löschen“ entfernt den Lernbereich');
+await p.click('#dlg [data-lv=text]'); await p.waitForTimeout(400);
+pruefe((await p.locator('#f-text').inputValue()).includes('Lernbereich 1: Zahlen neu (ca. 12 Std.)') && (await p.locator('#f-text').inputValue()).includes('* erste'), 'Als Text bearbeiten: der Lehrplan steht im Einfüge-Format im Feld');
+await p.fill('#f-text', (await p.locator('#f-text').inputValue()).replace('Zahlen neu', 'Zahlen per Text'));
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
+await p.click('#dlg button[value=save]'); await p.waitForTimeout(800);
+pruefe((await p.locator('#dlg').innerText()).includes('Zahlen per Text') && await lvLb().count() === 2, 'Als Text gespeichert, danach wieder die Lehrplan-Ansicht');
+await p.click('#dlg [data-lv=zu]'); await p.waitForTimeout(300);
+pruefe((await lvZ().innerText()).includes('2 Lernbereiche') && !(await p.locator('#dlg').evaluate(d => d.open)), 'Schließen: die Liste ist aktuell');
+await lvZ().locator('[data-lv=weg]').click(); await p.waitForTimeout(250);
+pruefe((await p.locator('#dlg').innerText()).includes('Diesen Lehrplan wirklich löschen?'), 'Lehrplan löschen fragt nach');
+await p.click('#dlg [data-lv=nein]'); await p.waitForTimeout(250);
+pruefe(await lvZ().count() === 1 && (await p.locator('#thInfo').innerText()).includes('ZZZ 9'), 'Abbrechen lässt den Lehrplan stehen');
+await lvZ().locator('[data-lv=weg]').click(); await p.waitForTimeout(250);
+await p.click('#dlg [data-lv=ja]'); await p.waitForTimeout(500);
+pruefe(await lvZ().count() === 0 && !(await p.locator('#thInfo').innerText()).includes('ZZZ 9') && await p.locator('#lpListe label', {hasText: 'Zeichnen'}).count() === 0, 'Ja, löschen entfernt den Lehrplan überall');
+
 
 /* zweites Fach, das es nicht in der Liste gibt */
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(400);

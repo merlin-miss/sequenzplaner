@@ -71,6 +71,33 @@ export function lehrplanThemen(lb, {fach, jgst, kurs}) {
   }));
 }
 
+/* ----- Lehrpläne verwalten: anzeigen, einzelne Lernbereiche ändern, als Text ausgeben ----- */
+/* Nummer des Lernbereichs: aus der ID („…-LB3“), sonst aus dem Text „Lernbereich 3: …“ */
+export const lbNummer = t => Number((String(t.id).match(/-LB(\d+)$/) || [])[1]) || Number((String(t.lernbereich).match(/Lernbereich\s*(\d+)/i) || [])[1]) || 0;
+/* Lernbereiche eines gespeicherten Lehrplans (ohne selbst eingetragene Themen), nach Nummer sortiert */
+export const lbStunden = t => std(t);
+export const lehrplanLernbereiche = (themen, key) => themen.filter(t => istLehrplan(t) && lpSchluessel(t) === key)
+  .sort((a, b) => (lbNummer(a) || 99) - (lbNummer(b) || 99) || String(a.id).localeCompare(String(b.id)));
+/* Lehrpläne zum Anzeigen: Gruppen, die mindestens einen Lernbereich haben, mit Anzahl und Stunden nur der Lernbereiche */
+export const lehrplanListe = themen => lehrplanGruppen(themen.filter(istLehrplan));
+const lbZeile = (nr, titel, s) => `Lernbereich ${nr}${titel ? ': ' + titel : ''}${s ? ` (ca. ${s} Std.)` : ''}`;
+/* geänderter Lernbereich; die Stunden stehen im Text „(ca. N Std.)“, ein früher gesetzter Wert std entfällt */
+export function lernbereichGeaendert(t, {titel, std: s, kompetenzen, inhalte}) {
+  const neu = {...t, titel: String(titel || '').trim(), kompetenzen: kompetenzen || [], inhalte: inhalte || []};
+  neu.lernbereich = lbZeile(lbNummer(t) || 1, neu.titel, Math.max(0, Math.round(Number(s) || 0)));
+  delete neu.std; return neu;
+}
+/* neuer, leerer Lernbereich am Ende des Lehrplans (feste ID wie beim Einfügen, damit Einfügen und Ändern zusammenpassen) */
+export function lernbereichNeu(themen, key) {
+  const lb = lehrplanLernbereiche(themen, key), z = lb[0]; if (!z) return null;
+  const nr = Math.max(0, ...lb.map(lbNummer)) + 1;
+  return {id: `lp-${z.fach}-${z.jgst}-${z.kurs || 'alle'}-LB${nr}`, lehrplan: true, fach: z.fach, jgst: z.jgst, kurs: z.kurs || '', lernbereich: lbZeile(nr, '', 0), titel: '', kompetenzen: [], inhalte: []};
+}
+/* Lehrplan wieder als einfügbarer Text (dasselbe Format, das „Lehrplan einfügen“ liest) */
+export const lehrplanAlsText = lb => lb.map(t => [lbZeile(lbNummer(t) || 1, t.titel, std(t)),
+  ...((t.kompetenzen || []).length ? ['Kompetenzerwartungen', 'Die Schülerinnen und Schüler', ...t.kompetenzen.map(x => '* ' + x)] : []),
+  ...((t.inhalte || []).length ? ['Inhalte zu den Kompetenzen', ...t.inhalte.map(x => '* ' + x)] : [])].join('\n')).join('\n\n');
+
 /* Kopf des kopierten Textes („Informatik 10 (NTG)“, „Gymnasium, Informatik, Jahrgangsstufe 10“), falls vorhanden */
 export function lehrplanKopf(text) {
   const t = String(text || '');
