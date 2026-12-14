@@ -5,7 +5,7 @@ import {kurzD, stdLabel, key} from '../core/datum.js';
 import {zuordnen} from '../core/sequenz.js';
 import {ABLAUF, ablaufBereinigen, hatPlanung, stundenStatus} from '../core/stunde.js';
 import {S, plan} from '../core/zustand.js';
-import {$, esc, fachName, toast} from './helfer.js';
+import {$, esc, fachName} from './helfer.js';
 import {planSetzen} from './verschieben.js';
 import {editItem} from './woche.js';
 
@@ -49,8 +49,8 @@ function aktionen(it) {
   const mit = hatPlanung(it), fertig = !!(it.geplant || it.gehalten);
   const haken = it.gehalten
     ? '<label class="sp-haken"><input type="checkbox" checked disabled aria-describedby="sp-hinweis"> Stunde fertig geplant (schon gehalten)</label>'
-    : `<label class="sp-haken"><input type="checkbox" data-sp="status"${fertig ? ' checked' : ''}${mit || fertig ? '' : ' disabled aria-describedby="sp-hinweis"'}> Stunde fertig geplant</label>`;
-  const hinweis = !mit && !fertig ? 'Zuerst mindestens einen Abschnitt mit Inhalt ausfüllen, dann kann der Haken gesetzt werden.' : '';
+    : `<label class="sp-haken"><input type="checkbox" data-sp="status"${fertig ? ' checked' : ''}> Stunde fertig geplant</label>`;
+  const hinweis = '';
   return `<div class="sp-acts">${mit ? '<button type="button" class="btn" data-sp="bearb">Bearbeiten</button>' : ''}${haken}</div>${hinweis ? `<p class="hint sp-hinweis" id="sp-hinweis">${hinweis}</p>` : ''}`;
 }
 
@@ -114,7 +114,6 @@ async function speichern(ev) {
 async function statusWechseln() {
   const s = stunde(`${offen.kid}|${offen.slot}`), it = s.it; if (!it || it.gehalten) return;
   const fertig = !it.geplant;
-  if (fertig && !hatPlanung(it)) { toast('Zuerst einen Abschnitt mit Inhalt ausfüllen.'); return; }
   const p = plan(offen.kid);
   await planSetzen(p, p.items.map(x => x.id === it.id ? {...x, geplant: fertig} : x), null);
   ansagen(fertig ? 'Stunde als fertig geplant markiert' : 'Stunde als offen markiert');

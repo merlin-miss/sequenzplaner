@@ -122,7 +122,7 @@ if (await slot.count()) {
   pruefe(await p.locator('dialog.stunde[open]').count() === 1, 'Woche: Klick auf eine Stunde öffnet das Stundenpopup');
   pruefe(await p.locator('dialog.stunde[open] [role=dialog], dialog.stunde[open]').first().isVisible(), 'Popup ist sichtbar');
   if (await p.locator('dialog.stunde button', {hasText: 'Planung ergänzen'}).count()) {
-    pruefe(await p.locator('dialog.stunde input[data-sp=status]').isDisabled(), 'Ohne Inhalt ist der Haken „Stunde fertig geplant“ deaktiviert');
+    pruefe(await p.locator('dialog.stunde input[data-sp=status]').isEnabled(), 'Auch ohne Inhalt ist der Haken „Stunde fertig geplant“ aktiv');
     await p.click('dialog.stunde button:has-text("Planung ergänzen")'); await p.waitForTimeout(200);
     await p.fill('dialog.stunde textarea[name=einstieg]', 'Kopfrechnen zum Einstieg');
     await p.click('dialog.stunde button:has-text("Speichern")'); await p.waitForTimeout(500);
