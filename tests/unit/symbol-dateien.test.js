@@ -19,6 +19,9 @@ describe('Symbol-Dateien', () => {
       expect([b.readUInt32BE(16), b.readUInt32BE(20)]).toEqual([px, px]);
     });
   }
+  it('apple-touch-icon.png und maskable-512.png sind deckend (RGB ohne Alpha), iOS füllt Transparenz schwarz', () => {
+    for (const d of ['public/icons/apple-touch-icon.png', 'public/icons/maskable-512.png']) expect(lesen(d)[25], d).toBe(2);
+  });
   it('sequenzplaner-icon.svg und favicon.svg sind das Pillen-SVG', () => {
     for (const d of ['public/icons/sequenzplaner-icon.svg', 'public/icons/favicon.svg']) expect(lesen(d).toString()).toBe(symbolSvg('pillen'));
   });
