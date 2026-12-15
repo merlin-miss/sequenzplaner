@@ -6,8 +6,8 @@
 export const FEST = {
   ka: {hell: '#f08c2e', tag: {bg: '#fff3d6', text: '#8a5a00', bgD: '#3a3018', textD: '#f2c46b'}},   /* Kurzarbeit und Stegreif */
   sa: {hell: '#5b4fd6', tag: {bg: '#efeafc', text: '#5b4fd6', bgD: '#2b2440', textD: '#a992f0'}},   /* Schulaufgabe */
-  ueb: {hell: '#f6d24a', tag: {bg: '#fbf3c4', text: '#6b5300', bgD: '#3d3510', textD: '#f6d24a'}},  /* Übung / Wiederholung: kräftiges Gelb, klar von Kurzarbeit abgesetzt */
-  puffer: {muster: ['#e8dfe1', '#f3f1f1'], dunkel: ['#382d33', '#2a2226'], rahmen: '#e8dfe1', text: '#6b5f63', tag: {bg: '#d3efdb', text: '#1d5a33', bgD: '#24402e', textD: '#a8e6bd'}}, /* schraffiert; Dunkel: Linien- und Flächenton der App */
+  ueb: {hell: '#f6d24a', tag: {bg: '#f6d24a', text: '#3d3300', bgD: '#3d3510', textD: '#f6d24a'}},  /* Übung / Wiederholung: Balken und Tag gleiches Gelb */
+  puffer: {muster: ['#e8dfe1', '#f3f1f1'], dunkel: ['#382d33', '#2a2226'], rahmen: '#e8dfe1', text: '#6b5f63'}, /* schraffiert; Tag wie „fällt aus“ (gestrichelter Rahmen, graue Schrift); Dunkel: Linien- und Flächenton der App */
   ferien: {flach: '#f3efed', dunkel: '#2a2226', text: '#6b5f63'}, /* Ferien: flache Fläche, ohne Schraffur */
   feiertag: {muster: ['#e4dcf7', '#f3effc'], text: '#5b4fd6'},
   ausfall: {hell: '#c9b8ea'},
@@ -16,7 +16,7 @@ export const FEST = {
 
 /* Themenpalette in fester Reihenfolge (Farben 1 bis 8) mit Tag-Hintergrund je Thema. Orange, Gelb, Violett und Grau kommen hier nie vor. */
 export const PALETTE = ['#e0475b', '#2a9d8f', '#2f5f8f', '#6f9e3d', '#b07d4f', '#5a7d8c', '#c2588e', '#3d8fb5'];
-export const PALETTE_TAG = ['#fdeef0', '#e3f4f1', '#e4ecf6', '#eaf3e0', '#f5ece4', '#e6eef1', '#f8e8f1', '#e2f1f8'];
+export const PALETTE_TAG = ['#fdeef0', '#e3f4f1', '#e4ecf6', '#eaf3e0', '#f5ece4', '#e6eef1', '#f8e8f1', '#e6f1f6'];
 
 /* Mischt eine Hex-Farbe mit Weiß, Anteil 0–1 (Standard 10 % für den Dunkelmodus). */
 export function aufhellen(hex, anteil = 0.1) {
@@ -30,7 +30,7 @@ export function farbeCss(hex, deckkraft = 1) {
   return `light-dark(${hex}${a}, ${aufhellen(hex)}${a})`;
 }
 
-/* Farbe eines Themas nach seiner Zuordnungsnummer (0-basiert). Ab dem 9. Thema wiederholt sich die Palette mit 70 % Deckkraft.
+/* Farbe eines Themas nach seiner gespeicherten Palettennummer (0-basiert). Nur falls mehr als 8 Themen in einer Klasse sind, wiederholt sich die Palette mit 70 % Deckkraft.
    Tag: heller Hintergrund aus der Tabelle; im Dunkelmodus 20 % der Themenfarbe auf dunklem Grund, Schrift heller. */
 export function themenFarbe(nr) {
   const i = nr % PALETTE.length, hex = PALETTE[i], deckkraft = nr >= PALETTE.length ? 0.7 : 1;
@@ -43,22 +43,25 @@ export function themenFarbe(nr) {
 /* Namen der Palettenfarben, für die Auswahl in der Themenverwaltung (gleiche Reihenfolge wie PALETTE). */
 export const PALETTE_NAMEN = ['Rot', 'Türkis', 'Blau', 'Grün', 'Braun', 'Schiefer', 'Magenta', 'Himmelblau'];
 
-/* Stabile Zuordnung: bestehende Farben bleiben. Ein neues Thema bekommt die kleinste freie Palettenfarbe,
-   ist die Palette belegt, die nächste Nummer dahinter. Die Eingabe wird nicht verändert. */
-export function farbZuordnung(bestehend = {}, reihenfolge = []) {
-  const map = {...bestehend};
-  for (const id of reihenfolge) {
-    if (id in map) continue;
-    const belegt = new Set(Object.values(map));
-    let frei = 0;
-    while (frei < PALETTE.length && belegt.has(frei)) frei++;
-    map[id] = frei < PALETTE.length ? frei : Math.max(-1, ...belegt) + 1;
-  }
-  return map;
+/* Gruppe („Klasse“) eines Themas: Fach, Jahrgang und Kurs. Themen einer Gruppe teilen sich die Palette. */
+export const gruppeVon = t => `${t.fach || ''}|${t.jgst ?? ''}|${t.kurs || ''}`;
+/* Nächste freie Palettennummer bei den belegten Nummern; ist die Palette voll, die nächste Nummer dahinter. */
+export function naechsteFarbe(belegt) {
+  const b = new Set(belegt);
+  let frei = 0;
+  while (frei < PALETTE.length && b.has(frei)) frei++;
+  return frei < PALETTE.length ? frei : Math.max(-1, ...b) + 1;
 }
-/* Reihenfolge des ersten Vorkommens: Themen-IDs aus den Stunden, in Datumsreihenfolge, ohne Wiederholung */
-export function themenReihenfolge(zeilen) {
-  const ids = [];
-  for (const z of zeilen) { const id = z.it?.typ === 'stoff' ? z.it.themaId : null; if (id && !ids.includes(id)) ids.push(id); }
-  return ids;
+/* Fehlende Themenfarben, einmalig: übernimmt die bisherige Zuordnung aus den Planungen (p.farben), wenn sie in der
+   Gruppe noch frei ist, sonst die nächste freie Farbe der Gruppe. Gibt nur die neu zu setzenden Werte zurück {themaId: Nummer}. */
+export function farbenNachholenWerte(themen = [], plaene = []) {
+  const neu = {};
+  for (const t of themen) {
+    if (Number.isInteger(t.farbe)) continue;
+    const g = gruppeVon(t);
+    const belegt = themen.filter(x => gruppeVon(x) === g).map(x => neu[x.id] ?? x.farbe).filter(Number.isInteger);
+    const alt = plaene.map(p => p.farben?.[t.id]).find(Number.isInteger);
+    neu[t.id] = Number.isInteger(alt) && !belegt.includes(alt) ? alt : naechsteFarbe(belegt);
+  }
+  return neu;
 }

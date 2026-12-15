@@ -22,7 +22,7 @@ import {startAssistent} from './ui/start.js';
 import {initKi1, kiTitel, nachErzeugen, verlaufDlg, verlaufErzeugen, verlaufText} from './ui/ki.js';
 import {ankText, ergebnisDlg, initLn1, lnAuto, lnBau, lnDlgRender, lnPdf, lnSpeichern, lnText} from './ui/ln.js';
 import {matById, matWahl, matZeig} from './ui/material.js';
-import {abdeckung, cfgEdit, cfgFuer, cfgOpen, monatUm, offen, renderSequenz, sicht, zeiten} from './ui/planung.js';
+import {abdeckung, cfgEdit, cfgFuer, cfgOpen, farbenNachholen, monatUm, offen, renderSequenz, sicht, zeiten} from './ui/planung.js';
 import {abglAnwenden, abglAuto, abglExport, abglOrdnerWaehlen, abglPlan, abglPruefen, initAbgleich1} from './ui/abgleich.js';
 import {bkExport, bkPruefen, bkRestore, sbAufraeumen, sbDl, sbGestartet, sbHol, sbHolOk, sbJetzt, sbStart} from './ui/sicherung.js';
 import {dbStore, del, memStore, put} from './ui/speicher.js';
@@ -174,7 +174,7 @@ document.addEventListener('click', async ev => {
 });initHilfeTasten2();
 
 document.addEventListener('change', async ev => {
-  if (ev.target.dataset?.thfarbe !== undefined) { const t = thema(ev.target.dataset.thfarbe); if (t) await put('themen', {...t, farbe: ev.target.value === '' ? undefined : Number(ev.target.value)}); return; }
+  if (ev.target.dataset?.thfarbe !== undefined) { const t = thema(ev.target.dataset.thfarbe); if (t) await put('themen', {...t, farbe: Number(ev.target.value)}); return; }
   if (ev.target.dataset?.lpw !== undefined) { ev.target.checked ? lpWahl.add(ev.target.dataset.lpw) : lpWahl.delete(ev.target.dataset.lpw); renderLehrplan(); return; }
   if (ev.target.dataset?.todo) { const id = 'todo-' + wocheStart(), d = S.einstellungen.find(x => x.id === id); if (d) await put('einstellungen', {...d, items: d.items.map(x => x.id === ev.target.dataset.todo ? {...x, done: ev.target.checked} : x)}); return; }
   if (ev.target.dataset?.todoAuto) { const d = S.einstellungen.find(x => x.id === 'todoAuto') || {id: 'todoAuto', done: {}}; await put('einstellungen', {...d, done: {...d.done, [ev.target.dataset.todoAuto]: ev.target.checked}}); return; }
@@ -206,11 +206,11 @@ let abglGestartet = false, ohGestartet = false;
   const {store: db, ai: sm, files: dl} = await platform.init();
   app.ki = sm || null; app.downloads = dl || null;
   let timer;
-  const onChange = () => { if (loaded.size === COLL.length) { clearTimeout(timer); if (!sbGestartet) setTimeout(sbStart, 1500); abglPlan(!abglGestartet); abglGestartet = true; if (!ohGestartet) { ohGestartet = true; setTimeout(ferienAuto, 4000); } $('state').textContent = 'Synchronisiert'; $('state').title = 'Mit der Datenbank synchronisiert'; $('state').className = 'state ok'; } if (!$('dlg').open && !drag) render(); };
+  const onChange = () => { if (loaded.size === COLL.length) { farbenNachholen(); clearTimeout(timer); if (!sbGestartet) setTimeout(sbStart, 1500); abglPlan(!abglGestartet); abglGestartet = true; if (!ohGestartet) { ohGestartet = true; setTimeout(ferienAuto, 4000); } $('state').textContent = 'Synchronisiert'; $('state').title = 'Mit der Datenbank synchronisiert'; $('state').className = 'state ok'; } if (!$('dlg').open && !drag) render(); };
   if (db) {
     app.store = dbStore(db, onChange, e => { clearTimeout(timer); $('state').textContent = 'Datenbank nicht erreichbar (' + (e?.code || 'Fehler') + ')'; $('state').className = 'state err'; });
     timer = setTimeout(() => { $('state').textContent = 'Datenbank antwortet noch nicht'; }, 10000);
-  } else { app.store = memStore(render); $('state').textContent = 'Ohne Datenbank: Änderungen bleiben nur bis zum Schließen'; $('state').className = 'state err'; }
+  } else { app.store = memStore(() => { farbenNachholen(); render(); }); $('state').textContent = 'Ohne Datenbank: Änderungen bleiben nur bis zum Schließen'; $('state').className = 'state err'; }
   app.store.start();
   platform.start({toast});
   updateWaechter({zeigen: anwenden => updateLeiste(anwenden)});
