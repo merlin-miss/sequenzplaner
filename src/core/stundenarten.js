@@ -9,7 +9,10 @@ export const STANDARD_ARTEN = [
   {id: 'wh', n: 'Wiederholung'}, {id: 'vt', n: 'Vertiefung'}, {id: 'pro', n: 'Projekt'},
 ];
 
-/* gespeicherte Liste bereinigen: nur Einträge mit Namen, ohne doppelte IDs; leer → Standard */
+/* Diese vier Arten sind die Standardart einer Stunde; sie lassen sich umbenennen, aber nicht löschen. */
+export const PFLICHT_ARTEN = ['ein', 'erarb', 'ue', 'wh'];
+
+/* gespeicherte Liste bereinigen: nur Einträge mit Namen, ohne doppelte IDs; fehlende Pflichtarten kommen hinten wieder dazu; leer → Standard */
 export function artenListe(gespeichert) {
   const gesehen = new Set(), liste = [];
   for (const a of gespeichert || []) {
@@ -17,7 +20,9 @@ export function artenListe(gespeichert) {
     if (!n || !id || gesehen.has(id)) continue;
     gesehen.add(id); liste.push({id, n});
   }
-  return liste.length ? liste : STANDARD_ARTEN.map(a => ({...a}));
+  if (!liste.length) return STANDARD_ARTEN.map(a => ({...a}));
+  for (const a of STANDARD_ARTEN) if (PFLICHT_ARTEN.includes(a.id) && !gesehen.has(a.id)) liste.push({...a});
+  return liste;
 }
 
 /* ID der Standardart, wenn an der Stunde keine Art gewählt ist:

@@ -149,6 +149,22 @@ await p.click('.view.on [data-v=k9b]'); await p.waitForTimeout(300);
 await p.locator('main [data-act=itEdit]').nth(2).evaluate(b => b.click()); await p.waitForTimeout(300);
 pruefe((await p.inputValue('#dlg textarea[aria-label="Text für Einstieg"]')) === 'Synchron-Test Parallelklasse', 'Änderung in 9a erscheint in der gekoppelten 9b');
 await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+/* Gekoppelte Klassen: Leistungsnachweis in 9a einfügen und entfernen wirkt auch in 9b (Termin je Klasse fest, Puffer gleich viele wie in 9a) */
+{
+  await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(300);
+  const zaehl = async kid => { await p.click(`.view.on [data-v=${kid}]`); await p.waitForTimeout(350); return {ka: await p.locator('.seq tr.lk', {hasText: 'Kurzarbeit'}).count(), kaFix: await p.locator('.seq tr.lk.fix', {hasText: 'Kurzarbeit'}).count(), puf: await p.locator('.seq tr.pl-r .tag', {hasText: /^Puffer$/}).count(), alle: await p.locator('.seq tr.pl-r').count()}; };
+  const b0 = await zaehl('k9b'), a0 = await zaehl('k9a');
+  await p.locator('[data-sw=lnPop]').scrollIntoViewIfNeeded(); await p.click('[data-sw=lnPop]'); await p.waitForTimeout(250);
+  await p.click('.vp [data-v=ka]'); await p.locator('.vp .ol label:not(.w) input').nth(8).check(); await p.click('.vp [data-sw=lnOk]'); await p.waitForTimeout(900);
+  const a1 = await zaehl('k9a'), b1 = await zaehl('k9b');
+  pruefe(a1.ka === a0.ka + 1 && b1.ka === b0.ka + 1 && b1.kaFix === b0.kaFix + 1, `Gekoppelt: eingefügte Kurzarbeit erscheint in 9b mit festem Termin (9a ${a0.ka}→${a1.ka}, 9b ${b0.ka}→${b1.ka})`);
+  pruefe(b1.puf === b0.puf - 1 && a1.puf === a0.puf - 1 && b1.alle === b0.alle, `Gekoppelt: ein Puffer wird aufgebraucht, die Stundenzahl bleibt (9b Puffer ${b0.puf}→${b1.puf})`);
+  await p.click('.view.on [data-v=k9a]'); await p.waitForTimeout(350);
+  await p.locator('.seq tr.lk', {hasText: 'Kurzarbeit'}).locator('[data-sw=lnWeg]').click(); await p.click('.vp [data-sw=lnWegJa]'); await p.waitForTimeout(900);
+  const b2 = await zaehl('k9b'), a2 = await zaehl('k9a');
+  pruefe(a2.ka === a0.ka && b2.ka === b0.ka && b2.puf === b0.puf && a2.puf === a0.puf && b2.alle === b0.alle, `Gekoppelt: entfernte Kurzarbeit verschwindet auch in 9b, Puffer wie vorher (9b Puffer ${b2.puf})`);
+  await p.evaluate(() => location.hash = '#woche'); await p.waitForTimeout(300);
+}
 await p.evaluate(() => location.hash = '#woche'); await p.waitForTimeout(400);
 await p.click('#wKlassen [data-v=""]'); await p.waitForTimeout(300);
 pruefe(await p.locator('.ampl .ampc').count() === 3, 'Woche: Ampel je Klasse');

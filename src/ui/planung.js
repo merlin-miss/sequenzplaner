@@ -4,7 +4,7 @@ import {MONLANG, P, add, heute, key, kurzD, kurzT, langD, stdLabel, sumL} from '
 import {FEST, PALETTE_NAMEN, aufhellen, farbeCss, farbenNachholenWerte, themenFarbe} from '../core/planung-farben.js';
 import {kennzahlen, monatOffen, naechsteStunde, segmentArt, themaFuerSegmente, verschiebbar} from '../core/planung-ansicht.js';
 import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
-import {hjsVon, lbTitel, lnStandard, pruef, regelFuer, stdVorschlag, themenFuer, zuordnen} from '../core/sequenz.js';
+import {hjsVon, lbTitel, lnStandard, offeneThemen as offeneThemenKern, pruef, regelFuer, stdVorschlag, themenFuer, zuordnen} from '../core/sequenz.js';
 import {artFuer, ersteStunden} from '../core/stundenarten.js';
 import {hatDoppel, klassenSj, stunden} from '../core/stunden.js';
 import {fuelleKennzahlen, klassenfilter} from './bausteine.js';
@@ -270,8 +270,7 @@ export function renderSequenz() {
 /* ---------- Lehrplan-Abdeckung ---------- */
 const normT = x => String(x || '').toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').trim();
 /* Lernbereiche, deren Unterrichtsstunden alle noch nicht verteilt sind: sie gehören nicht in den Lehrplan-Check, die Inhalte sind ja noch nirgends zugeordnet */
-export const offeneThemen = p => [...new Set(p.items.filter(x => x.typ === 'stoff' && x.themaId).map(x => x.themaId))]
-  .filter(tid => thema(tid) && p.items.filter(x => x.typ === 'stoff' && x.themaId === tid).every(x => x.verteilt === false));
+export const offeneThemen = p => offeneThemenKern(p.items).filter(thema);
 export async function abdeckung(k, opt = {}) {
   const p = plan(k?.id); if (!p) return;
   const ki = app.ki && !opt.ohneKi, offen = offeneThemen(p);

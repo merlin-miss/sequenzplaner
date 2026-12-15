@@ -1,7 +1,7 @@
 /* Sequenzplaner – Werkzeuge direkt an der Stundenliste: Art der Stunde (Etikett mit Menü, „Arten anpassen“) und Titel direkt in der Zeile ändern.
    Alles hängt an data-sw (nicht data-act), damit der zentrale Verteiler in app.js nicht eingreift. */
 import {heute, kurzD, newId, stdLabel} from '../core/datum.js';
-import {STANDARD_ARTEN, artFuer, artStandard, artenListe, ersteStunden} from '../core/stundenarten.js';
+import {PFLICHT_ARTEN, STANDARD_ARTEN, artFuer, artStandard, artenListe, ersteStunden} from '../core/stundenarten.js';
 import {lbTitel, lnEinfuegen, lnEntfernen, lnKandidaten, stundenTitel, zuordnen} from '../core/sequenz.js';
 import {S, plan, thema} from '../core/zustand.js';
 import {$, esc, pk, toast, ui} from './helfer.js';
@@ -37,10 +37,10 @@ const nutzung = id => S.plaene.reduce((n, p) => n + p.items.filter(x => x.art ==
 function artenZeichnen() {
   const d = $('dlg'); d.className = '';
   d.innerHTML = `<form method="dialog" novalidate><h3>Arten anpassen</h3>
-    <p class="hint" style="margin:0">So heißen die Etiketten der Unterrichtsstunden. Die Farbe kommt immer vom Lernbereich. Schulaufgabe, Kurzarbeit und Puffer bleiben fest.</p>
+    <p class="hint" style="margin:0">So heißen die Etiketten der Unterrichtsstunden. Die Farbe kommt immer vom Lernbereich. Die Standardarten (Einführung, Erarbeitung, Übung, Wiederholung) lassen sich umbenennen, aber nicht löschen. Schulaufgabe, Kurzarbeit und Puffer bleiben fest.</p>
     <div class="arl">${AZ.L.map((a, i) => { const n = nutzung(a.id), sure = AZ.sure === i;
       return `<div class="ar"><input data-swn="${i}" value="${esc(a.n)}" aria-label="Name der Art" maxlength="30"><span class="hint">${n ? n + (n === 1 ? ' Stunde' : ' Stunden') : ''}</span>
-        <button type="button" class="btn sm${sure ? ' red' : ''}" data-sw="arDel" data-v="${i}" ${AZ.L.length < 2 ? 'disabled' : ''} aria-label="${esc(a.n)} löschen">${sure ? 'Wirklich löschen?' : 'Löschen'}</button></div>${sure ? `<p class="hint ar-h">${n ? `Die ${n} ${n === 1 ? 'Stunde bekommt' : 'Stunden bekommen'} dafür wieder ihre Standardart.` : 'Keine Stunde nutzt diese Art.'}</p>` : ''}`; }).join('')}</div>
+        <button type="button" class="btn sm${sure ? ' red' : ''}" data-sw="arDel" data-v="${i}" ${PFLICHT_ARTEN.includes(a.id) ? 'disabled title="Standardart: lässt sich umbenennen, aber nicht löschen"' : ''} aria-label="${esc(a.n)} löschen">${sure ? 'Wirklich löschen?' : 'Löschen'}</button></div>${sure ? `<p class="hint ar-h">${n ? `Die ${n} ${n === 1 ? 'Stunde bekommt' : 'Stunden bekommen'} dafür wieder ihre Standardart.` : 'Keine Stunde nutzt diese Art.'}</p>` : ''}`; }).join('')}</div>
     <div class="acts"><button type="button" class="btn sm" data-sw="arNeu">+ Neue Art</button><button type="button" class="btn sm" data-sw="arStd">Standard wiederherstellen</button></div>
     <div class="acts"><button type="button" class="btn pri" data-sw="arOk">Fertig</button><button type="button" class="btn" data-sw="arAb">Abbrechen</button></div></form>`;
   if (!d.open) d.showModal();

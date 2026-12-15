@@ -64,7 +64,7 @@ export async function ist(kid, kk, art) {
   openForm(teil ? 'Nur teilweise geschafft' : 'Ausgefallen oder anderes gemacht', [{k: 'notiz', l: teil ? 'Was wurde geschafft? (optional)' : 'Was war stattdessen? (optional, z. B. Vertretung, Klassenleiterstunde)', full: true}], {notiz: ''}, async v => {
     if (teil) {
       it.gehalten = kk; it.ist = 'teil'; it.istNotiz = v.notiz.trim();
-      items.splice(i + 1, 0, {id: newId('i'), typ: it.typ, themaId: it.themaId, titel: 'Fortsetzung: ' + it.titel.replace(/^Fortsetzung: /, ''), inhalte: it.inhalte || [], ziele: [], nach: true, vonId: it.id});
+      items.splice(i + 1, 0, {id: newId('i'), typ: it.typ, themaId: it.themaId, titel: 'Fortsetzung: ' + it.titel.replace(/^Fortsetzung: /, ''), inhalte: it.inhalte || [], ziele: [], nach: true, vonId: it.id, ...(it.verteilt === false ? {verteilt: false} : {})});
       await planSetzen(p, items, 'Rest wird in der nächsten Stunde nachgeholt, alles danach rückt eine Einheit weiter.');
     } else {
       items.unshift({id: newId('i'), typ: 'puffer', titel: v.notiz.trim() || 'Ausgefallen / anderes gemacht', gehalten: kk, ist: 'weg'});

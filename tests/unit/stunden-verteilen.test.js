@@ -1,6 +1,6 @@
 import {describe, it, expect, beforeEach} from 'vitest';
 import {S} from '../../src/core/zustand.js';
-import {themenFuer, stdVorschlag, lnStandard, erzeugen, zuordnen, pruef, stoffItems, verteilenAnwenden, inhalteGleichmaessig, unverteilt, stundenTitel, lbTitel,
+import {offeneThemen, themenFuer, stdVorschlag, lnStandard, erzeugen, zuordnen, pruef, stoffItems, verteilenAnwenden, inhalteGleichmaessig, unverteilt, stundenTitel, lbTitel,
   lnEinfuegen, lnEntfernen, lnNummeriere, lnKandidaten, lnNachVerschieben, verschieben} from '../../src/core/sequenz.js';
 import {STANDARD_ARTEN, artenListe, artFuer, artStandard, ersteStunden} from '../../src/core/stundenarten.js';
 import {key} from '../../src/core/datum.js';
@@ -13,7 +13,9 @@ beforeEach(() => laden());
 describe('Stundenarten', () => {
   it('Standardliste und Bereinigung', () => {
     expect(artenListe(undefined).map(a => a.n)).toEqual(['Einführung', 'Erarbeitung', 'Übung', 'Wiederholung', 'Vertiefung', 'Projekt']);
-    expect(artenListe([{id: 'a', n: ' Input '}, {id: 'a', n: 'doppelt'}, {id: 'b', n: ''}, {id: 'c', n: 'Test'}])).toEqual([{id: 'a', n: 'Input'}, {id: 'c', n: 'Test'}]);
+    const L = artenListe([{id: 'a', n: ' Input '}, {id: 'a', n: 'doppelt'}, {id: 'b', n: ''}, {id: 'c', n: 'Test'}]);
+    expect(L.slice(0, 2)).toEqual([{id: 'a', n: 'Input'}, {id: 'c', n: 'Test'}]);
+    expect(L.map(a => a.id)).toEqual(['a', 'c', 'ein', 'erarb', 'ue', 'wh']); /* Pflichtarten kommen zurück */
     expect(artenListe([{id: 'x', n: ''}])).toEqual(STANDARD_ARTEN);
   });
   it('Standardart: erste Stunde Einführung, weitere Erarbeitung, Übung Übung', () => {
@@ -26,6 +28,10 @@ describe('Stundenarten', () => {
     expect(artFuer({typ: 'stoff', art: 'vt'}).n).toBe('Vertiefung');
     const ohneVt = artenListe(STANDARD_ARTEN.filter(a => a.id !== 'vt'));
     expect(artFuer({typ: 'stoff', art: 'vt'}, ohneVt, false).n).toBe('Erarbeitung');
+    /* eine Pflichtart lässt sich nicht löschen, ein umbenannter Standard bleibt sichtbar */
+    const umbenannt = artenListe(STANDARD_ARTEN.filter(a => a.id !== 'erarb').concat([{id: 'erarb', n: 'Aufbau'}]));
+    expect(artFuer({typ: 'stoff'}, umbenannt, false).n).toBe('Aufbau');
+    expect(artenListe(STANDARD_ARTEN.filter(a => a.id !== 'erarb')).some(a => a.id === 'erarb')).toBe(true);
   });
   it('ersteStunden findet die erste Stunde je Themenblock', () => {
     const {k, p} = neuerPlan('k9a'), rows = zuordnen(k, p).rows, ids = ersteStunden(rows);
@@ -72,6 +78,24 @@ describe('Stunden verteilen', () => {
     const th = themenFuer(k).find(t => t.id === rows.find(r => r.it.typ === 'stoff').it.themaId), stoff = pruef(rows, i).find(x => x.id === th.id);
     expect(stoff).toBeTruthy();
     expect(stoff.inhalte.length).toBeGreaterThan(0);
+  });
+});
+
+describe('Ältere Pläne ohne Feld verteilt', () => {
+  it('gelten als verteilt: nicht offen, Prüfungsstoff aus den eigenen Inhalten', () => {
+    const {k, p} = neuerPlan('k9a'), th = themenFuer(k).find(t => t.id === p.items.find(x => x.typ === 'stoff').themaId);
+    const alt = p.items.map(x => { const {verteilt, ...rest} = x; return rest.typ === 'stoff' ? {...rest, inhalte: ['Eigener Inhalt']} : rest; });
+    expect(offeneThemen(p.items)).toEqual(expect.arrayContaining([th.id]));
+    expect(offeneThemen(alt)).toEqual([]);
+    expect(unverteilt(alt, th.id)).toBe(false);
+    /* schon eine Stunde ohne Markierung: das Thema ist nicht mehr offen, es wird geprüft */
+    const einzeln = [...p.items]; const i = einzeln.findIndex(x => x.themaId === th.id && x.typ === 'stoff'); const {verteilt, ...erste} = einzeln[i]; einzeln[i] = erste;
+    expect(offeneThemen(einzeln)).not.toContain(th.id);
+    const q = {...p, items: alt}, rows = zuordnen(k, q).rows, i2 = rows.findIndex(r => r.it.typ === 'sa');
+    const stoff = pruef(rows, i2).find(g => g.id === th.id);
+    expect(stoff.inhalte).toEqual(['Eigener Inhalt']); /* die eigenen Inhalte der Stunden, nicht alle des Themas */
+    const neuRows = zuordnen(k, p).rows, mit = pruef(neuRows, neuRows.findIndex(r => r.it.typ === 'sa')).find(g => g.id === th.id);
+    expect(mit.inhalte).toEqual(th.inhalte.filter(c => !/^fachbegriffe/i.test(c))); /* nicht verteilt: alle Inhalte des Lernbereichs */
   });
 });
 

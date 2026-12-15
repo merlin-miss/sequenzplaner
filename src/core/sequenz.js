@@ -86,6 +86,9 @@ export function verteilenAnwenden(items, t, zuord) {
   });
 }
 /* Hat das Thema Stunden, die noch auf ihre Inhalte warten? */
+/* Themen, deren Unterrichtsstunden alle noch nicht verteilt sind (Reihenfolge wie im Plan). Ohne Feld `verteilt` gilt eine Stunde als verteilt. */
+export const offeneThemen = items => [...new Set(items.filter(x => x.typ === 'stoff' && x.themaId).map(x => x.themaId))]
+  .filter(tid => items.filter(x => x.typ === 'stoff' && x.themaId === tid).every(x => x.verteilt === false));
 export const unverteilt = (items, themaId) => items.some(x => x.typ === 'stoff' && x.themaId === themaId && x.verteilt === false);
 /* Feste Ankerpunkte für Puffer, gezählt in freien Einheiten (ohne Leistungsnachweise):
    letzte Einheit vor Ferien und Halbjahr, letzte freie Einheit vor jeder Schulaufgabe bzw. Kurzarbeit */
