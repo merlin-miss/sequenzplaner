@@ -176,8 +176,16 @@ export function renderSequenz() {
   const nxt = naechsteStunde(rows, hd), nxtKey = nxt ? key(nxt) : '';
   const grundTage = new Set(Z.aus.map(s => s.d));
   /* Jahresverlauf: ein Segment je Einheit, Breite = Stundenzahl */
-  const band = rows.map((x, i) => { const it = x.it, art = segmentArt(it), klick = art === 'stoff' ? ` data-act="fTh" data-v="${esc(it.themaId)}"` : '';
-    return `<i class="${art}${i && rows[i - 1].hj !== x.hj ? ' hjg' : ''}${fTh && it?.themaId !== fTh ? ' dim' : ''}"${klick} style="flex-grow:${x.len || 1};${segStil(art, it)}" title="${esc(kurzD(x.d) + ' ' + stdLabel(x) + ': ' + (it ? it.titel : 'nicht verplant'))}"></i>`; }).join('');
+  /* Jahresverlauf: aufeinanderfolgende Einheiten derselben Art (bei Unterricht: desselben Themas) ergeben einen Balken; Halbjahresgrenze trennt */
+  const laeufe = [];
+  rows.forEach((x, i) => {
+    const it = x.it, art = segmentArt(it), schl = art + '|' + (art === 'stoff' ? it.themaId : ''), hj = i > 0 && rows[i - 1].hj !== x.hj, letzter = laeufe[laeufe.length - 1];
+    if (letzter && letzter.schl === schl && !hj) { letzter.len += x.len || 1; letzter.ende = x.d; letzter.n++; }
+    else laeufe.push({schl, art, it, hj, len: x.len || 1, erste: x, start: x.d, ende: x.d, n: 1});
+  });
+  const band = laeufe.map(l => { const klick = l.art === 'stoff' ? ` data-act="fTh" data-v="${esc(l.it.themaId)}"` : '', name = l.it ? l.it.titel : 'nicht verplant';
+    const titel = l.n === 1 ? kurzD(l.start) + ' ' + stdLabel(l.erste) + ': ' + name : name + ': ' + kurzD(l.start) + ' bis ' + kurzD(l.ende) + ' (' + l.n + ' Einheiten)';
+    return `<i class="${l.art}${l.hj ? ' hjg' : ''}${fTh && l.it?.themaId !== fTh ? ' dim' : ''}"${klick} style="flex-grow:${l.len};${segStil(l.art, l.it)}" title="${esc(titel)}"></i>`; }).join('');
   const stoffR = rows.filter(y => y.it?.typ === 'stoff' || y.it?.typ === 'uebung'), gehG = sumL(stoffR.filter(y => y.it.gehalten && y.it.ist !== 'weg')), plG = sumL(stoffR);
   const themen = cfg.themen.filter(x => x.on && thema(x.id));
   const legend = `<div class="pl-leg">${themen.map(x => { const ist = sumL(rows.filter(y => y.it?.typ === 'stoff' && y.it.themaId === x.id)), soll = Number(x.std) || 0, aktiv = fTh === x.id;
