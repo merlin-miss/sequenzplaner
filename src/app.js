@@ -127,7 +127,6 @@ document.addEventListener('click', async ev => {
   else if (act === 'undo') rueckgaengig();
   else if (act === 'abd') abdeckung(pk());
   else if (act === 'kiStop') app.ctl?.abort();
-  else if (act === 'thImport') themenImport($('thJson').value);
   else if (act.startsWith('pl:')) platform.aktion(act, {toast, neu: () => { $('platOpt').innerHTML = platform.einstellungenHtml(); }});
   else if (act === 'bkExport') bkExport();
   else if (act === 'sbJetzt') sbJetzt();

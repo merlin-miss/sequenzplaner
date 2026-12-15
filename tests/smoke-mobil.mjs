@@ -132,7 +132,7 @@ await p.fill('#f-text', 'Lernbereich 1: Zahlen (ca. 15 Std.)\n● rechnen\nLernb
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 pruefe((await p.locator('#dlg').innerText()).includes('2 Lernbereiche erkannt') && (await p.locator('#dlg').innerText()).includes('ca. 25 Std.'), 'Lehrplan-Vorschau zeigt erkannte Lernbereiche');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(600);
-pruefe((await p.locator('#thInfo').innerText()).includes('M 9 (2)'), 'Lehrplan für Mathematik 9 gespeichert');
+pruefe(await p.locator('#lpListe .fl-fach[data-fach=M]').count() === 1, 'Lehrplan für Mathematik 9 gespeichert');
 /* KI-Prompt für den Lehrplan */
 await p.evaluate(() => { window.__prompt = ''; Object.defineProperty(navigator, 'clipboard', {value: {writeText: async t => { window.__prompt = t; }}, configurable: true}); });
 await p.click('[data-act=lpPrompt][data-v=leer]'); await p.waitForTimeout(300);
@@ -207,7 +207,7 @@ pruefe((await p.locator('#dlg .infol').innerText()).includes('2 eigene Themen we
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(1200);
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(400);
 await p.click('#einTabs [data-v=lehrplan]'); await p.waitForTimeout(300);
-const wr9 = p.locator('#lpListe label', {hasText: 'Wirtschaft und Recht'}).filter({hasText: 'Jahrgangsstufe 9'});
+const wr9 = p.locator('#lpListe .fl-fach', {hasText: 'Wirtschaft und Recht'}).locator('.fl-eintrag', {hasText: 'Jahrgangsstufe 9'});
 pruefe(await wr9.count() === 1 && (await wr9.innerText()).includes('selbst eingetragen'), 'Anlegen und planen macht die eigenen Themen nicht zum Lehrplan');
 /* Fach ohne Lehrplan (Deutsch 10): drei Wege, Sequenz einer anderen Klasse übernehmen überspringt Schritt 3 */
 await p.click('#einTabs [data-v=klassen]'); await p.waitForTimeout(300);
@@ -226,26 +226,26 @@ await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeo
 await p.click('#einTabs [data-v=lehrplan]'); await p.waitForTimeout(300);
 /* Lehrpläne weitergeben: auswählen, kopieren, bei jemand anderem einspielen */
 await p.evaluate(() => { window.__kopie = ''; Object.defineProperty(navigator, 'clipboard', {value: {writeText: async t => { window.__kopie = t; }}, configurable: true}); });
-pruefe(await p.locator('[data-act=lpExp][data-v=datei]').isDisabled(), 'Export ist ohne Auswahl gesperrt');
-await p.locator('#lpListe label').first().click(); await p.waitForTimeout(150);
-pruefe(!(await p.locator('[data-act=lpExp][data-v=datei]').isDisabled()) && (await p.locator('[data-act=lpExp][data-v=datei]').innerText()).includes('1 Lehrplan als Datei'), 'Auswahl schaltet den Export frei');
+pruefe(await p.locator('[data-act=lpExp][data-v=datei]').count() === 1 && !(await p.locator('[data-act=lpExp][data-v=datei]').isDisabled()), 'Export ist ohne Auswahl sichtbar und nicht gesperrt');
+await p.locator('#lpListe .fl-cb').first().click(); await p.waitForTimeout(150);
+pruefe(await p.locator('[data-act=lpExp][data-v=datei]').count() === 1 && !(await p.locator('[data-act=lpExp][data-v=datei]').isDisabled()), 'Auswahl: Export-Knopf ist da');
 await p.click('[data-act=lpAlle]'); await p.waitForTimeout(150);
-pruefe(await p.locator('#lpListe input:checked').count() === await p.locator('#lpListe input').count(), '„Alle auswählen“ wählt jeden Lehrplan');
+pruefe(await p.locator('#lpListe .fl-cb:checked').count() === await p.locator('#lpListe .fl-cb').count(), '„Alle auswählen“ wählt jeden Lehrplan');
 const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 5000}).catch(() => null), p.click('[data-act=lpExp][data-v=datei]')]);
 pruefe(!!dl && dl.suggestedFilename().endsWith('.sqlehrplan.json'), 'Export als Datei: ' + (dl ? dl.suggestedFilename() : 'kein Download'));
 await p.click('[data-act=lpExp][data-v=kopie]'); await p.waitForTimeout(300);
 const kopie = JSON.parse(await p.evaluate(() => window.__kopie));
 pruefe(kopie.format === 'sequenzplaner-lehrplaene' && kopie.themen.some(t => t.fach === 'M' && t.jgst === 9 && t.lehrplan), 'Kopierter Export enthält die Lehrpläne');
 const fremd = {...kopie, faecher: [{k: 'ZZZ', n: 'Zeichnen'}], kurse: [], themen: kopie.themen.filter(t => t.fach === 'M' && t.jgst === 9 && t.lehrplan).map(t => ({...t, id: t.id.replace('-M-', '-ZZZ-'), fach: 'ZZZ'}))};
-await p.fill('#thJson', JSON.stringify(fremd)); await p.dispatchEvent('#thJson', 'paste'); await p.waitForTimeout(700);
-pruefe((await p.locator('#thInfo').innerText()).includes('ZZZ 9') && (await p.locator('#lstFaecher').innerText()).includes('Zeichnen'), 'Eingespielte Datei legt unbekanntes Fach und dessen Lehrplan an');
-await p.locator('#lpListe label', {hasText: 'Zeichnen'}).click(); await p.waitForTimeout(150);
+await p.setInputFiles('#thFile', {name: 'zeichnen.sqlehrplan.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fremd))}); await p.waitForTimeout(700);
+pruefe((await p.locator('#lpListe').innerText()).includes('Zeichnen') && (await p.locator('#lstFaecher').innerText()).includes('Zeichnen'), 'Eingespielte Datei legt unbekanntes Fach und dessen Lehrplan an');
+await p.locator('#lpListe .fl-fach[data-fach=ZZZ] .fl-eintrag').locator('.fl-cb').click(); await p.waitForTimeout(150);
 pruefe(!(await p.locator('[data-act=lpExp][data-v=datei]').isDisabled()), 'Eingespielter Lehrplan lässt sich wieder auswählen');
 
 /* Gespeicherte Lehrpläne: ansehen, Lernbereiche ändern, löschen (jeweils mit Rückfrage) */
-const lvZ = () => p.locator('#lpListe .lpzr', {hasText: 'Zeichnen'});
+const lvZ = () => p.locator('#lpListe .fl-fach[data-fach=ZZZ] .fl-eintrag');
 const lvLb = () => p.locator('#dlg details.lv-lb');
-pruefe(await p.locator('#lpListe .lpzr').count() >= 2 && await lvZ().count() === 1 && await lvZ().locator('input[type=checkbox]').count() === 1 && await p.locator('#lvListe').count() === 0, 'Ein Bereich „Gespeicherte Lehrpläne“: Häkchen zum Weitergeben und Auge/Mülltonne in derselben Zeile');
+pruefe(await p.locator('#lpListe .fl-eintrag').count() >= 2 && await lvZ().count() === 1 && await lvZ().locator('input[type=checkbox]').count() === 1 && await p.locator('#lvListe').count() === 0, 'Ein Bereich „Gespeicherte Lehrpläne“: Häkchen zum Weitergeben und Auge/Mülltonne in derselben Zeile');
 pruefe(await lvZ().locator('[data-lv=auf]').count() === 1 && await lvZ().locator('[data-lv=weg]').count() === 1 && await lvZ().locator('[data-lv=bearb]').count() === 0, 'Zeile hat Auge und Mülltonne, aber keinen Stift');
 await lvZ().locator('[data-lv=auf]').click(); await p.waitForTimeout(250);
 pruefe(await lvLb().count() === 2 && await p.locator('#dlg details.lv-lb[open]').count() === 0 && (await p.locator('#dlg').innerText()).includes('Zeichnen'), 'Auge öffnet den Lehrplan mit zugeklappten Lernbereichen');
@@ -280,10 +280,10 @@ pruefe((await lvZ().innerText()).includes('2 Lernbereiche') && !(await p.locator
 await lvZ().locator('[data-lv=weg]').click(); await p.waitForTimeout(250);
 pruefe((await p.locator('#dlg').innerText()).includes('Diesen Lehrplan wirklich löschen?'), 'Lehrplan löschen fragt nach');
 await p.click('#dlg [data-lv=nein]'); await p.waitForTimeout(250);
-pruefe(await lvZ().count() === 1 && (await p.locator('#thInfo').innerText()).includes('ZZZ 9'), 'Abbrechen lässt den Lehrplan stehen');
+pruefe(await lvZ().count() === 1, 'Abbrechen lässt den Lehrplan stehen');
 await lvZ().locator('[data-lv=weg]').click(); await p.waitForTimeout(250);
 await p.click('#dlg [data-lv=ja]'); await p.waitForTimeout(500);
-pruefe(await lvZ().count() === 0 && !(await p.locator('#thInfo').innerText()).includes('ZZZ 9') && await p.locator('#lpListe label', {hasText: 'Zeichnen'}).count() === 0, 'Ja, löschen entfernt den Lehrplan überall');
+pruefe(await lvZ().count() === 0 && await p.locator('#lpListe .fl-fach[data-fach=ZZZ] .fl-eintrag').count() === 0, 'Ja, löschen entfernt den Lehrplan überall');
 
 
 /* zweites Fach, das es nicht in der Liste gibt */

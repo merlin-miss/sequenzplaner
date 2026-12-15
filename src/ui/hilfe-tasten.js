@@ -115,7 +115,6 @@ export function initHilfeTasten1() {
   document.addEventListener('dragover', ev => { const z = ev.target.closest?.('#drop'); if (z) { ev.preventDefault(); z.classList.add('over'); } });
   document.addEventListener('dragleave', ev => ev.target.closest?.('#drop')?.classList.remove('over'));
   document.addEventListener('drop', async ev => { const z = ev.target.closest?.('#drop'); if (!z) return; ev.preventDefault(); z.classList.remove('over'); const f = ev.dataTransfer?.files?.[0]; if (f) themenImport(await f.text()); });
-  document.addEventListener('paste', ev => { if (ev.target.id !== 'thJson') return; setTimeout(() => themenImport(ev.target.value), 0); });
   document.addEventListener('mouseover', ev => { const el = ev.target.closest?.('#grid .dd[data-d]'); el ? tipZeig(el) : tipWeg(); });
   document.addEventListener('focusin', ev => { const el = ev.target.closest?.('#grid .dd[data-d]'); el ? tipZeig(el) : tipWeg(); });
   addEventListener('scroll', tipWeg, {passive: true});
@@ -145,7 +144,6 @@ export async function themenImport(text) {
     for (let i = 0; i < jobs.length; i += 20) { if (jobs.length > 40) toast(`Material wird übernommen … ${Math.min(i + 20, jobs.length)} von ${jobs.length}`); await Promise.all(jobs.slice(i, i + 20).map(f => f())); }
   }
   for (const x in cfgEdit) delete cfgEdit[x];
-  if ($('thJson')) $('thJson').value = '';
   const teile = [];
   if (arr.length) teile.push(`Lehrplan: ${neu} neu, ${akt} aktualisiert${gleich ? ', ' + gleich + ' unverändert' : ''}`);
   if (auf.length) teile.push(`Material: ${mN} neu, ${mA} aktualisiert${mW ? ', ' + mW + ' entfernt' : ''}`);

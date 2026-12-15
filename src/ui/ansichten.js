@@ -7,6 +7,7 @@ import {renderKlassen, renderRegeln, renderSchuljahr, sjAlle} from './einrichtun
 import {renderEinst, renderKalender, renderLehrplan} from './einstellungen.js';
 import {$, ALIAS, EIN, VIEWS, esc, opts, pk, saveUi, ui} from './helfer.js';
 import {renderSequenz} from './planung.js';
+import {reiterHtml} from './reiter.js';
 import {renderStundenplan} from './stundenplan.js';
 import {renderWoche} from './woche.js';
 
@@ -54,7 +55,7 @@ export function initAnsichten1() {
 
 function renderEinrichtung() {
   if (!EIN.some(([k]) => k === ui.ein)) ui.ein = 'klassen';
-  $('einTabs').innerHTML = EIN.map(([k, n]) => `<button class="etab" role="tab" data-act="ein" data-v="${k}" aria-selected="${ui.ein === k}">${esc(n)}</button>`).join('');
+  $('einTabs').innerHTML = reiterHtml(EIN, ui.ein);
   document.querySelectorAll('#v-einrichtung .sub').forEach(x => x.classList.toggle('on', x.dataset.sub === ui.ein));
   ({klassen: renderKlassen, ln: renderRegeln, sj: renderSchuljahr, lehrplan: renderLehrplan})[ui.ein]();
 }
