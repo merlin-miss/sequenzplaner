@@ -132,6 +132,23 @@ await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(1500);
 await p.evaluate(() => { location.hash = 'planung'; }); await p.waitForTimeout(500);
 pruefe((await p.locator('#sqBody').innerText()).includes('Sprache und Sprachgebrauch'), 'Klasse 8b nutzt den gespeicherten Lehrplan ohne erneute Eingabe');
+/* Stunden verteilen am Handy: Titel und Etikett sichtbar, Markierung „noch nicht verteilt“, Fenster und Popover passen auf den Bildschirm */
+{
+  const pille = p.locator('.seq .vt:visible').first();
+  pruefe(await p.locator('.seq .pl-th:visible').first().evaluate(e => e.getBoundingClientRect().width) > 80, 'Handy: Stundenthema in der Planung hat Platz (Spalte rutscht nicht weg)');
+  pruefe(await pille.count() === 1, 'Handy: „noch nicht verteilt“ steht an den neuen Stunden');
+  await pille.scrollIntoViewIfNeeded(); await pille.click(); await p.waitForTimeout(300);
+  const dr = await p.locator('dialog.vtdlg[open]').boundingBox();
+  pruefe(!!dr && dr.x >= 0 && dr.x + dr.width <= 391 && dr.y >= 0 && dr.y + dr.height <= 845, 'Handy: Fenster „Stunden verteilen“ passt auf den Bildschirm');
+  await p.locator('.vt-c').first().click(); await p.locator('.vt-s').first().click(); await p.waitForTimeout(100);
+  pruefe(await p.locator('.vt-s').first().locator('.vt-x').count() === 1, 'Handy: Inhalt antippen, dann Stunde antippen legt ihn in die Stunde');
+  await p.click('[data-sw=vtAb]'); await p.waitForTimeout(200);
+  await p.locator('[data-sw=lnPop]').scrollIntoViewIfNeeded(); await p.click('[data-sw=lnPop]'); await p.waitForTimeout(300);
+  const pr = await p.locator('.vp').boundingBox();
+  pruefe(!!pr && pr.x >= 0 && pr.x + pr.width <= 391 && pr.y >= 0 && pr.y + pr.height <= 845, 'Handy: Popover „Leistungsnachweis hinzufügen“ passt auf den Bildschirm');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+  pruefe(await p.locator('.vp').count() === 0, 'Handy: Esc schließt das Popover');
+}
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(400);
 await p.click('#einTabs [data-v=lehrplan]'); await p.waitForTimeout(300);
 await p.click('[data-act=lpNeu]'); await p.waitForTimeout(300);

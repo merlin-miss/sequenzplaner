@@ -1,32 +1,40 @@
 /* Sequenzplaner – Verschieben per Drag & Drop, Rückgängig (aus app.js ausgelagert) */
 import {kurzD, kurzT} from '../core/datum.js';
-import {diffVerschieben, verschieben} from '../core/sequenz.js';
+import {themaFuerSegmente} from '../core/planung-ansicht.js';
+import {diffVerschieben, lnNachVerschieben, verschieben, zuordnen} from '../core/sequenz.js';
 import {plan} from '../core/zustand.js';
 import {render, view} from './ansichten.js';
 import {$, esc, pk, toast, ui} from './helfer.js';
-import {monatZu, tagFuer} from './planung.js';
+import {cfgEdit, monatZu, tagFuer} from './planung.js';
 import {put} from './speicher.js';
 
 /* ---------- Verschieben, Rückgängig ---------- */
 export const hist = [];
 export let drag = null;
-export function merk(p) { if (!p) return; hist.push({kid: p.id, items: JSON.parse(JSON.stringify(p.items))}); if (hist.length > 60) hist.shift(); }
-export async function planSetzen(p, items, msg) { merk(plan(p.id)); if (await put('plaene', {...plan(p.id), items}) && msg) toast(msg, true); }
+export function merk(p) { if (!p) return; hist.push({kid: p.id, items: JSON.parse(JSON.stringify(p.items)), ln: p.cfg?.ln ? JSON.parse(JSON.stringify(p.cfg.ln)) : null, gt: [...(p.geteilt || [])]}); if (hist.length > 60) hist.shift(); }
+/* items speichern; cfgLn (die Leistungsnachweise der Planung) und geteilt (geteilte Doppelstunden) nur, wenn sie sich mit ändern */
+export async function planSetzen(p, items, msg, cfgLn, geteilt) {
+  const cur = plan(p.id); merk(cur);
+  const neu = {...cur, items}; if (cfgLn && cur.cfg) { neu.cfg = {...cur.cfg, ln: cfgLn}; delete cfgEdit[cur.id]; }
+  if (geteilt) { if (geteilt.length) neu.geteilt = geteilt; else delete neu.geteilt; }
+  if (await put('plaene', neu) && msg) toast(msg, true);
+}
 export async function rueckgaengig() {
   const h = hist.pop(); if (!h) { toast('Nichts zum Rückgängigmachen.'); return; }
   const p = plan(h.kid); if (!p) return;
-  if (view() === 'planung') ui.klasse = h.kid; $('toast').hidden = true; await put('plaene', {...p, items: h.items}); toast('Rückgängig gemacht.');
+  if (view() === 'planung') ui.klasse = h.kid; $('toast').hidden = true; const alt = {...p, items: h.items, ...(h.ln && p.cfg ? {cfg: {...p.cfg, ln: h.ln}} : {})}; if (h.gt?.length) alt.geteilt = h.gt; else delete alt.geteilt; await put('plaene', alt); delete cfgEdit[p.id]; toast('Rückgängig gemacht.');
 }
 function pvAus() { document.querySelectorAll('.seq tr.pv, .seq tr.pvZiel').forEach(tr => { tr.classList.remove('pv', 'pvZiel'); const s = tr.querySelector('.it'); if (s?.dataset.orig != null) { s.textContent = s.dataset.orig; delete s.dataset.orig; } tr.querySelectorAll('.pvb').forEach(b => b.remove()); const art = tr.querySelector('td[data-l=Art]'); if (art?.dataset.orig != null) { art.innerHTML = art.dataset.orig; delete art.dataset.orig; } }); }
 function pvZeig() {
   pvAus(); if (!drag?.ziel) { drag && (drag.hint.textContent = 'Auf eine andere Stunde ziehen'); return; }
   const k = pk(), p = plan(k.id), items = verschieben(k, p, drag.id, drag.ziel); if (!items) return;
   const D = diffVerschieben(k, p, items, drag.id), it = p.items.find(x => x.id === drag.id);
+  const zn = zuordnen(k, {...p, items}).rows, tn = themaFuerSegmente(zn), tidVon = new Map(zn.map((r, i) => [r.it?.id, tn[i]]));
   for (const tr of document.querySelectorAll('.seq tr[data-k]')) {
     const neu = D.nach.get(tr.dataset.k), alt = D.vor.get(tr.dataset.k); if (!neu || neu.id === alt?.id) continue;
     const sp = tr.querySelector('.it'); if (!sp) continue;
     if (sp.dataset.orig == null) sp.dataset.orig = sp.textContent; sp.textContent = neu.titel;
-    const art = tr.querySelector('td[data-l=Art]'); if (art) { if (art.dataset.orig == null) art.dataset.orig = art.innerHTML; const [txt, stil] = tagFuer(k, p, neu); art.innerHTML = `<span class="tag" style="${stil}">${esc(txt)}</span>`; }
+    const art = tr.querySelector('td[data-l=Art]'); if (art) { if (art.dataset.orig == null) art.dataset.orig = art.innerHTML; const [txt, stil] = tagFuer(k, p, neu, tidVon.get(neu.id)); art.innerHTML = `<span class="tag" style="${stil}">${esc(txt)}</span>`; }
     const z = neu.id === drag.id; tr.classList.add(z ? 'pvZiel' : 'pv');
     const b = document.createElement('span'); b.className = 'pvb ' + (z ? 'ziel' : D.dir.get(neu.id) || ''); b.textContent = z ? 'hierher' : D.dir.get(neu.id) === 'frueh' ? '↑ früher' : '↓ später'; sp.after(b);
   }
@@ -40,7 +48,10 @@ async function verschiebenAnwenden(k, p, id, items) {
   const z = D.ziel?.split('|')[0], v = D.von?.split('|')[0];
   const teile = [`„${kurzT(it.titel, 40)}“: ${v ? kurzD(v) + ' → ' : ''}${z ? kurzD(z) : ''}`];
   if (D.spaet) teile.push(`${D.spaet} Stunde${D.spaet === 1 ? ' rückt' : 'n rücken'} nach hinten`); if (D.frueh) teile.push(`${D.frueh} Stunde${D.frueh === 1 ? ' rückt' : 'n rücken'} nach vorn`);
-  await planSetzen(p, items, teile.join(' · '));
+  /* Schulaufgabe oder Kurzarbeit: Wunschtermin in der Planung nachziehen, Nummern neu vergeben */
+  let ausgabe = items, cfgLn;
+  if (it.typ === 'sa' || it.typ === 'ka') { const r = lnNachVerschieben(k, p, items, id, v); ausgabe = r.items; cfgLn = r.cfgLn; }
+  await planSetzen(p, ausgabe, teile.join(' · '), cfgLn);
 }
 function dragEnde(ausfuhren) {
   const d = drag; drag = null; if (!d) return;

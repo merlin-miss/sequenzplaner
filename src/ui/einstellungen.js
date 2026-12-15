@@ -14,7 +14,7 @@ import {darst_} from './ansichten.js';
 import {lpWahl, renderTermine} from './einrichtung.js';
 import {lvInfo, lvKlick} from './lehrplan-verwalten.js';
 import {fachUmschalten, fussHtml, listeHtml, lpListeHtml} from './fachlehrplan.js';
-import {$, ES, FUNKTIONEN, an, app, esc, kLabel, opts, ui} from './helfer.js';
+import {$, ES, FUNKTIONEN, an, esc, kLabel, opts, ui} from './helfer.js';
 import {menusZu, tastenTabelle} from './hilfe-tasten.js';
 import {zeiten} from './planung.js';
 import {BK_NAMEN, sbRender} from './sicherung.js';
@@ -45,8 +45,7 @@ export function renderEinst() {
     <p class="hint" style="margin:6px 0 0">Ordner: ${esc(abglOrdnerNamen())} <button class="btn sm" type="button" data-act="abglOrdner">Ordner wählen …</button></p>` : '';
   $('bkInfo').textContent = 'Aktuell: ' + COLL.map(c => `${S[c].length} ${BK_NAMEN[c] || c}`).join(', ') + '.';
   $('planOpt').innerHTML = `<label class="sw"><input type="checkbox" data-ag="doppel" ${a.doppel !== false ? 'checked' : ''}> Doppelstunden als eine Einheit planen</label>
-    <p class="hint" style="margin:0">Zwei direkt aufeinanderfolgende Stunden einer Klasse am selben Tag bekommen ein gemeinsames Stundenthema, werden zusammen verschoben und zählen als ein Termin. Bestehende Sequenzen danach neu erzeugen.</p>` +
-    (app.ki ? `<label class="sw" style="margin-top:8px"><input type="checkbox" data-ui="kiAuto" ${ui.kiAuto !== false ? 'checked' : ''}> Beim Erzeugen gleich Stundenthemen und Lernziele mit KI formulieren</label>` : '');
+    <p class="hint" style="margin:0">Zwei direkt aufeinanderfolgende Stunden einer Klasse am selben Tag bekommen ein gemeinsames Stundenthema, werden zusammen verschoben und zählen als ein Termin. Bestehende Sequenzen danach neu erzeugen. Einzelne Doppelstunden lassen sich in der Planung auch einzeln teilen.</p>`;
   $('funkOpt').innerHTML = FUNKTIONEN.map(([f, n, h]) => `<label class="sw" style="align-items:flex-start"><input type="checkbox" data-ag="f_${f}" ${an(f) ? 'checked' : ''}><span>${esc(n)}<br><span class="hint">${esc(h)}</span></span></label>`).join('');
   const z = zeiten();
   if (!$('zeitForm').contains(document.activeElement)) $('zeitForm').innerHTML = z.beginn.map((b, i) => `<div><label class="lbl" for="zt-${i}">${i + 1}. Stunde</label><input type="text" inputmode="numeric" pattern="[0-9]{1,2}:[0-9]{2}" id="zt-${i}" data-zt="${i}" value="${esc(b)}"></div>`).join('') + `<div><label class="lbl" for="zt-dauer">Dauer (min)</label><input type="number" id="zt-dauer" data-zt="dauer" value="${z.dauer}"></div>`;

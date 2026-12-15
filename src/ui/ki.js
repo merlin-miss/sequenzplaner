@@ -13,9 +13,8 @@ import {merk, planSetzen} from './verschieben.js';
 import {kbText, renderWoche, stundeVon, wocheSchritt} from './woche.js';
 
 /* ---------- KI: Stundenthemen ---------- */
-/* nach dem Erzeugen einer Sequenz: Stundenthemen mit KI formulieren (falls gewünscht und möglich), dann die Lehrplan-Abdeckung prüfen */
-export async function nachErzeugen(k, mitKi) {
-  if (mitKi && app.ki && !app.ctl) await kiTitel(k, plan(k.id), true);
+/* nach dem Erzeugen einer Sequenz: Lehrplan-Abdeckung prüfen. Die Stunden bleiben bewusst „noch nicht verteilt“ – Stundenthemen mit KI gibt es nur auf Knopfdruck (Stunden verteilen / KI-Menü) */
+export async function nachErzeugen(k) {
   if (!app.ctl) await abdeckung(k);
 }
 export async function kiTitel(k, p, alle, nurTh) {
@@ -67,7 +66,7 @@ Antworte nur mit JSON: {"stunden":[genau ${st.length} Einträge {"titel":"…","
       const res = await app.ki.json(prompt, {signal: app.ctl.signal, modelTier: 'default', schema: 'stunden'});
       const arr = Array.isArray(res) ? res : (res?.stunden || []);
       st.forEach((x, i) => { const r = arr[i]; if (!r || !r.titel) return; const j = items.findIndex(y => y.id === x.id);
-        items[j] = {...items[j], titel: kurzT(r.titel, 90), ziele: (Array.isArray(r.lernziele) ? r.lernziele : []).map(String).filter(Boolean).slice(0, (lenId.get(x.id) || 1) > 1 ? 3 : 2), inhalte: Array.isArray(r.inhalte) && r.inhalte.length ? r.inhalte.map(String) : items[j].inhalte, ki: true}; });
+        items[j] = {...items[j], titel: kurzT(r.titel, 90), ziele: (Array.isArray(r.lernziele) ? r.lernziele : []).map(String).filter(Boolean).slice(0, (lenId.get(x.id) || 1) > 1 ? 3 : 2), inhalte: Array.isArray(r.inhalte) && r.inhalte.length ? r.inhalte.map(String) : items[j].inhalte, ki: true, verteilt: undefined}; });
       teilOk = true;
       const cur = plan(k.id), byId = new Map(items.map(y => [y.id, y])); items = cur.items.map(x => byId.get(x.id)?.ki ? {...x, ...pick(byId.get(x.id))} : x);
       if (!Array.isArray(res) && typeof res?.hinweis === 'string' && res.hinweis.trim()) hinwTeile.push(res.hinweis.trim());

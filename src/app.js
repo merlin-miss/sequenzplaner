@@ -31,6 +31,7 @@ import {ichKannDlg, ichKannPdf, ichKannText, spiralKi, vertretungDlg, vertretung
 import {drag, initVerschieben1, merk, planSetzen, rueckgaengig} from './ui/verschieben.js';
 import {alleAb, editItem, ist, kbText, kopieren, pufNutz, pufferNutzen, stundeVon, wocheSchritt, wocheStart, wocheText} from './ui/woche.js';
 import {initVersion} from './ui/version.js';
+import {initStundenUi} from './ui/stunden-ui.js';
 import {initStundenpopup} from './ui/stundenpopup.js';
 import {stundeOeffnen, stundeOeffnenNachId} from './ui/stundenpopup.js';
 
@@ -43,6 +44,7 @@ initKi1();
 initSuche1();
 initHilfeTasten1();
 initStundenpopup();
+initStundenUi();
 initVersion();
 
 document.addEventListener('click', async ev => {
@@ -73,7 +75,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'lnDel') { const k = pk(), c = cfgFuer(k); c.ln.splice(Number(b.dataset.i), 1); c.lnAuto = false; cfgNeu(k); }
   else if (act === 'lnReset') { const k = pk(); cfgFuer(k).lnAuto = true; cfgNeu(k); }
   else if (act === 'cfgUp' || act === 'cfgDown') { const k = pk(), c = cfgFuer(k), i = Number(b.dataset.i), j = i + (act === 'cfgUp' ? -1 : 1); [c.themen[i], c.themen[j]] = [c.themen[j], c.themen[i]]; cfgNeu(k); }
-  else if (act === 'sqGen') { const k = pk(); if (!k) return; if (plan(k.id) && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = plan(k.id).items.some(x => x.gehalten) ? 'Abgehakte Stunden gehen verloren. Trotzdem?' : 'Wirklich neu erzeugen?'; return; } merk(plan(k.id)); const p = erzeugen(k, cfgFuer(k)), war = plan(k.id)?.sync ? koppelText(plan(k.id)) : ''; if (war) { p.sync = null; const r = partner(plan(k.id)); if (r.length === 1) await put('plaene', {...r[0], sync: null}); } closeDlg(); if (await put('plaene', p)) { delete cfgEdit[k.id]; toast('Sequenz erzeugt: ' + p.items.length + (p.einheiten && hatDoppel(k) ? ' Einheiten.' : ' Stunden.') + (war ? ` Die Kopplung mit ${war} ist gelöst, bei Bedarf neu koppeln.` : '')); await nachErzeugen(k, ui.kiAuto !== false); } }
+  else if (act === 'sqGen') { const k = pk(); if (!k) return; if (plan(k.id) && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = plan(k.id).items.some(x => x.gehalten) ? 'Abgehakte Stunden gehen verloren. Trotzdem?' : 'Wirklich neu erzeugen?'; return; } merk(plan(k.id)); const p = erzeugen(k, cfgFuer(k)), war = plan(k.id)?.sync ? koppelText(plan(k.id)) : ''; if (war) { p.sync = null; const r = partner(plan(k.id)); if (r.length === 1) await put('plaene', {...r[0], sync: null}); } closeDlg(); if (await put('plaene', p)) { delete cfgEdit[k.id]; toast('Sequenz erzeugt: ' + p.items.length + (p.einheiten && hatDoppel(k) ? ' Einheiten.' : ' Stunden.') + (war ? ` Die Kopplung mit ${war} ist gelöst, bei Bedarf neu koppeln.` : '')); await nachErzeugen(k); } }
   else if (act === 'itEdit') { const k = pk(); stundeOeffnenNachId(k.id, v, 'bearbeiten'); }
   else if (act === 'ex') exportieren(v);
   else if (act === 'macOpen') macOpen();
@@ -182,7 +184,6 @@ document.addEventListener('change', async ev => {
     if (k === 'ruhig') darst_(); else if (k === 'bkErinnern' || k === 'bkAuto') renderEinst(); else if (k === 'bkBehalten') sbAufraeumen(); else if (k === 'abglAuto') { renderEinst(); abglAuto(); }
     toast(k === 'start' ? 'Gilt beim nächsten Öffnen.' : 'Gespeichert.'); return; }
   if (ev.target.dataset?.plchg) { platform.aktion(ev.target.dataset.plchg, {toast, neu: () => { $('platOpt').innerHTML = platform.einstellungenHtml(); }}); return; }
-  if (ev.target.dataset?.ui === 'kiAuto') { ui.kiAuto = ev.target.checked; saveUi(); document.querySelectorAll('[data-ui=kiAuto]').forEach(x => x.checked = ev.target.checked); return; }
   if (ev.target.closest?.('#macForm')) { macInfo(); return; }
   const t = ev.target;
   if (t.id === 'thFile' && t.files[0]) { themenImport(await t.files[0].text()); t.value = ''; }

@@ -8,10 +8,9 @@ import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
 import {erzeugen, lnAusAnzahl, regelAus, themenFuer_} from '../core/sequenz.js';
 import {klassenSj, stunden} from '../core/stunden.js';
 import {S, listen} from '../core/zustand.js';
-import {$, app, esc, kLabel, kursName, toast, ui} from './helfer.js';
+import {$, esc, kLabel, kursName, toast, ui} from './helfer.js';
 import {dateiLaden, lehrplanSpeichern, promptKopieren, seqQuellen, seqUebertragen, themenSpeichern} from './einrichtung.js';
 import {closeDlg, feldHtml} from './ical.js';
-import {nachErzeugen} from './ki.js';
 import {cfgEdit, cfgFuer} from './planung.js';
 import {put} from './speicher.js';
 
@@ -76,7 +75,7 @@ const SKELETT = `<form method="dialog" class="wzform" tabindex="-1">
 export function startAssistent() {
   const L = listen(), dlg = $('dlg');
   const d = {fach: L.faecher[0].k, fachNeu: '', jgst: 8, kurs: L.kurse[0].k, name: 'a', zeitraum: 'jahr', slots: [], wechsel: false, slots2: [],
-    lehrplanText: '', themenText: '', von: '', ln: null, lnFuer: '', erzeugen: ui.kiAuto !== false};
+    lehrplanText: '', themenText: '', von: '', ln: null, lnFuer: ''};
   const spec = {};            /* Felder je Schritt, wie zuletzt gebaut */
   let N = 1;
 
@@ -157,7 +156,7 @@ export function startAssistent() {
       vorher = karte2(lage);
     }
     if (n === 3) { vorbereiten3(); felder = felder3(); v = d.ln; vorher = `<p class="hint full wzeinl">Die Anzahl ist nach der Regel für dieses Fach vorbelegt und lässt sich jederzeit anpassen. Die Termine legst du später in der Planung fest.${{hj1: ' Die Klasse läuft nur im 1. Halbjahr: alles hier gilt nur für das 1. Halbjahr.', hj2: ' Die Klasse läuft nur im 2. Halbjahr: alles hier gilt nur für das 2. Halbjahr.'}[d.zeitraum] || ''}</p>`; }
-    if (n === 4) { const z = zusammenfassung(); felder = [{k: 'info', t: 'info', l: ''}, ...(app.ki && !z.qu ? [{k: 'erzeugen', l: 'Stundenthemen gleich mit KI formulieren', t: 'check', full: true}] : [])]; v = {...d, info: z.info, erzeugen: d.erzeugen}; vorher = '<p class="hint full wzeinl">Prüfe die Angaben. Mit „Anlegen und planen“ wird die Klasse erstellt.</p>'; }
+    if (n === 4) { const z = zusammenfassung(); felder = [{k: 'info', t: 'info', l: ''}]; v = {...d, info: z.info}; vorher = '<p class="hint full wzeinl">Prüfe die Angaben. Mit „Anlegen und planen“ wird die Klasse erstellt.</p>'; }
     spec[n] = felder;
     s.innerHTML = `<div class="gen">${vorher}${felder.map(f => feldHtml(f, v)).join('')}</div>`;
     nachBau(n);
@@ -377,8 +376,6 @@ export async function speichern(d) {
   if (await put('plaene', p)) {
     delete cfgEdit[kl.id];
     meldung += qu ? ` Sequenz von ${kLabel(qu.q)} übernommen: ${anz(p.items.length, 'Einheit', 'Einheiten')}. Termine der Leistungsnachweise bitte prüfen.` : ` Sequenz mit ${p.items.length} Stunden erzeugt.`;
-    /* KI-Schritt samt Lehrplan-Check nur auf Wunsch und nur mit gespeichertem Plan; ohne KI bleibt die Zusammenfassung oben stehen (der Check würde sie ersetzen) */
-    if (app.ki && d.erzeugen && !qu) setTimeout(() => nachErzeugen(kl, true), 60);
   }
   toast(meldung);
   ui.klasse = kl.id; location.hash = 'planung';

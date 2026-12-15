@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup · Stunden verteilen</title>
+<style>
+:root{color-scheme:light;--bg:#faf6f5;--card:#fff;--ink:#22101a;--mut:#6e5a63;--line:#efe3e5;--pan:#f8eff0;--blue:#e0475b;--violet:#f97316;--grad:linear-gradient(135deg,var(--violet),var(--blue));--soft:#fdeef0;--ok-bg:#e3f6ec;--ok-line:#9fdcbb;--ok-ink:#17724a;--warn-bg:#fff6e0;--warn-line:#f3d58a;--r:20px;--sh2:0 10px 30px -12px rgb(90 20 45/.22),0 2px 6px rgb(15 20 40/.06)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif}
+h2,h3{font-family:Sora,Inter,system-ui,sans-serif;margin:0;letter-spacing:-.02em;line-height:1.15}
+.note{max-width:900px;margin:18px auto 0;padding:0 16px;color:var(--mut);font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.note b{color:var(--ink)}.note button{margin-left:auto}
+.page{max-width:900px;margin:14px auto 40px;padding:0 16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh2);margin-bottom:16px}
+.hint{color:var(--mut);font-size:13px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 16px;min-height:44px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink)}
+.btn:hover{background:var(--pan)}.btn.sm{min-height:34px;padding:5px 12px;font-size:13.5px}.btn.pri{background:var(--grad);border-color:transparent;color:#fff}.btn.pri:hover{filter:brightness(.97)}
+/* Abdeckung */
+.abd{display:flex;gap:14px;align-items:center}.abd .z{font:700 22px Sora,Inter,sans-serif}.abd .z small{display:block;font:500 12px Inter,sans-serif;color:var(--mut)}
+/* Planungstabelle */
+.seq{width:100%;border-collapse:collapse;font-size:14.5px}
+.seq td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}
+.seq .d{white-space:nowrap;color:var(--mut);width:112px;font-size:13.5px}.seq .d b{color:var(--ink)}
+.tag.leer{background:transparent;color:var(--mut);border:1px dashed color-mix(in srgb,var(--ink) 30%,transparent)}
+.tag{display:inline-flex;align-items:center;gap:4px;font:600 12px/1.5 inherit;font-family:inherit;padding:1px 9px;border-radius:999px;border:0;white-space:nowrap;color:var(--tc);background:var(--tb)}
+button.tag{cursor:pointer}button.tag:hover{filter:brightness(.95)}
+.menu{position:absolute;z-index:6;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh2);padding:6px;min-width:200px}
+.menu button{display:flex;width:100%;align-items:center;gap:8px;border:0;background:none;font:inherit;font-size:14px;padding:8px 10px;border-radius:9px;cursor:pointer;color:var(--ink);text-align:left}.menu button:hover{background:var(--pan)}
+.menu .ck{margin-left:auto;color:var(--ok-ink)}.menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}.menu .mut{color:var(--mut)}
+.ib{width:34px;height:34px;border-radius:10px;border:1px solid transparent;background:none;display:grid;place-items:center;cursor:pointer;color:var(--mut);flex:none}.ib:hover{background:var(--pan);color:var(--ink);border-color:var(--line)}
+.ib svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ti{width:100%;border:1px solid color-mix(in srgb,var(--blue) 55%,var(--line));border-radius:10px;padding:5px 10px;font:inherit;background:var(--card);color:var(--ink)}.ti:focus{outline:2px solid color-mix(in srgb,var(--blue) 25%,transparent)}
+.ar{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:6px 8px;margin-bottom:6px}.ar input{flex:1;border:1px solid transparent;border-radius:8px;padding:6px 8px;font:inherit;background:none}.ar input:hover,.ar input:focus{border-color:var(--line);outline:none;background:var(--card)}
+.ar .sw{width:28px;height:28px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--line);background:var(--tc);cursor:pointer;flex:none}.ar .u{font-size:12px;color:var(--mut);white-space:nowrap}
+.ar .ib.arm{color:#fff;background:var(--blue);width:auto;padding:0 10px;font-size:12.5px;font-weight:600}
+.sys{margin:10px 0 0;font-size:12.5px;color:var(--mut)}
+.lbk td{background:var(--pan);border-top:2px solid var(--line);padding:10px 10px}
+.lbk .k{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lbk .k b{font-size:14.5px}.lbk .k .sp{flex:1}
+.offen{color:var(--mut)}.offen .it{font-style:normal}.vt{display:inline-block;margin-left:8px;font-size:11.5px;font-weight:600;color:var(--mut);border:1px dashed color-mix(in srgb,var(--ink) 35%,transparent);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.sm{font-size:12.5px;color:var(--mut);margin-top:2px}
+.lnbar{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:13.5px;color:var(--mut);flex-wrap:wrap}.lnbar b{color:var(--ink)}.lnbar .sp{flex:1}
+.fr td{background:repeating-linear-gradient(135deg,#f4eef0 0 6px,#fbf7f8 6px 12px);color:var(--mut);font-size:12.5px;text-align:center;padding:5px}
+.pop{width:min(400px,calc(100vw - 24px));padding:14px 16px}.pop h4{margin:0 0 10px;font:600 15px Sora,Inter,sans-serif}.pop .lbl{font-size:12px;font-weight:600;color:var(--mut);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.seg{display:flex;gap:4px;background:var(--pan);border-radius:12px;padding:3px}.pop .seg button{justify-content:center;padding:7px 6px;font-size:13px;font-weight:600;border-radius:9px;text-align:center}.pop .seg button.on{background:var(--card);box-shadow:0 1px 3px rgb(0 0 0/.12);color:var(--blue)}
+.ol{max-height:236px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.ol label{display:flex;gap:8px;align-items:flex-start;padding:7px 10px;border-top:1px solid var(--line);font-size:13.5px;cursor:pointer}.ol label:first-child{border-top:0}.ol label:hover{background:var(--pan)}.ol label.w{background:#fffaf0}
+.ol input{margin-top:3px;accent-color:var(--blue)}.ol .t{display:block;color:var(--mut);font-size:12.5px}.ol .wn{display:block;color:#8a5a00;font-size:12px;font-weight:600}
+.pop .cb{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13.5px}.pop .hint{margin:8px 0 0}
+.pop .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}.pop .acts button{width:auto;display:inline-flex;justify-content:center;border:1px solid var(--line);background:var(--card);font-weight:600;padding:7px 14px;min-height:36px}.pop .acts button.pri{background:var(--grad);color:#fff;border-color:transparent}.pop .acts button.red{background:var(--blue);color:#fff;border-color:transparent}.pop .acts button:disabled{opacity:.45;cursor:default}
+.seq tr.lk td{background:#fdeef0}.seq tr.drop td{background:#fff1c9;box-shadow:inset 0 2px 0 var(--blue)}.seq tr.drag{opacity:.45}.seq tr.nein td{box-shadow:none}
+.gr{width:28px;padding-left:4px!important;padding-right:0!important}.grip{width:26px;height:30px;border:0;background:none;color:var(--mut);font-size:17px;line-height:1;cursor:grab;border-radius:8px}.grip:hover,.grip:focus-visible{background:var(--pan);color:var(--ink)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:2px;flex:none}
+.ddinfo{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:14px;font-size:13.5px;z-index:9;display:none;max-width:min(520px,calc(100vw - 24px));text-align:center}.ddinfo.on{display:block}.ddinfo b{color:#ffd37a}
+.fade{animation:fl 1.6s ease-out}@keyframes fl{from{background:#fff1c9}to{background:transparent}}
+/* Dialog */
+.ov{position:fixed;inset:0;background:rgb(34 16 26/.45);display:none;place-items:center;padding:14px;z-index:5}.ov.on{display:grid}
+.dlg{width:min(860px,100%);max-height:92vh;display:flex;flex-direction:column;background:var(--card);border-radius:var(--r);box-shadow:var(--sh2);overflow:hidden}
+.dh{padding:18px 24px 10px}.dh h2{font-size:19px}.dh p{margin:4px 0 0;color:var(--mut);font-size:13.5px}
+.tb{display:flex;gap:8px;align-items:center;padding:0 24px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}.tb .sp{flex:1}.tb .cnt{font-size:13px;color:var(--mut)}
+.db{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0;overflow:hidden;flex:1;min-height:0}
+.col{padding:14px 24px;overflow:auto;max-height:56vh}.col+.col{border-left:1px solid var(--line);background:var(--pan)}
+.col h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.df{display:flex;gap:8px;padding:12px 24px;border-top:1px solid var(--line);align-items:center}.df .sp{flex:1}.df .w{font-size:13px;color:var(--mut)}
+.st{border:1px solid var(--line);border-radius:14px;padding:8px 10px 10px;margin-bottom:8px;background:var(--card);cursor:default}
+.armed .st{cursor:pointer;border-style:dashed;border-color:color-mix(in srgb,var(--blue) 55%,var(--line))}.armed .st:hover{background:var(--soft)}.armed .st input{pointer-events:none}
+.st .h{display:flex;gap:8px;align-items:baseline;font-size:12.5px;color:var(--mut)}.st .h b{color:var(--ink);font-size:13px}
+.st input{width:100%;border:0;border-bottom:1px solid transparent;border-radius:0;padding:4px 0;font:inherit;font-weight:600;background:none;color:var(--ink)}.st input:hover,.st input:focus{border-bottom-color:var(--line);outline:none}.st input::placeholder{color:var(--mut);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;min-height:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border:1px solid transparent;border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.chip.p{padding:6px 12px;background:var(--card);border-color:var(--line);text-align:left;border-radius:12px;font-size:13.5px;width:100%;justify-content:space-between;margin-bottom:6px}
+.chip.p:hover{border-color:color-mix(in srgb,var(--blue) 50%,var(--line))}
+.chip.p.sel{background:var(--blue);border-color:var(--blue);color:#fff}.chip.p .n{font-size:11.5px;color:var(--mut)}.chip.p.sel .n{color:#fff}
+.chip.p.ok .n::before{content:"✓ ";color:var(--ok-ink)}.chip.p.sel.ok .n::before{color:#fff}
+.chip.x::after{content:"×";color:var(--mut);font-size:15px;line-height:1}
+.leer{color:var(--mut);font-size:12.5px}
+.box{border-radius:12px;padding:8px 12px;border:1px solid var(--warn-line);background:var(--warn-bg);font-size:13px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;display:none;z-index:9}.toast.on{display:block}
+@media(max-width:700px){.seq td[style*='128px']{width:auto!important}.df{flex-wrap:wrap}.df .w{flex-basis:100%}.db{grid-template-columns:1fr;overflow:auto}.col{max-height:none;overflow:visible;padding:12px 16px}.col+.col{border-left:0;border-top:1px solid var(--line)}.dh,.tb,.df{padding-left:16px;padding-right:16px}.seq .d{width:92px}}
+</style></head><body>
+<div class="note"><b>Mockup: Stunden verteilen.</b> Probiere: Schulaufgabe an ⠿ ziehen (oder ⠿ fokussieren, Pfeil hoch/runter) · „+ Leistungsnachweis“ · Mülltonne · Stift · Etikett · „Stunden verteilen“ beim Lernbereich 2. <button class="btn sm" id="reset">Zurück zum Zustand nach dem Anlegen</button></div>
+<div class="page">
+ <div class="panel abd" id="abd"></div>
+ <div class="lnbar"><span id="lnz"></span><span class="sp"></span><button class="btn sm" id="lnadd">+ Leistungsnachweis</button></div>
+ <div class="panel" style="padding:6px 8px"><table class="seq" id="seq"></table></div>
+</div>
+<div class="ov" id="ov"></div><div class="ddinfo" id="ddinfo"></div><div class="toast" id="toast"></div>
+<script>
+const PAL = ['#e0475b', '#2a9d8f', '#2f5f8f', '#6f9e3d', '#b07d4f', '#5a7d8c', '#c2588e', '#3d8fb5'];
+const PAL_TAG = ['#fdeef0', '#e3f4f1', '#e4ecf6', '#eaf3e0', '#f5ece4', '#e6eef1', '#f8e8f1', '#e6f1f6'];
+const LB = {
+  1: {nr: 1, f: 0, t: 'Datenmodellierung und relationale Datenbanksysteme'},
+  2: {nr: 2, f: 1, t: 'Objektorientierte Modellierung und Programmierung', inh: [
+    'Klasse und Objekt', 'Attribute und Methoden', 'Klassendiagramm (UML)', 'Konstruktor und Objekterzeugung',
+    'Kapselung', 'Vererbung', 'Entwurfsmuster (Einführung)']},
+  3: {nr: 3, f: 2, t: 'Algorithmen und Datenstrukturen'}
+};
+/* Arten: Vorschlagsliste, nur der Text ist frei änderbar; die Farbe kommt vom Lernbereich.
+   Schulaufgabe, Kurzarbeit und Puffer sind feste Arten des Planers (feste Farben wie in der Planung). */
+let TAGS = [{id: 'ein', n: 'Einführung'}, {id: 'erarb', n: 'Erarbeitung'}, {id: 'ue', n: 'Übung'}, {id: 'wh', n: 'Wiederholung'}, {id: 'vt', n: 'Vertiefung'}, {id: 'pro', n: 'Projekt'}];
+const SYS = {sa: {n: 'Schulaufgabe', st: '--tb:#efeafc;--tc:#5b4fd6'}, ka: {n: 'Kurzarbeit', st: '--tb:#fff3d6;--tc:#8a5a00'}, puffer: {n: 'Puffer', leer: true}};
+const tagN_ = x => (SYS[x.tag] || TAGS.find(t => t.id === x.tag) || TAGS[1]).n;
+/* Farbe der Stunde: der Lernbereich, zu dem sie gehört (Übung und Wiederholung erben ihn von der Stunde davor) */
+function farbeVon(j) { for (let q = j; q >= 0; q--) if (P[q].lb) return LB[P[q].lb].f; return 0; }
+const kopf = x => x.split(':')[0].trim();
+/* Zustand nach dem Anlegen: Lernbereich 1 ist schon verteilt, Lernbereich 2 trägt in jeder Stunde nur den Lernbereich */
+const start = () => [
+  {id: 1, d: 'Mo 14.09.', s: '3', lb: 1, titel: 'ER-Modell, Kardinalitäten', inh: ['ER-Modell, Kardinalitäten']},
+  {id: 2, d: 'Mi 16.09.', s: '5–6', lb: 1, titel: 'Relationenschema, Schlüssel', inh: ['Relationenschema, Schlüssel']},
+  {id: 3, d: 'Mo 21.09.', s: '3', lb: 1, titel: 'SQL: SELECT, WHERE, JOIN', inh: ['SQL: SELECT, WHERE, JOIN']},
+  {id: 4, d: 'Mi 23.09.', s: '5–6', tag: 'ue', titel: 'Übung und Sicherung: Datenbanken'},
+  {id: 5, d: 'Mo 28.09.', s: '3', lb: 2, titel: '', inh: [], hand: false},
+  {id: 6, d: 'Mi 30.09.', s: '5–6', lb: 2, titel: '', inh: [], hand: false},
+  {id: 7, d: 'Mo 05.10.', s: '3', lb: 2, titel: '', inh: [], hand: false},
+  {id: 8, d: 'Mi 07.10.', s: '5–6', lb: 2, titel: '', inh: [], hand: false},
+  {id: 9, d: 'Mo 12.10.', s: '3', lb: 2, titel: '', inh: [], hand: false},
+  {id: 10, d: 'Mi 14.10.', s: '5–6', lb: 2, titel: '', inh: [], hand: false},
+  {id: 11, d: 'Mo 19.10.', s: '3', tag: 'wh', pin: true, zu: 12, titel: 'Wiederholung und Übung zur 1. Schulaufgabe'},
+  {id: 12, d: 'Mi 21.10.', s: '5–6', tag: 'sa', pin: true, paar: 11, titel: '1. Schulaufgabe (45 min)'},
+  {id: 13, d: 'Mo 26.10.', s: '3', lb: 3, titel: 'Suchen und Sortieren', inh: ['Suchen und Sortieren']},
+  {id: 14, d: 'Mi 28.10.', s: '5–6', lb: 3, titel: 'Rekursion', inh: ['Rekursion']},
+  {id: 15, d: 'Mo 09.11.', s: '3', lb: 3, titel: 'Laufzeit von Algorithmen', inh: ['Laufzeit von Algorithmen']},
+  {id: 16, d: 'Mi 11.11.', s: '5–6', tag: 'puffer', titel: 'Puffer / Vertiefung', puffer: true},
+  {id: 17, d: 'Mo 16.11.', s: '3', tag: 'puffer', titel: 'Puffer / Vertiefung', puffer: true}
+].map((x, i, a) => x.lb ? {...x, tag: a[i - 1]?.lb === x.lb ? 'erarb' : 'ein'} : x);
+let P = start(), arm = null, W = [];
+const $ = id => document.getElementById(id), ov = $('ov');
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2600); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const IC = {
+  stift: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
+  tonne: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'};
+const lbRows = n => P.filter(x => x.lb === n);
+const verteilt = n => lbRows(n).some(x => x.inh.length || x.hand);
+const lnArt = x => x.tag === 'sa' || x.tag === 'ka';
+function plan(flash) {
+  const alle = LB[2].inh, abgedeckt = alle.filter(i => lbRows(2).some(x => x.inh.includes(i))).length, lb2 = verteilt(2);
+  $('abd').innerHTML = `<div class="z">${lb2 ? 6 + abgedeckt : 6} von ${lb2 ? 13 : 6}<small>Inhalten</small></div>
+   <div style="flex:1"><h3 style="font-size:16px">Lehrplan-Abdeckung</h3><p class="hint" style="margin:2px 0 0">${lb2 ? (abgedeckt === alle.length ? 'Alle Lehrplaninhalte kommen in mindestens einer Stunde vor.' : `Lernbereich 2: ${alle.length - abgedeckt} von ${alle.length} Inhalten noch ohne Stunde.`) : 'Lernbereich 2 ist noch nicht auf die Stunden verteilt.'}</p></div>`;
+  let h = '', last = 0;
+  P.forEach((x, j) => {
+    if (x.lb && x.lb !== last) {
+      last = x.lb; const lb = LB[x.lb], rows = lbRows(x.lb), eig = x.lb === 2;
+      h += `<tr class="lbk"><td colspan="5"><div class="k"><span class="dot" style="background:${PAL[lb.f]}"></span><b>Lernbereich ${lb.nr}: ${esc(lb.t)}</b><span class="hint">${rows.length} Stunden</span><span class="sp"></span>${eig ? `<button class="btn sm" data-v="verteilen">Stunden verteilen</button>` : ''}</div></td></tr>`;
+    }
+    const off = x.lb === 2 && !x.inh.length && !x.hand;
+    const t = x.titel || (x.lb ? `Lernbereich ${LB[x.lb].nr}: ${LB[x.lb].t}` : '');
+    const sy = SYS[x.tag], ln = lnArt(x), f = farbeVon(j);
+    const stil = sy ? (sy.st || '') : `--tb:${PAL_TAG[f]};--tc:${PAL[f]}`;
+    const tagH = sy ? `<span class="tag ${sy.leer ? 'leer' : ''}" style="${stil}">${esc(sy.n)}</span>` : `<button class="tag" style="${stil}" data-tag="${x.id}" title="Art der Stunde ändern">${esc(tagN_(x))}</button>`;
+    if (x.d === 'Mo 09.11.') h += '<tr class="fr"><td colspan="5">Herbstferien · 02.11. – 06.11.</td></tr>';
+    h += `<tr class="${off ? 'offen' : ''} ${ln ? 'lk' : ''} ${flash === x.id ? 'fade' : ''}" data-id="${x.id}" ${ln ? 'draggable="true"' : ''}>
+     <td class="gr">${ln ? `<button class="grip" data-grip="${x.id}" aria-label="${esc(sy.n)} verschieben: ziehen, oder Pfeil hoch und runter" title="Ziehen zum Verschieben">⠿</button>` : ''}</td>
+     <td class="d"><b>${x.d}</b><div class="sm">Std. ${x.s}</div></td>
+     <td style="width:128px">${tagH}</td>
+     <td class="tc"><span class="it">${esc(t)}</span>${off ? '<span class="vt">noch nicht verteilt</span>' : ''}</td>
+     <td style="width:1%"><div style="display:flex;justify-content:flex-end"><button class="ib" data-ed="${x.id}" title="Titel ändern" aria-label="Titel ändern">${IC.stift}</button>${ln ? `<button class="ib" data-lnx="${x.id}" title="Entfernen" aria-label="Entfernen">${IC.tonne}</button>` : ''}</div></td></tr>`;
+  });
+  $('seq').innerHTML = h;
+  const b = document.querySelector('[data-v=verteilen]'); if (b) b.onclick = verteilen;
+  document.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => titelEdit(Number(b.dataset.ed)));
+  document.querySelectorAll('[data-tag]').forEach(b => b.onclick = e => { e.stopPropagation(); artMenue(b, Number(b.dataset.tag)); });
+  document.querySelectorAll('[data-lnx]').forEach(b => b.onclick = () => lnWeg(b, Number(b.dataset.lnx)));
+  document.querySelectorAll('[data-grip]').forEach(b => b.onkeydown = e => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; e.preventDefault();
+    const id = Number(b.dataset.grip), von = P.findIndex(x => x.id === id), r = P[von];
+    let j = von + (e.key === 'ArrowUp' ? -1 : 1); while (j >= 0 && j < P.length && P[j].pin && P[j].id !== r.paar) j += e.key === 'ArrowUp' ? -1 : 1;
+    if (j < 0 || j >= P.length) return; lnZiehen(id, j, true);
+  });
+  const ns = P.filter(x => x.tag === 'sa').length, nk = P.filter(x => x.tag === 'ka').length;
+  $('lnz').innerHTML = `<b>Leistungsnachweise:</b> ${ns} Schulaufgabe${ns === 1 ? '' : 'n'} · ${nk} Kurzarbeit${nk === 1 ? '' : 'en'}`;
+  $('lnadd').onclick = () => lnPop($('lnadd'));
+  dnd();
+}
+/* Titel direkt in der Zeile ändern: Enter oder Wegklicken speichert, Esc verwirft */
+function titelEdit(id) {
+  const x = P.find(r => r.id === id), td = document.querySelector(`tr[data-id="${id}"] .tc`); if (!td || td.querySelector('input')) return;
+  const alt = x.titel || (x.lb ? `Lernbereich ${LB[x.lb].nr}: ${LB[x.lb].t}` : ''); let fertig = false;
+  td.innerHTML = `<input class="ti" value="${esc(alt)}" aria-label="Stundenthema">`; const inp = td.querySelector('input'); inp.focus(); inp.select();
+  const ende = ok => { if (fertig) return; fertig = true; if (ok) { const v = inp.value.trim(); if (v !== alt) { x.titel = v; x.hand = v !== ''; if (v === '' && x.lb) x.titel = ''; toast('Titel geändert.'); } } plan(); };
+  inp.onkeydown = e => { if (e.key === 'Enter') ende(true); else if (e.key === 'Escape') ende(false); };
+  inp.onblur = () => ende(true);
+}
+/* Art der Stunde: kleines Menü direkt am Etikett, kein Fenster */
+function artMenue(btn, id) {
+  zuMenue(); const x = P.find(r => r.id === id), m = document.createElement('div'); m.className = 'menu'; m.id = 'menu';
+  m.innerHTML = TAGS.map(t => `<button data-w="${t.id}">${esc(t.n)}${t.id === x.tag ? '<span class="ck">✓</span>' : ''}</button>`).join('') + '<hr><button data-w="*" class="mut">Arten anpassen …</button>';
+  stellen(m, btn);
+  m.onclick = e => { const b = e.target.closest('button'); if (!b) return; const w = b.dataset.w; zuMenue(); if (w === '*') return artenDlg(); x.tag = w; plan(id); };
+}
+function stellen(m, anker) {
+  document.body.appendChild(m); const r = anker.getBoundingClientRect(), w = m.offsetWidth;
+  m.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + scrollX + 'px';
+  const h = m.offsetHeight; m.style.top = (r.bottom + h + 8 > innerHeight && r.top - h - 8 > 0 ? r.top - h - 4 : r.bottom + 4) + scrollY + 'px';
+}
+const zuMenue = () => { const m = $('menu'); if (m) m.remove(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') zuMenue(); });
+document.addEventListener('mousedown', e => { const m = $('menu'); if (m && !m.contains(e.target)) zuMenue(); });
+
+/* ---------- Leistungsnachweise: Inhalt wandert, Termine (Plätze) bleiben ---------- */
+const SLOT = ['id', 'd', 's'];
+const inhaltVon = x => { const c = {}; for (const k of Object.keys(x)) if (!SLOT.includes(k)) c[k] = x[k]; return c; };
+const setzen = (x, c) => { for (const k of Object.keys(x)) if (!SLOT.includes(k)) delete x[k]; Object.assign(x, c); };
+const neuerPuffer = () => ({tag: 'puffer', titel: 'Puffer / Vertiefung', puffer: true});
+const tagZ = d => { const [t, m] = d.match(/(\d\d)\.(\d\d)\./).slice(1).map(Number); return Date.UTC(2026, m - 1, t) / 864e5; };
+const NAME = {sa: 'Schulaufgabe', ka: 'Kurzarbeit'};
+function renum() {
+  const n = {sa: 0, ka: 0};
+  for (const x of P) if (lnArt(x) && x.pin) { x.nr = ++n[x.tag]; if (!x.hand) x.titel = x.tag === 'sa' ? `${x.nr}. Schulaufgabe (45 min)` : `${x.nr}. Kurzarbeit (ca. 30 min)`; }
+  for (const x of P) if (x.zu) { const sa = P.find(y => y.id === x.zu); if (sa && !x.hand) x.titel = `Wiederholung und Übung zur ${sa.nr}. Schulaufgabe`; }
+}
+/* Leistungsnachweis auf Platz i legen; die Stunden ab dort rücken nach hinten, ein Puffer wird aufgebraucht */
+function einfuegen(i, art, mitWh) {
+  const sl = mitWh && i > 0 && !P[i - 1].pin ? [i - 1, i] : [i], m = sl.length;
+  const flow = P.map((_, j) => j).filter(j => !P[j].pin), out = flow.map(j => inhaltVon(P[j]));
+  let rem = 0; for (let q = Math.max(0, flow.findIndex(j => j >= sl[0])); q < out.length && rem < m;) { if (out[q].puffer) { out.splice(q, 1); rem++; } else q++; }
+  const frei = flow.filter(j => !sl.includes(j)); frei.forEach((j, q) => setzen(P[j], out[q] || neuerPuffer()));
+  const nb = out.length > frei.length;
+  setzen(P[i], {tag: art, pin: true}); if (m === 2) { setzen(P[i - 1], {tag: 'wh', pin: true, zu: P[i].id}); P[i].paar = P[i - 1].id; }
+  renum(); return {m, nb};
+}
+/* Leistungsnachweis (mit seiner Wiederholungsstunde) herausnehmen; alles Folgende rückt vor, am Ende entsteht ein Puffer */
+function herausnehmen(id) {
+  const r = P.find(x => x.id === id), sl = [r, r.paar && P.find(x => x.id === r.paar)].filter(Boolean).map(x => P.indexOf(x)); const art = r.tag;
+  sl.forEach(j => setzen(P[j], {tag: 'erarb', titel: ''}));
+  const flow = P.map((_, j) => j).filter(j => !P[j].pin), out = flow.filter(j => !sl.includes(j)).map(j => inhaltVon(P[j]));
+  sl.forEach(() => out.push(neuerPuffer())); flow.forEach((j, q) => setzen(P[j], out[q]));
+  renum(); return {art, m: sl.length, mitWh: sl.length === 2};
+}
+function warnung(j, ohneId) {
+  const d = tagZ(P[j].d), w = [];
+  for (const x of P.filter(x => x.id !== ohneId && lnArt(x))) { const df = tagZ(x.d) - d, n = Math.abs(df); if (n < 14) w.push(`${n} Tage ${df > 0 ? 'vor' : 'nach'} der ${x.titel.replace(/ \(.*$/, '')}`); }
+  if (['Mo 09.11.', 'Mi 11.11.'].includes(P[j].d)) w.push('erste Woche nach den Herbstferien');
+  return w[0] ? '⚠ ' + w[0] : '';
+}
+/* Hinzufügen: kleines Fenster direkt am Knopf */
+function lnPop(anker) {
+  zuMenue(); let art = 'sa', sel = null, wh = true;
+  const m = document.createElement('div'); m.className = 'menu pop'; m.id = 'menu';
+  const zeichnen = () => {
+    const cand = P.map((x, j) => j).filter(j => !P[j].pin);
+    m.innerHTML = `<h4>Leistungsnachweis hinzufügen</h4>
+     <div class="seg" role="group">${['sa', 'ka'].map(a => `<button data-a="${a}" class="${a === art ? 'on' : ''}">${NAME[a]}</button>`).join('')}</div>
+     <div class="lbl">Termin</div>
+     <div class="ol">${cand.map(j => { const x = P[j], wn = warnung(j); return `<label class="${wn ? 'w' : ''}"><input type="radio" name="slot" value="${j}" ${sel === j ? 'checked' : ''}><span><b>${x.d}</b> · Std. ${x.s}<span class="t">${esc(x.titel || (x.lb ? 'Lernbereich ' + LB[x.lb].nr : ''))}</span>${wn ? `<span class="wn">${esc(wn)}</span>` : ''}</span></label>`; }).join('')}</div>
+     ${art === 'sa' ? `<label class="cb"><input type="checkbox" id="mw" ${wh ? 'checked' : ''}> Wiederholungsstunde davor einfügen</label>` : ''}
+     <p class="hint">Die Stunden ab dem Termin rücken nach hinten, ein Puffer wird aufgebraucht. Später lässt sich der Nachweis per Ziehen verschieben.</p>
+     <div class="acts"><button id="nein">Abbrechen</button><button class="pri" id="ja" ${sel === null ? 'disabled' : ''}>Hinzufügen</button></div>`;
+    m.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { art = b.dataset.a; sel = null; zeichnen(); });
+    m.querySelectorAll('input[name=slot]').forEach(i => i.onchange = () => { sel = Number(i.value); m.querySelector('#ja').disabled = false; });
+    const cb = m.querySelector('#mw'); if (cb) cb.onchange = () => { wh = cb.checked; };
+    m.querySelector('#nein').onclick = zuMenue; m.querySelector('#ja').onclick = fertig;
+  };
+  const fertig = () => {
+    if (sel === null) return; const zielId = P[sel].id;
+    const {nb} = einfuegen(sel, art, art === 'sa' && wh);
+    zuMenue(); plan(zielId); toast(`${NAME[art]} am ${P.find(x => x.id === zielId).d} eingefügt.${nb ? ' Die letzten Stunden passen nicht mehr ins Schuljahr.' : ''}`);
+  };
+  zeichnen(); stellen(m, anker);
+}
+/* Verschieben per Ziehen: herausnehmen und am Zielplatz einsetzen, die Stunden dazwischen rücken */
+function lnZiehen(id, j, fokus) {
+  const alt = P.find(x => x.id === id), von = P.indexOf(alt), mitWh = !!alt.paar, kopie = {...alt}, zielId = P[j].id, art = alt.tag;
+  herausnehmen(id); const {nb} = einfuegen(j, art, mitWh);
+  const z = P.find(x => x.id === zielId); if (kopie.hand) { z.hand = true; z.titel = kopie.titel; }
+  const wn = warnung(P.indexOf(z), z.id);
+  plan(zielId); if (fokus) document.querySelector(`[data-grip="${zielId}"]`)?.focus();
+  toast(`${NAME[art]} auf ${z.d} verschoben.${nb ? ' Die letzten Stunden passen nicht mehr ins Schuljahr.' : ''}${wn ? ' ' + wn : ''}`);
+}
+function dnd() {
+  let zieht = null; const info = $('ddinfo');
+  const frei = (tr, id) => { const r = P.find(x => x.id === id), j = P.findIndex(x => x.id === Number(tr.dataset.id)); return j >= 0 && (!P[j].pin || P[j].id === r.paar) && P[j].id !== id; };
+  const reset = () => { document.querySelectorAll('.drop,.drag').forEach(e => e.classList.remove('drop', 'drag')); info.classList.remove('on'); zieht = null; };
+  document.querySelectorAll('tr[draggable=true]').forEach(tr => {
+    tr.ondragstart = e => { $('toast').classList.remove('on'); zieht = Number(tr.dataset.id); e.dataTransfer.setData('text/plain', String(zieht)); e.dataTransfer.effectAllowed = 'move'; setTimeout(() => tr.classList.add('drag'), 0); };
+    tr.ondragend = reset;
+  });
+  document.querySelectorAll('tr[data-id]').forEach(tr => {
+    tr.ondragover = e => {
+      if (zieht === null) return; document.querySelectorAll('.drop').forEach(x => x.classList.remove('drop'));
+      if (!frei(tr, zieht)) { info.classList.remove('on'); return; }
+      e.preventDefault(); e.dataTransfer.dropEffect = 'move'; tr.classList.add('drop');
+      const von = P.findIndex(x => x.id === zieht), j = P.findIndex(x => x.id === Number(tr.dataset.id)), r = P[von];
+      const dazw = P.slice(Math.min(von, j) + 1, Math.max(von, j)).filter(x => !x.pin).length + (r.paar ? 1 : 0), wn = warnung(j, zieht);
+      info.innerHTML = `<b>${P[j].d}</b> · ${dazw} Stunden rücken ${j > von ? 'vor' : 'nach hinten'}${wn ? '<br>' + esc(wn) : ''}`; info.classList.add('on');
+    };
+    tr.ondrop = e => { if (zieht === null || !frei(tr, zieht)) return; e.preventDefault(); const id = zieht, j = P.findIndex(x => x.id === Number(tr.dataset.id)); reset(); lnZiehen(id, j); };
+  });
+}
+/* Entfernen mit Nachfrage */
+function lnWeg(anker, id) {
+  zuMenue(); const x = P.find(r => r.id === id), m = document.createElement('div'); m.className = 'menu pop'; m.id = 'menu';
+  const nm = x.titel.replace(/ \(.*$/, '');
+  m.innerHTML = `<h4>${esc(nm)} entfernen?</h4><p class="hint" style="margin:0">${x.paar ? 'Die Wiederholungsstunde davor entfällt ebenfalls. ' : ''}Alles Folgende rückt vor, am Ende entsteht ein Puffer.</p><div class="acts"><button id="nein">Abbrechen</button><button class="red" id="ja">Entfernen</button></div>`;
+  stellen(m, anker); m.querySelector('#nein').onclick = zuMenue;
+  m.querySelector('#ja').onclick = () => { herausnehmen(id); zuMenue(); plan(); toast(nm + ' entfernt.'); };
+}
+/* Arten anpassen: nur der Name, die Farbe kommt vom Lernbereich */
+function artenDlg() {
+  const n = id => P.filter(x => x.tag === id).length;
+  const zeichnen = () => {
+    ov.innerHTML = `<div class="dlg" style="width:min(480px,100%)"><div class="dh"><h2>Arten von Stunden</h2><p>Namen ändern und eigene Arten ergänzen. Die Farbe richtet sich nach dem Lernbereich.</p></div>
+     <div class="db" style="display:block;overflow:auto;padding:14px 24px"><div id="ar">${TAGS.map((t, i) => `<div class="ar" data-i="${i}"><input value="${esc(t.n)}" data-n="${i}" aria-label="Name"><span class="u">${n(t.id) ? n(t.id) + ' Std.' : ''}</span><button class="ib" data-d="${i}" title="Löschen" aria-label="Löschen">${IC.tonne}</button></div>`).join('')}</div>
+      <button class="btn sm" id="neu">+ Neue Art</button><p class="sys">Schulaufgabe, Kurzarbeit und Puffer sind feste Arten, weil der Planer ihre Termine verwaltet.</p></div>
+     <div class="df"><span class="sp"></span><button class="btn pri" id="fe">Fertig</button></div></div>`;
+    document.querySelectorAll('[data-n]').forEach(i => i.oninput = () => { TAGS[i.dataset.n].n = i.value; });
+    document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+      const i = Number(b.dataset.d), t = TAGS[i];
+      if (TAGS.length < 2) return;
+      if (!b.classList.contains('arm')) { b.classList.add('arm'); b.innerHTML = n(t.id) ? `Löschen? ${n(t.id)} Std. werden „${TAGS.find(x => x !== t).n}“` : 'Wirklich löschen?'; return; }
+      const ers = TAGS.find(x => x !== t).id; P.forEach(x => { if (x.tag === t.id) x.tag = ers; }); TAGS.splice(i, 1); zeichnen();
+    });
+    $('neu').onclick = () => { TAGS.push({id: 'e' + Date.now(), n: ''}); zeichnen(); const ins = document.querySelectorAll('[data-n]'); ins[ins.length - 1].focus(); };
+    $('fe').onclick = () => { TAGS = TAGS.map(t => ({...t, n: t.n.trim() || 'Ohne Namen'})); ov.classList.remove('on'); ov.innerHTML = ''; plan(); };
+  };
+  zeichnen(); ov.classList.add('on');
+}
+/* Dialog */
+function titelAus(s) { return s.hand ? s.titel : s.inh.length ? s.inh.map(kopf).join(', ') : ''; }
+function verteilen() {
+  W = lbRows(2).map(x => ({id: x.id, d: x.d, s: x.s, inh: [...x.inh], titel: x.titel, hand: x.hand})); arm = null;
+  ov.innerHTML = `<div class="dlg"><div class="dh"><h2>Stunden verteilen</h2><p>Lernbereich 2: ${esc(LB[2].t)} · ${W.length} Stunden</p></div>
+   <div class="tb"><button class="btn sm" id="gl">Gleichmäßig verteilen</button><button class="btn sm" id="ki">Mit KI vorschlagen</button><button class="btn sm" id="lee">Leeren</button><span class="sp"></span><span class="cnt" id="cnt"></span></div>
+   <div class="db" id="db"><div class="col"><h4>Stunden</h4><div id="st"></div></div><div class="col"><h4>Inhalte laut Lehrplan</h4><div id="pool"></div><p class="hint" style="margin:6px 0 0">Antippen, dann die Stunde antippen. Ein Inhalt darf in mehreren Stunden vorkommen.</p></div></div>
+   <div class="df"><span class="w" id="wa"></span><span class="sp"></span><button class="btn" id="ab">Abbrechen</button><button class="btn pri" id="ok">Fertig</button></div></div>`;
+  ov.classList.add('on'); dz();
+  $('gl').onclick = () => { const m = LB[2].inh.length, n = W.length; W.forEach((s, j) => { s.hand = false; s.titel = ''; s.inh = LB[2].inh.slice(Math.floor(j * m / n), Math.floor((j + 1) * m / n)); }); if (m < n) W.forEach((s, j) => { s.inh = [LB[2].inh[Math.floor(j * m / n)]]; }); arm = null; dz(); };
+  $('ki').onclick = () => toast('Mockup: hier würde die KI einen Vorschlag machen.');
+  $('lee').onclick = () => { W.forEach(s => { s.inh = []; s.titel = ''; s.hand = false; }); arm = null; dz(); };
+  $('ab').onclick = () => { ov.classList.remove('on'); ov.innerHTML = ''; };
+  $('ok').onclick = () => {
+    for (const s of W) { const x = P.find(p => p.id === s.id); x.inh = s.inh; x.hand = s.hand; x.titel = titelAus(s); }
+    ov.classList.remove('on'); ov.innerHTML = ''; plan(W[0].id); toast('Stunden verteilt. Die Titel lassen sich in jeder Stunde ändern.');
+  };
+}
+function dz() {
+  const alle = LB[2].inh, off = alle.filter(i => !W.some(s => s.inh.includes(i)));
+  $('db').classList.toggle('armed', arm !== null);
+  $('st').innerHTML = W.map((s, j) => `<div class="st" data-j="${j}"><div class="h"><b>${s.d}</b><span>Std. ${s.s}</span></div>
+    <input value="${esc(titelAus(s))}" placeholder="Lernbereich 2" data-t="${j}" aria-label="Stundenthema">
+    <div class="chips">${s.inh.length ? s.inh.map((i, k) => `<button class="chip x" data-r="${j}|${k}" title="Aus dieser Stunde entfernen">${esc(kopf(i))}</button>`).join('') : '<span class="leer">noch leer</span>'}</div></div>`).join('');
+  $('pool').innerHTML = alle.map((i, k) => { const n = W.filter(s => s.inh.includes(i)).length; return `<button class="chip p ${arm === i ? 'sel' : ''} ${n ? 'ok' : ''}" data-p="${k}">${esc(i)}<span class="n">${n > 1 ? '×' + n : ''}</span></button>`; }).join('');
+  $('cnt').textContent = `${alle.length - off.length} von ${alle.length} Inhalten verteilt`;
+  $('wa').innerHTML = off.length ? `${off.length} ${off.length === 1 ? 'Inhalt hat' : 'Inhalte haben'} noch keine Stunde` : '';
+  document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const i = alle[b.dataset.p]; arm = arm === i ? null : i; dz(); });
+  document.querySelectorAll('[data-r]').forEach(b => b.onclick = e => { e.stopPropagation(); const [j, k] = b.dataset.r.split('|').map(Number); W[j].inh.splice(k, 1); dz(); });
+  document.querySelectorAll('[data-t]').forEach(inp => { inp.oninput = () => { const s = W[inp.dataset.t]; s.titel = inp.value; s.hand = inp.value.trim() !== ''; }; inp.onclick = e => e.stopPropagation(); });
+  document.querySelectorAll('.st').forEach(c => c.onclick = () => { if (arm === null) return; const s = W[c.dataset.j]; if (!s.inh.includes(arm)) s.inh.push(arm); s.inh.sort((a, b) => alle.indexOf(a) - alle.indexOf(b)); dz(); });
+}
+$('reset').onclick = () => { P = start(); plan(); };
+plan();
+</script></body></html>
