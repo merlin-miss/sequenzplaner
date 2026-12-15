@@ -216,11 +216,16 @@ dialog.wizard{border-radius:16px;max-height:calc(100dvh - 32px);overflow:auto}
 .ft-list label:first-child{border-top:0}
 .src{font-size:13px;color:var(--mut);margin-top:12px}
 /* Planung: Jahresverlauf, Legende, Stundenliste (Entwurf 10a Informatik, Variante A) */
-.band{display:flex;gap:2px;height:44px;border-radius:10px;overflow:hidden;margin:6px 0 12px}
+.band{display:flex;gap:0;height:44px;border-radius:10px;overflow:hidden;margin:6px 0 12px}
 .band i{flex:1 1 0;min-width:1px;position:relative;transition:opacity .15s}
 .band i.hjg{box-shadow:inset 3px 0 0 var(--ink)}
 .band i.frei{background:var(--pan)}
 .band i.dim{opacity:.18}.band i[data-act]{cursor:pointer}
+.band i.sep{margin-left:2px}
+/* Übung: weißes Ü in der Mitte */
+.band i.ue{container-type:inline-size}
+.band i.ue::after{content:'Ü';position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:min(9px,60cqi);font-weight:700;font-style:normal;line-height:1;pointer-events:none}
+.pl-leg .pl-zk{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:4px;background:#6b5f63;color:#fff;font-size:10px;font-weight:700;font-style:normal;line-height:1;flex:none}
 .pl-kopf{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .pl-kopf h3{margin:0;font-size:16px}
 .pl-kopf .hint,.pl-kopf .pl-details{margin-left:auto}

@@ -125,6 +125,9 @@ describe('Kontrast', () => {
   it('Themen-Tags: Blau erfüllt 4,5:1 (Schrift = Themenfarbe)', () => {
     expect(kontrast(PALETTE[2], PALETTE_TAG[2])).toBeGreaterThanOrEqual(4.5);
   });
+  it('weißes Ü auf allen acht Themenfarben und auf dem Neutralgrau: mindestens 3:1', () => {
+    for (const c of [...PALETTE, FEST.neutral]) expect(kontrast('#ffffff', c)).toBeGreaterThanOrEqual(3);
+  });
   /* Offen: Mit Schrift = Themenfarbe liegen sieben der acht Palettenfarben unter 4,5:1 auf ihrem Tag-Hintergrund. */
   it.todo('Themen-Tags: Schrift auf 4,5:1 bringen (offene Entscheidung)');
 });
