@@ -7,7 +7,7 @@ import {sjInfo, sjLabel, sjNachDatum, tage} from '../core/schuljahr.js';
 import {todoAnsicht, todoFarbe, todoVorwahl} from '../core/todo.js';
 import {ARTEN, S, allg, plan} from '../core/zustand.js';
 import {$, an, app, esc, fachName, kLabel, opts, toast, ui} from './helfer.js';
-import {fuelleKennzahlen} from './bausteine.js';
+import {fuelleKennzahlen, klassenfilter} from './bausteine.js';
 import {openForm} from './ical.js';
 import {verlaufDlg} from './ki.js';
 import {lnWochen} from './ln.js';
@@ -149,7 +149,7 @@ export function renderWoche() { const f = fokusMerken(); renderWocheInnen(); fok
 /* Klassenwahl als Segmentcontrol oben auf der Seite (filtert alles darunter) */
 function klassenWahl(sj) {
   const ks = klassenSj(sj), el = $('wKlassen');
-  el.innerHTML = ks.length ? `<div class="chips" role="group" aria-label="Klasse wählen"><button type="button" class="chip" data-act="kl" data-v="" aria-pressed="${!ui.klasse}">Alle Klassen</button>${ks.map(k => `<button type="button" class="chip" data-act="kl" data-v="${esc(k.id)}" aria-pressed="${ui.klasse === k.id}">${esc(kLabel(k))}</button>`).join('')}</div>` : '';
+  el.innerHTML = ks.length ? klassenfilter({klassen: ks.map(k => ({id: k.id, text: kLabel(k)})), aktiv: ui.klasse, alle: true}) : '';
 }
 /* Planungsstatus einer Stunde: geplant = Plan-Eintrag mit gesetztem Attribut `geplant` oder schon gehalten */
 const planAus = o => !!o.aus || o.it?.ist === 'weg';

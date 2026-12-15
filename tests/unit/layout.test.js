@@ -67,3 +67,28 @@ describe('Kennzahl-Karten', () => {
     expect(html).toMatch(/class="head neu" id="sqHead"/);
   });
 });
+
+describe('Klassenfilter', () => {
+  it('Chips: 13 px, Innenabstand 6/14 px, Radius 999 px, Abstand 8 px', () => {
+    expect(regel('.kwahl')).toMatch(/gap:8px/);
+    expect(regel('.kwahl .chip')).toMatch(/font-size:13px/);
+    expect(regel('.kwahl .chip')).toMatch(/padding:6px 14px/);
+    expect(regel('.chip')).toMatch(/border-radius:999px/);
+  });
+  it('Aktiver Chip: Akzentfläche mit Gewicht 600, inaktiv Kartenfläche mit Linie', () => {
+    expect(regel('.chip[aria-pressed=true]')).toMatch(/background:var\(--accent\)/);
+    expect(regel('.kwahl .chip[aria-pressed=true]')).toMatch(/font-weight:600/);
+    expect(regel('.chip')).toMatch(/background:var\(--card\)/);
+    expect(regel('.chip')).toMatch(/border:1px solid var\(--line\)/);
+  });
+  it('Abstand unter den Chips bis zum Seitentitel: 20 px', () => {
+    expect(regel('.kwahl')).toMatch(/margin:0 0 20px/);
+  });
+  it('Die Klassenwahl sitzt im Inhalt: keine Kopfzeile „Klasse“ mehr, überall dieselbe Komponente', () => {
+    expect(html).not.toMatch(/id="ctxRow"/);
+    expect(html).not.toMatch(/id="kChips"/);
+    expect(html).not.toMatch(/>Klasse<\/span>/);
+    expect(css).not.toMatch(/\.ctx\b/);
+    for (const id of ['wKlassen', 'spKlassen', 'sqKlassen', 'kKlassen']) expect(html).toMatch(new RegExp(`id="${id}"`));
+  });
+});
