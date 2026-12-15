@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {faecherDerRegeln, regelPasst, regelnFiltern, regelnNachFach} from '../../src/core/lnregeln.js';
+import {faecherDerRegeln, regelDoppelt, regelPasst, regelnFiltern, regelnNachFach} from '../../src/core/lnregeln.js';
 import {regelAus} from '../../src/core/sequenz.js';
 
 const R = [
@@ -55,5 +55,24 @@ describe('Auswahl der passenden Regel (Rückfall und Vorrang)', () => {
     expect(regelAus(R, {fach: 'D', jgst: 11, kurs: 'gA'}).id).toBe('d11');
     expect(regelAus(R, {fach: 'D', jgst: 9, kurs: ''}).id).toBe('d-all');
     expect(regelAus(R, {fach: 'M', jgst: 9, kurs: ''})).toMatchObject({sa: 0, ka: 0, ex: 0});
+  });
+});
+
+describe('Keine doppelten Regeln', () => {
+  const N = [{id: 'a', fach: 'D', jgst: 8, kurs: ''}, {id: 'b', fach: 'D', jgst: '', kurs: ''}, {id: 'c', fach: 'INF', jgst: 12, kurs: 'NTG'}];
+  it('gleiche Art, Jahrgangsstufe und Kursart ist eine Dublette', () => {
+    expect(regelDoppelt(N, {id: 'x', fach: 'D', jgst: 8, kurs: ''})?.id).toBe('a');
+    expect(regelDoppelt(N, {id: 'x', fach: 'D', jgst: '8', kurs: ''})?.id).toBe('a');
+  });
+  it('„alle Jahrgänge“ ist ein eigener Schlüssel', () => {
+    expect(regelDoppelt(N, {id: 'x', fach: 'D', jgst: '', kurs: ''})?.id).toBe('b');
+    expect(regelDoppelt(N, {id: 'x', fach: 'D', jgst: 9, kurs: ''})).toBeNull();
+  });
+  it('andere Kursart oder anderes Fach ist keine Dublette', () => {
+    expect(regelDoppelt(N, {id: 'x', fach: 'INF', jgst: 12, kurs: 'gA'})).toBeNull();
+    expect(regelDoppelt(N, {id: 'x', fach: 'E', jgst: 8, kurs: ''})).toBeNull();
+  });
+  it('die Regel selbst zählt nicht als Dublette (Bearbeiten)', () => {
+    expect(regelDoppelt(N, {id: 'a', fach: 'D', jgst: 8, kurs: ''})).toBeNull();
   });
 });

@@ -36,3 +36,8 @@ export function regelnNachFach(regeln, name = x => x) {
     regeln: gruppen.get(fach).sort((a, b) => jg(a) - jg(b) || String(a.kurs || '').localeCompare(String(b.kurs || ''), 'de'))
   }));
 }
+
+/* Dubletten-Schlüssel: Fach, Jahrgangsstufe (leer = alle) und Kursart */
+export const regelSchluessel = r => [r.fach, r.jgst ? String(Number(r.jgst)) : '', r.kurs || ''].join('|');
+/* Gibt die andere Regel mit gleichem Schlüssel zurück, sonst null. Die Regel selbst wird nicht verglichen. */
+export const regelDoppelt = (regeln, r) => regeln.find(x => x.id !== r.id && regelSchluessel(x) === regelSchluessel(r)) || null;

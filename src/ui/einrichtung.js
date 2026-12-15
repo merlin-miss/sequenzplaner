@@ -5,7 +5,7 @@ import {wochentagDatum} from '../core/kalender.js';
 import {sjAktuell, sjId, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
 import {parseThemen} from '../core/fachvorlagen.js';
 import {lehrplanKopf, lehrplanLage, lehrplanVonLink, lehrplanPaket, lehrplanPasst, eigeneAlsLehrplan, istLehrplan, lehrplanPrompt, lehrplanThemen, lpSchluessel, lehrplanUebersicht, parseLehrplan} from '../core/lehrplan.js';
-import {faecherDerRegeln, regelnFiltern, regelnNachFach} from '../core/lnregeln.js';
+import {faecherDerRegeln, regelDoppelt, regelnFiltern, regelnNachFach} from '../core/lnregeln.js';
 import {themenFuer_, zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {ARTEN, S, allg, listen, plan} from '../core/zustand.js';
@@ -250,7 +250,9 @@ export function editRegel(r) {
     {k: 'ka', l: 'Kurzarbeiten pro Halbjahr', t: 'num'}, {k: 'ex', l: 'Stegreifaufgaben pro Halbjahr (Planung)', t: 'num'},
     {k: 'abstand', l: 'Mindestabstand zwischen Nachweisen (Wochen)', t: 'num'}, {k: 'notiz', l: 'Notiz, z. B. Fachschaftsbeschluss', t: 'area'}
   ], r, async v => {
-    await put('regeln', {...r, fach: v.fach, jgst: Number(v.jgst) || '', kurs: v.kurs, sa: Number(v.sa) || 0, saDauer: Number(v.saDauer) || 45, ka: Number(v.ka) || 0, ex: Number(v.ex) || 0, abstand: Number(v.abstand) || 0, notiz: v.notiz.trim()});
+    const neu = {...r, fach: v.fach, jgst: Number(v.jgst) || '', kurs: v.kurs, sa: Number(v.sa) || 0, saDauer: Number(v.saDauer) || 45, ka: Number(v.ka) || 0, ex: Number(v.ex) || 0, abstand: Number(v.abstand) || 0, notiz: v.notiz.trim()};
+    if (regelDoppelt(S.regeln, neu)) { toast(`Für ${fachName(neu.fach)}${neu.jgst ? ', Jgst. ' + neu.jgst : ', alle Jahrgänge'}${neu.kurs ? ', ' + kursName(neu.kurs) : ', alle Kursarten'} gibt es schon eine Regel.`); return false; }
+    await put('regeln', neu);
   }, neu ? null : async () => { await del('regeln', r.id); });
 }
 
