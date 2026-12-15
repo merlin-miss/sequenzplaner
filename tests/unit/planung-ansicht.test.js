@@ -1,6 +1,6 @@
 /* Regeln der Planungsansicht: Drag & Drop nur für zukünftige Stunden, automatisches Einklappen vergangener Monate, nächste Stunde, Kennzahlen */
 import {describe, it, expect} from 'vitest';
-import {bandEinheiten, kennzahlen, monatOffen, naechsteStunde, segmentArt, themaFuerSegmente, verschiebbar} from '../../src/core/planung-ansicht.js';
+import {kennzahlen, monatOffen, naechsteStunde, segmentArt, verschiebbar} from '../../src/core/planung-ansicht.js';
 
 const HEUTE = '2026-12-15';
 const zeile = (d, it = {typ: 'stoff', titel: 'x'}, extra = {}) => ({d, std: 1, len: 1, it, ...extra});
@@ -89,56 +89,5 @@ describe('Kennzahlen', () => {
   });
   it('ohne Stunden: alles null', () => {
     expect(kennzahlen([])).toEqual({unterricht: 0, puffer: 0, leistungsnachweise: 0});
-  });
-});
-
-describe('Jahresverlauf: Segmente je Einheit', () => {
-  const zeile = (it, d = '2026-12-01', hj = 1) => ({it, d, hj, len: 1});
-  const nrVon = id => ({oom: 0, db: 1, ana: 2})[id];
-  it('Übung mit Thema nutzt die Themenfarbe und trägt das Ü', () => {
-    const [e] = bandEinheiten([zeile({typ: 'uebung', themaId: 'db'})], nrVon);
-    expect(e.art).toBe('uebung');
-    expect(e.nr).toBe(1);
-    expect(e.marke).toBe('ue');
-  });
-  it('Übung ohne Thema hat keine Themenfarbe (neutral) und trägt trotzdem das Ü', () => {
-    const [e] = bandEinheiten([zeile({typ: 'uebung', titel: ''})], nrVon);
-    expect(e.tid).toBeNull();
-    expect(e.nr).toBeNull();
-    expect(e.marke).toBe('ue');
-  });
-  it('Kurzarbeit und Schulaufgabe tragen den Kringel in der Farbe des davorliegenden Themas', () => {
-    const zeilen = [zeile({typ: 'stoff', themaId: 'ana'}), zeile({typ: 'sa'}, '2026-12-08'), zeile({typ: 'ka'}, '2026-12-10')];
-    const [, sa, ka] = bandEinheiten(zeilen, nrVon);
-    expect(sa.marke).toBe('kr');
-    expect(sa.nr).toBe(2);
-    expect(ka.marke).toBe('kr');
-    expect(ka.nr).toBe(2);
-  });
-  it('Schulaufgabe ohne vorheriges Thema nimmt das nächste Thema, sonst neutral', () => {
-    const [sa] = bandEinheiten([zeile({typ: 'sa'}), zeile({typ: 'stoff', themaId: 'oom'}, '2026-12-08')], nrVon);
-    expect(sa.nr).toBe(0);
-    const [allein] = bandEinheiten([zeile({typ: 'sa'})], nrVon);
-    expect(allein.nr).toBeNull();
-  });
-  it('Puffer bekommt keine Kennzeichnung (schraffiert), Unterricht behält seine Themenfarbe', () => {
-    const [p, s] = bandEinheiten([zeile({typ: 'puffer'}), zeile({typ: 'stoff', themaId: 'db'}, '2026-12-08')], nrVon);
-    expect(p.art).toBe('puffer');
-    expect(p.marke).toBe('');
-    expect(s.art).toBe('stoff');
-    expect(s.nr).toBe(1);
-    expect(s.marke).toBe('');
-  });
-  it('Ferien und Feiertage sind keine Zeilen und erzeugen kein Segment: eine Zeile ergibt genau eine Einheit', () => {
-    const zeilen = [zeile({typ: 'stoff', themaId: 'oom'}), zeile({typ: 'stoff', themaId: 'oom'}, '2026-12-03')];
-    expect(bandEinheiten(zeilen, nrVon)).toHaveLength(2);
-  });
-  it('Halbjahresgrenze wird je Einheit markiert', () => {
-    const [a, b] = bandEinheiten([zeile({typ: 'stoff', themaId: 'oom'}, '2026-12-01', 1), zeile({typ: 'stoff', themaId: 'oom'}, '2027-02-01', 2)], nrVon);
-    expect(a.hj).toBe(false);
-    expect(b.hj).toBe(true);
-  });
-  it('themaFuerSegmente: Thema aus der Unterrichtseinheit, Übung mit eigenem Thema unverändert', () => {
-    expect(themaFuerSegmente([zeile({typ: 'uebung', themaId: 'db'}), zeile({typ: 'sa'})])).toEqual(['db', null]);
   });
 });

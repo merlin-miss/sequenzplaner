@@ -2,7 +2,7 @@
 import {partner} from '../core/alltag.js';
 import {MONLANG, P, add, heute, key, kurzD, kurzT, langD, stdLabel, sumL} from '../core/datum.js';
 import {FEST, PALETTE_NAMEN, aufhellen, farbeCss, farbenNachholenWerte, themenFarbe} from '../core/planung-farben.js';
-import {bandEinheiten, kennzahlen, monatOffen, naechsteStunde, verschiebbar} from '../core/planung-ansicht.js';
+import {kennzahlen, monatOffen, naechsteStunde, segmentArt, verschiebbar} from '../core/planung-ansicht.js';
 import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
 import {hjsVon, lnStandard, pruef, regelFuer, stdVorschlag, themenFuer, zuordnen} from '../core/sequenz.js';
 import {hatDoppel, klassenSj, stunden} from '../core/stunden.js';
@@ -59,19 +59,20 @@ export const sicht = {details: false};
 const hatch = ([a, b], [da, db] = [aufhellen(a), aufhellen(b)]) => `repeating-linear-gradient(45deg, light-dark(${a}, ${da}) 0 3px, light-dark(${b}, ${db}) 3px 7px)`;
 const PUFFER = hatch(FEST.puffer.muster, FEST.puffer.dunkel);
 const tagCss = t => `background:light-dark(${t.bg},${t.bgD});color:light-dark(${t.text},${t.textD})`;
+const festFarbe = c => farbeCss(c.hell);
 const LEER = `background:transparent;color:${farbeCss(FEST.puffer.text)};border:1px dashed ${farbeCss(FEST.puffer.rahmen)}`;
-/* Füllung eines Balkensegments: Unterricht, Übung, Kurzarbeit und Schulaufgabe in der Themenfarbe (ohne Thema neutral), Puffer schraffiert */
-function segStil(art, nr) {
+/* Füllung eines Balkensegments nach Art */
+function segStil(art, it) {
   switch (art) {
-    case 'stoff': return `background:${themenFarbe(nr ?? 0).voll}`;
-    case 'uebung': case 'ka': case 'sa': return `background:${nr == null ? FEST.neutral : themenFarbe(nr).voll}`;
-    case 'puffer': return `background:${PUFFER}`;
+    case 'stoff': return `background:${themenFarbe(nrVon(it.themaId) ?? 0).voll}`;
+    case 'uebung': return `background:${festFarbe(FEST.ueb)}`;
+    case 'ka': return `background:${festFarbe(FEST.ka)}`;
+    case 'sa': return `background:${festFarbe(FEST.sa)}`;
     case 'ausfall': return `background:${farbeCss(FEST.ausfall.hell)}`;
+    case 'puffer': return `background:${PUFFER}`;
     default: return '';
   }
 }
-/* Bezeichnung einer Einheit für Hinweis und Screenreader */
-const typName = (art, it) => ({stoff: 'Unterricht', uebung: 'Übung / Wiederholung', ka: it?.ex ? 'Stegreif' : 'Kurzarbeit', sa: 'Schulaufgabe', puffer: 'Puffer', ausfall: 'fällt aus', frei: 'nicht verplant'})[art];
 /* Typ-Tag einer Stunde für die Vorschau beim Verschieben */
 export const tagFuer = (k, p, it) => typTag(it);
 /* Typ-Tag einer Stunde: Bezeichnung und Stil (Unterricht mit Themenfarbe, Leistungsnachweise und Übung fest) */
@@ -174,29 +175,25 @@ export function renderSequenz() {
   const fTh = ui.fTh && cfg.themen.some(x => x.id === ui.fTh && x.on) ? ui.fTh : '';
   const nxt = naechsteStunde(rows, hd), nxtKey = nxt ? key(nxt) : '';
   const grundTage = new Set(Z.aus.map(s => s.d));
-  /* Jahresverlauf: Breite = Stundenzahl. Unterricht, Puffer, fällt aus und frei laufen über gleiche Farbe zusammen;
-     Übung (Ü) und Kurzarbeit/Schulaufgabe (Kringel) bleiben je Einheit. Halbjahresgrenze trennt. */
+  /* Jahresverlauf: ein Segment je Einheit, Breite = Stundenzahl */
+  /* Jahresverlauf: aufeinanderfolgende Einheiten derselben Art (bei Unterricht: desselben Themas) ergeben einen Balken; Halbjahresgrenze trennt */
   const laeufe = [];
-  for (const e of bandEinheiten(rows, id => nrVon(id))) {
-    const schl = e.marke ? null : e.art + '|' + e.nr, letzter = laeufe[laeufe.length - 1];
-    if (schl && letzter && letzter.schl === schl && !e.hj) { letzter.len += e.x.len || 1; letzter.ende = e.x.d; letzter.n++; }
-    else laeufe.push({...e, schl, len: e.x.len || 1, start: e.x.d, ende: e.x.d, n: 1});
-  }
-  /* gleiche Farbe ohne Abstand, sonst 2 px Trennung */
-  const farbSchl = l => ['stoff', 'uebung', 'ka', 'sa'].includes(l.art) ? 'c' + (l.nr ?? 'n') : l.art;
-  const band = laeufe.map((l, i) => {
-    const klick = l.art === 'stoff' ? ` data-act="fTh" data-v="${esc(l.tid)}"` : '', tit = l.tid ? thema(l.tid)?.titel : '', typ = typName(l.art, l.x.it) + (tit ? ' · ' + tit : '');
-    const sep = i > 0 && farbSchl(laeufe[i - 1]) !== farbSchl(l);
-    const beschr = l.n === 1 ? `${typ}: ${kurzD(l.start)} ${stdLabel(l.x)}${l.x.it ? ' ' + l.x.it.titel : ''}` : `${typ}: ${kurzD(l.start)} bis ${kurzD(l.ende)} (${l.n} Einheiten)`;
-    return `<i class="${l.art}${l.marke ? ' ' + l.marke : ''}${l.hj ? ' hjg' : ''}${sep ? ' sep' : ''}${fTh && l.tid !== fTh ? ' dim' : ''}"${klick} style="flex-grow:${l.len};${segStil(l.art, l.nr)}" title="${esc(beschr)}" aria-label="${esc(beschr)}"></i>`; }).join('');
+  rows.forEach((x, i) => {
+    const it = x.it, art = segmentArt(it), schl = art + '|' + (art === 'stoff' ? it.themaId : ''), hj = i > 0 && rows[i - 1].hj !== x.hj, letzter = laeufe[laeufe.length - 1];
+    if (letzter && letzter.schl === schl && !hj) { letzter.len += x.len || 1; letzter.ende = x.d; letzter.n++; }
+    else laeufe.push({schl, art, it, hj, len: x.len || 1, erste: x, start: x.d, ende: x.d, n: 1});
+  });
+  const band = laeufe.map(l => { const klick = l.art === 'stoff' ? ` data-act="fTh" data-v="${esc(l.it.themaId)}"` : '', name = l.it ? l.it.titel : 'nicht verplant';
+    const titel = l.n === 1 ? kurzD(l.start) + ' ' + stdLabel(l.erste) + ': ' + name : name + ': ' + kurzD(l.start) + ' bis ' + kurzD(l.ende) + ' (' + l.n + ' Einheiten)';
+    return `<i class="${l.art}${l.hj ? ' hjg' : ''}${fTh && l.it?.themaId !== fTh ? ' dim' : ''}"${klick} style="flex-grow:${l.len};${segStil(l.art, l.it)}" title="${esc(titel)}"></i>`; }).join('');
   const stoffR = rows.filter(y => y.it?.typ === 'stoff' || y.it?.typ === 'uebung'), gehG = sumL(stoffR.filter(y => y.it.gehalten && y.it.ist !== 'weg')), plG = sumL(stoffR);
   const themen = cfg.themen.filter(x => x.on && thema(x.id));
   const legend = `<div class="pl-leg">${themen.map(x => { const ist = sumL(rows.filter(y => y.it?.typ === 'stoff' && y.it.themaId === x.id)), soll = Number(x.std) || 0, aktiv = fTh === x.id;
       return `<button type="button" class="pl-lg" data-act="fTh" data-v="${esc(x.id)}" aria-pressed="${aktiv}" title="${aktiv ? 'Tippen hebt den Filter auf.' : 'Tippen zeigt nur dieses Thema.'}"><i style="background:${tn(x.id).voll}"></i><span>${esc(thema(x.id).titel)}</span><b class="${ist < soll ? 'lo' : ''}">${ist} / ${soll} Std.</b></button>`; }).join('')}
-    <span class="pl-ls"><i class="pl-zk">Ü</i>= Übung / Wiederholung</span><span class="pl-ls"><i class="pl-zk kr"></i>Kringel = Kurzarbeit oder Schulaufgabe</span><span class="pl-ls"><i style="background:${PUFFER}"></i>Puffer</span></div>`;
+    <span class="pl-ls"><i style="background:${festFarbe(FEST.ka)}"></i>Kurzarbeit / Stegreif</span><span class="pl-ls"><i style="background:${festFarbe(FEST.sa)}"></i>Schulaufgabe</span><span class="pl-ls"><i style="background:${farbeCss(FEST.ueb.hell)}"></i>Übung</span><span class="pl-ls"><i style="background:${PUFFER}"></i>Puffer</span></div>`;
   const warn = [...(p.warn || []), ...Object.entries(p.kiHinweis || {}).filter(([id, h]) => h && thema(id) && cfg.themen.some(x => x.id === id && x.on)).map(([id, h]) => `${thema(id).titel}: ${h}`), ...(Z.rest.length ? [`${Z.rest.length} geplante Einheiten passen nicht mehr ins Schuljahr: ${Z.rest.slice(0, 4).map(x => x.titel).join('; ')}${Z.rest.length > 4 ? ' …' : ''}`] : []), ...(Z.konflikt.size ? ['Ein Leistungsnachweis musste wegen eines neuen Termins verschoben werden. Bitte Datum prüfen.'] : [])];
   const verlauf = `<section class="panel pl-verlauf"><div class="pl-kopf"><h3>Jahresverlauf</h3><span class="hint">Thema antippen, um nur seine Stunden zu zeigen</span></div>
-    <div class="band" role="group" aria-label="Verlauf der Sequenz über das Schuljahr">${band}</div>${legend}
+    <div class="band" role="img" aria-label="Verlauf der Sequenz über das Schuljahr">${band}</div>${legend}
     ${gehG ? `<p class="covsum">Bisher gehalten: <b>${gehG} von ${plG} Unterrichtsstunden</b> (${Math.round(gehG / Math.max(1, plG) * 100)} %).</p>` : ''}
     ${warn.map(w => `<div class="warn">${esc(w)}</div>`).join('')}</section>`;
   /* Stundenliste: Monate (automatisch eingeklappt), Ferien, Feiertage, Leistungsnachweise */

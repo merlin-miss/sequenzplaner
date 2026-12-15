@@ -33,30 +33,3 @@ export function kennzahlen(zeilen) {
     leistungsnachweise: zeilen.filter(x => x.it && (x.it.typ === 'sa' || x.it.typ === 'ka' || x.it.ex)).length,
   };
 }
-
-/* Thema je Einheit für den Jahresverlauf: Unterricht und Übung mit eigenem Thema behalten es; Schulaufgabe und Kurzarbeit
-   nehmen das Thema der davorliegenden Unterrichtseinheit (sonst der folgenden). Ohne Thema: null. */
-export function themaFuerSegmente(zeilen) {
-  const stoff = zeilen.map(x => (x.it?.typ === 'stoff' && x.it.themaId) || null);
-  return zeilen.map((x, i) => {
-    if (x.it?.themaId) return x.it.themaId;
-    const art = segmentArt(x.it);
-    if (art !== 'sa' && art !== 'ka') return null;
-    for (let j = i - 1; j >= 0; j--) if (stoff[j]) return stoff[j];
-    for (let j = i + 1; j < zeilen.length; j++) if (stoff[j]) return stoff[j];
-    return null;
-  });
-}
-/* Einheiten des Jahresverlaufs: Art, Themennummer (null = ohne Thema), Kennzeichen (ue = Übung mit Ü, kr = Test mit Kringel),
-   Halbjahresgrenze. nrVon liefert die Themennummer eines Themas. Eine Zeile ergibt genau eine Einheit. */
-export function bandEinheiten(zeilen, nrVon) {
-  const themen = themaFuerSegmente(zeilen);
-  return zeilen.map((x, i) => {
-    const art = segmentArt(x.it), tid = themen[i];
-    return {
-      x, art, tid, nr: tid ? (nrVon(tid) ?? 0) : null,
-      marke: art === 'uebung' ? 'ue' : (art === 'ka' || art === 'sa') ? 'kr' : '',
-      hj: i > 0 && zeilen[i - 1].hj !== x.hj,
-    };
-  });
-}
