@@ -351,7 +351,7 @@ export function themenAnlegen(k, danach) {
 }
 export function themaBearbeiten(id, danach) {
   const t = S.themen.find(x => x.id === id); if (!t) return;
-  const farbOpt = [['', 'Automatisch (nächste freie Farbe)'], ...PALETTE_NAMEN.map((n, i) => [String(i), n])];
+  const farbOpt = PALETTE_NAMEN.map((n, i) => [String(i), n]);
   openForm('Thema bearbeiten', [{k: 'titel', l: 'Thema'}, {k: 'std', l: 'Stunden (Vorschlag)', t: 'num'}, {k: 'lernbereich', l: 'Gruppe / Lernbereich'}, {k: 'inh', l: 'Inhalte, einer pro Zeile (für Lehrplan-Abdeckung und KI)', t: 'area'}, {k: 'farbe', l: 'Farbe in der Planung', t: 'select', o: farbOpt}],
     {titel: t.titel, std: t.std || 6, lernbereich: t.lernbereich, inh: (t.inhalte || []).join('\n'), farbe: Number.isInteger(t.farbe) ? String(t.farbe) : ''}, async v => {
       const titel = String(v.titel || '').trim(); if (!titel) { toast('Bitte einen Titel angeben.'); return false; }
