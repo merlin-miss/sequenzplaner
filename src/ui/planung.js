@@ -86,7 +86,7 @@ function typTag(it, farben) {
   if (it.ex) return ['Stegreif', tagCss(FEST.ka.tag)];
   if (it.typ === 'ka') return ['Kurzarbeit', tagCss(FEST.ka.tag)];
   if (it.typ === 'uebung') return [TYPEN.uebung.n, tagCss(FEST.ueb.tag)];
-  if (it.typ === 'puffer') return [TYPEN.puffer.n, tagCss(FEST.puffer.tag)];
+  if (it.typ === 'puffer') return [TYPEN.puffer.n, LEER];
   return [TYPEN[it.typ]?.n || it.typ, LEER];
 }
 
