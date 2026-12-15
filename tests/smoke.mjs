@@ -103,6 +103,18 @@ for (const kid of ['k9a', 'k10b']) {
   /* alles zurücknehmen, damit die folgenden Prüfungen den ursprünglichen Plan sehen */
   for (let i = 0; i < 5; i++) { await p.keyboard.press('Control+z'); await p.waitForTimeout(450); }
   pruefe(await offenN() === n0 && await p.locator('.seq tr.lk').count() === l0, 'Rückgängig stellt die Planung wieder her');
+  /* Doppelstunde teilen und wieder zusammenlegen (9a hat dienstags die Stunden 3–4) */
+  const zeilen = () => p.locator('.seq tr.pl-r[data-k]').count(), tbtn = p.locator('.seq [data-sw=teilen]');
+  const z0 = await zeilen(), nT = await tbtn.count();
+  pruefe(nT > 0, 'Doppelstunden haben ein Teilen-Symbol');
+  await tbtn.first().evaluate(e => e.click()); await p.waitForTimeout(700);
+  pruefe(await zeilen() === z0 + 1 && await tbtn.count() === nT - 1 && await p.locator('.seq [data-sw=zusammen]').count() === 1, 'Doppelstunde in zwei Einzelstunden geteilt');
+  await p.keyboard.press('Control+z'); await p.waitForTimeout(600);
+  pruefe(await zeilen() === z0 && await p.locator('.seq [data-sw=zusammen]').count() === 0, 'Rückgängig macht das Teilen zurück');
+  await tbtn.first().evaluate(e => e.click()); await p.waitForTimeout(700);
+  await p.locator('.seq [data-sw=zusammen]').first().evaluate(e => e.click()); await p.waitForTimeout(700);
+  pruefe(await zeilen() === z0 && await tbtn.count() === nT, 'Zusammenlegen stellt die Doppelstunde wieder her');
+  await p.keyboard.press('Control+z'); await p.keyboard.press('Control+z'); await p.waitForTimeout(600);
   await p.locator('.seq button.tag[data-sw=art]:visible').first().click(); await p.click('.vp [data-sw=artenDlg]'); await p.waitForTimeout(250);
   await p.click('#dlg [data-sw=arStd]'); await p.click('#dlg [data-sw=arOk]'); await p.waitForTimeout(500);
   pruefe(await p.locator('.seq button.tag[data-sw=art]', {hasText: 'Einstieg'}).count() === 0, 'Standard wiederherstellen setzt die Namen der Arten zurück');

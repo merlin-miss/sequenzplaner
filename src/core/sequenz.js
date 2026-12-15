@@ -3,7 +3,7 @@
 import {add, langD, heute, tageZw, key, sumL, kurzT, newId} from './datum.js';
 import {S, allg, thema, LNT} from './zustand.js';
 import {CACHE, gleich, sjInfo, tage} from './schuljahr.js';
-import {stunden, termineSj, betrifft} from './stunden.js';
+import {stunden, stundenPlan, termineSj, betrifft} from './stunden.js';
 
 export function zuordnen(k, p) {
   const sj = sjInfo(k.sj), dep = [k, sj, S.termine, S.einstellungen], c = CACHE.z.get(p);
@@ -198,7 +198,7 @@ export function erzeugen(k, cfg) {
 /* abgehakte Stunden (gehalten) und Leistungsnachweise (fix) sind an ihren Termin gebunden, alles andere fließt */
 export const pin = x => x.gehalten || x.fix;
 export function zuordnen_(k, p) {
-  const sj = sjInfo(k.sj), T = tage(sj), alle = stunden(k, sj, T), L = alle.filter(s => !s.grund);
+  const sj = sjInfo(k.sj), T = tage(sj), alle = stundenPlan(k, sj, T, p), L = alle.filter(s => !s.grund);
   const lset = new Set(L.map(key)), fixe = new Map(), konflikt = new Set();
   for (const it of p.items.filter(x => !x.verbraucht && pin(x))) {
     let kk = pin(it);
@@ -324,4 +324,48 @@ export function lnNachVerschieben(k, p, items, id, alt) {
   const ln = (p.cfg?.ln || []).map(x => ({...x})), e = ln.find(x => x.typ === it.typ && x.wunsch === alt) || ln.find(x => x.typ === it.typ && !x.wunsch && x.hj === z.hj);
   if (e) { e.wunsch = z.d; e.hj = z.hj; }
   return {items: lnNummeriere(k, neu), cfgLn: ln};
+}
+
+/* ---------- Doppelstunden teilen ---------- */
+const autoTitel = x => (x.inhalte || []).length > 0 && x.titel === stundenTitel(x.inhalte);
+/* Zweite Stunde einer geteilten Doppelstunde: gleiche Art und gleiches Thema wie die erste, nur für diese Klasse (lokal) */
+function zweiteStunde(a) {
+  const neu = {id: newId('i'), typ: a.typ, themaId: a.themaId, titel: a.titel, inhalte: [], ziele: [], notiz: '', lokal: true, teilVon: a.id, ...(a.art ? {art: a.art} : {}), ...(a.ex ? {ex: a.ex} : {})};
+  if (a.typ !== 'stoff') return {a, b: neu};
+  if (a.verteilt === false) return {a, b: {...neu, verteilt: false}};
+  const inh = a.inhalte || [];
+  if (inh.length >= 2) {
+    const m = Math.ceil(inh.length / 2), auto = autoTitel(a), a2 = {...a, inhalte: inh.slice(0, m)}, b = {...neu, inhalte: inh.slice(m)};
+    if (auto) { a2.titel = stundenTitel(a2.inhalte); b.titel = stundenTitel(b.inhalte); }
+    return {a: a2, b};
+  }
+  return {a, b: {...neu, titel: 'Fortsetzung: ' + String(a.titel).replace(/^Fortsetzung: /, '')}};
+}
+/* Doppelstunde rows[i] in zwei Einzelstunden teilen. Die zweite Stunde bekommt eine eigene Einheit direkt hinter der ersten, damit der Rest der Planung nicht rutscht.
+   Gibt {items, geteilt} zurück, oder null, wenn die Stunde keine freie Doppelstunde ist (Leistungsnachweise und abgehakte Stunden bleiben ganz). */
+export function doppelTeilen(p, rows, i) {
+  const r = rows[i]; if (!r || (r.len || 1) !== 2) return null;
+  const a = r.it; if (a && (pin(a) || a.verbraucht)) return null;
+  const geteilt = [...new Set([...(p.geteilt || []), key(r)])];
+  if (!a) return {items: p.items, geteilt};
+  const {a: a2, b} = zweiteStunde(a), j = p.items.findIndex(x => x.id === a.id);
+  const items = p.items.map(x => x.id === a.id ? a2 : x); items.splice(j + 1, 0, b);
+  return {items, geteilt};
+}
+/* Die beiden Einzelstunden rows[i] und rows[i+1] einer geteilten Doppelstunde wieder zusammenlegen. Die zweite Einheit entfällt, ihre Inhalte gehen an die erste.
+   Gibt {items, geteilt} zurück oder {fehler}, wenn die zweite Stunde nicht ohne Verlust wegfallen kann. */
+export function doppelZusammen(p, rows, i) {
+  const r = rows[i], r2 = rows[i + 1]; if (!r || !r2 || r2.d !== r.d || r2.std !== r.bis + 1 || !(p.geteilt || []).includes(key(r))) return null;
+  const geteilt = p.geteilt.filter(g => g !== key(r)), a = r.it, b = r2.it;
+  if (!b) return {items: p.items, geteilt};
+  if (pin(b)) return {fehler: 'Die zweite Stunde ist abgehakt oder hat einen festen Termin. Bitte erst verschieben.'};
+  if (a && !(b.teilVon === a.id || b.typ === 'puffer' || (a.typ === b.typ && a.themaId === b.themaId))) return {fehler: 'Die zweite Stunde gehört zu einem anderen Thema. Bitte erst verschieben oder entfernen.'};
+  const items = p.items.filter(x => x.id !== b.id).map(x => {
+    if (!a || x.id !== a.id) return x;
+    const inh = [...(x.inhalte || []), ...(b.inhalte || [])], neu = {...x, inhalte: inh, ziele: [...(x.ziele || []), ...(b.ziele || [])]};
+    if (x.verteilt === false && (b.inhalte || []).length) delete neu.verteilt;
+    if (autoTitel(x) && inh.length) neu.titel = stundenTitel(inh);
+    return neu;
+  });
+  return {items, geteilt};
 }

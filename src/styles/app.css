@@ -272,7 +272,7 @@ fieldset[data-offen] .planmehr svg{transform:rotate(180deg)}
 .seq tr.kbziel td:first-child{box-shadow:inset 4px 0 0 var(--blue)}
 .pl-tabwrap{margin:0 -12px}
 .pl-tab{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;table-layout:fixed}
-.pl-tab col.c1{width:20px}.pl-tab col.c2{width:170px}.pl-tab col.c3{width:170px}.pl-tab col.c5{width:72px}
+.pl-tab col.c1{width:20px}.pl-tab col.c2{width:170px}.pl-tab col.c3{width:170px}.pl-tab col.c5{width:86px}
 .pl-tab{line-height:1.5}
 .pl-tab td{padding:6px 5px;border-bottom:1px solid var(--line);vertical-align:middle;min-width:0}
 .pl-tab td:first-child{padding-left:12px}.pl-tab td:last-child{padding-right:12px}
@@ -293,7 +293,7 @@ fieldset[data-offen] .planmehr svg{transform:rotate(180deg)}
 .pl-tab tr.pl-next td:last-child{border-radius:0 10px 10px 0}
 .pl-tab td.pl-t .tag{max-width:158px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .pl-tab .ck{width:20px;height:20px;border-radius:6px}
-.pl-tab .pl-c{width:72px;padding-left:0}
+.pl-tab .pl-c{width:86px;padding-left:0}
 .pl-ci{display:flex;align-items:center;justify-content:flex-end;gap:2px}
 .pl-ed{all:unset;box-sizing:border-box;width:26px;height:28px;border-radius:8px;display:grid;place-items:center;cursor:pointer;color:var(--mut)}
 .pl-ed:hover,.pl-ed:focus-visible{background:var(--pan);color:var(--ink)}

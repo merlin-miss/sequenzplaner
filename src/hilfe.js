@@ -25,6 +25,7 @@ export const HILFE = [
       <li><b>Rückgängig:</b> nach jeder Änderung erscheint unten „Rückgängig“, außerdem gilt ⌘Z bzw. Strg+Z.</li>
       <li><b>Stunden verteilen:</b> Neue Stunden tragen zunächst nur den Lernbereich („noch nicht verteilt“). Tippe die Markierung an: Inhalt antippen, dann die Stunde, in die er kommt. Das Stundenthema folgt den Inhalten und lässt sich überschreiben. „Fertig“ speichert.</li>
       <li><b>Etikett und Stift:</b> Das Etikett (Einführung, Erarbeitung, Übung …) antippen wählt die Art der Stunde, „Arten anpassen …“ ändert die Namen. Der Stift ändert das Stundenthema direkt in der Zeile.</li>
+      <li><b>Doppelstunde teilen:</b> Bei einer Doppelstunde (Stunde 3–4) erscheint rechts ein Symbol mit zwei Kästchen: Es teilt sie in zwei Einzelstunden, die zweite Stunde bekommt dasselbe Thema, der Rest der Planung bleibt, wo er ist. Bei geteilten Stunden legt das Symbol mit einem Kästchen sie wieder zusammen. Gilt nur für diese Klasse, nicht für Leistungsnachweise oder vergangene Stunden.</li>
       <li><b>Leistungsnachweise:</b> „+ Leistungsnachweis“ über der Liste fügt eine Schulaufgabe oder Kurzarbeit ein (der nächste Puffer wird aufgebraucht), der Griff verschiebt sie, die Tonne entfernt sie.</li>
       <li><b>Stunde öffnen:</b> auf eine Zeile tippen, um Titel, Lernziele, Inhalte, Hausaufgabe, Material und Notizen zu bearbeiten.</li>
       <li><b>Nur ein Thema zeigen:</b> oben auf ein Lehrplanthema tippen, noch einmal tippen zeigt wieder alles.</li>

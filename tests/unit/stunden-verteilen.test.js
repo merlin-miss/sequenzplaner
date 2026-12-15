@@ -1,7 +1,7 @@
 import {describe, it, expect, beforeEach} from 'vitest';
 import {S} from '../../src/core/zustand.js';
 import {offeneThemen, themenFuer, stdVorschlag, lnStandard, erzeugen, zuordnen, pruef, stoffItems, verteilenAnwenden, inhalteGleichmaessig, unverteilt, stundenTitel, lbTitel,
-  lnEinfuegen, lnEntfernen, lnNummeriere, lnKandidaten, lnNachVerschieben, verschieben} from '../../src/core/sequenz.js';
+  lnEinfuegen, lnEntfernen, lnNummeriere, lnKandidaten, lnNachVerschieben, verschieben, doppelTeilen, doppelZusammen} from '../../src/core/sequenz.js';
 import {STANDARD_ARTEN, artenListe, artFuer, artStandard, ersteStunden} from '../../src/core/stundenarten.js';
 import {key} from '../../src/core/datum.js';
 import {laden, klasse} from './helfer.js';
@@ -158,5 +158,56 @@ describe('Leistungsnachweise hinzufügen, entfernen, verschieben', () => {
     const res = lnNachVerschieben(k, p, items, sa.it.id, sa.d);
     expect(res.cfgLn.some(x => x.typ === 'sa' && x.wunsch === ziel.d)).toBe(true);
     expect(res.cfgLn.some(x => x.typ === 'sa' && x.wunsch === sa.d)).toBe(false);
+  });
+});
+
+describe('Doppelstunden teilen', () => {
+  const erste = (k, p) => { const rows = zuordnen(k, p).rows; return rows.findIndex(r => r.len === 2 && r.it && !r.it.fix && r.it.typ === 'stoff'); };
+  it('ohne geteilt ändert sich nichts (alte Pläne)', () => {
+    const {k, p} = neuerPlan('k9a'); expect(p.geteilt).toBeUndefined();
+    const rows = zuordnen(k, p).rows; expect(rows.some(r => r.len === 2)).toBe(true); expect(rows.every(r => r.len <= 2)).toBe(true);
+  });
+  it('Teilen: eine Einheit mehr, zwei Einzelstunden, der Rest rutscht nicht', () => {
+    const {k, p} = neuerPlan('k9a'), i = erste(k, p), rows = zuordnen(k, p).rows, r = rows[i];
+    const res = doppelTeilen(p, rows, i), q = {...p, items: res.items, geteilt: res.geteilt}, neu = zuordnen(k, q).rows;
+    expect(res.items.length).toBe(p.items.length + 1);
+    expect(neu.length).toBe(rows.length + 1);
+    expect(neu[i].len).toBe(1); expect(neu[i + 1].len).toBe(1); expect(neu[i].std).toBe(r.std); expect(neu[i + 1].std).toBe(r.bis);
+    expect(neu[i].it.id).toBe(r.it.id); expect(neu[i + 1].it.teilVon).toBe(r.it.id); expect(neu[i + 1].it.lokal).toBe(true);
+    /* alles hinter der Doppelstunde liegt unverändert in der gleichen Stunde */
+    rows.slice(i + 1).forEach((x, j) => expect(neu[i + 2 + j].it.id).toBe(x.it.id));
+    expect(neu.every(x => x.it)).toBe(true);
+  });
+  it('nicht verteilte Stunde: zweite Hälfte ist ebenfalls nicht verteilt, verteilte Inhalte werden halbiert', () => {
+    const {k, p} = neuerPlan('k9a'), i = erste(k, p), rows = zuordnen(k, p).rows, a = rows[i].it;
+    expect(a.verteilt).toBe(false);
+    expect(doppelTeilen(p, rows, i).items.find(x => x.teilVon === a.id)).toMatchObject({verteilt: false, themaId: a.themaId, titel: a.titel, inhalte: []});
+    const inh = ['A: a', 'B: b', 'C: c'], items = p.items.map(x => x.id === a.id ? {...x, inhalte: inh, titel: stundenTitel(inh), verteilt: undefined} : x), p2 = {...p, items};
+    const res = doppelTeilen(p2, zuordnen(k, p2).rows, i), a2 = res.items.find(x => x.id === a.id), b = res.items.find(x => x.teilVon === a.id);
+    expect(a2.inhalte).toEqual(['A: a', 'B: b']); expect(b.inhalte).toEqual(['C: c']); expect(a2.titel).toBe('A, B'); expect(b.titel).toBe('C');
+  });
+  it('Leistungsnachweise, abgehakte Stunden und Einzelstunden lassen sich nicht teilen', () => {
+    const {k, p} = neuerPlan('k9a'), rows = zuordnen(k, p).rows;
+    const einzel = rows.findIndex(r => r.len === 1), sa = rows.findIndex(r => r.len === 2 && r.it.typ === 'sa');
+    expect(doppelTeilen(p, rows, einzel)).toBeNull();
+    if (sa >= 0) expect(doppelTeilen(p, rows, sa)).toBeNull();
+    const i = erste(k, p), h = {...p, items: p.items.map(x => x.id === rows[i].it.id ? {...x, gehalten: key(rows[i])} : x)};
+    expect(doppelTeilen(h, zuordnen(k, h).rows, zuordnen(k, h).rows.findIndex(r => r.it?.id === rows[i].it.id))).toBeNull();
+  });
+  it('Zusammenlegen macht Teilen rückgängig', () => {
+    const {k, p} = neuerPlan('k9a'), i = erste(k, p), rows = zuordnen(k, p).rows, t = doppelTeilen(p, rows, i), q = {...p, items: t.items, geteilt: t.geteilt};
+    const res = doppelZusammen(q, zuordnen(k, q).rows, i);
+    expect(res.geteilt).toEqual([]); expect(res.items.map(x => x.id)).toEqual(p.items.map(x => x.id));
+    const z = zuordnen(k, {...q, items: res.items, geteilt: res.geteilt}).rows; expect(z.length).toBe(rows.length); expect(z[i].len).toBe(2);
+  });
+  it('Zusammenlegen hängt Inhalte der zweiten Stunde an und stoppt bei festem Termin oder anderem Thema', () => {
+    const {k, p} = neuerPlan('k9a'), i = erste(k, p), rows = zuordnen(k, p).rows, t = doppelTeilen(p, rows, i), a = rows[i].it;
+    const mit = t.items.map(x => x.teilVon === a.id ? {...x, inhalte: ['Z: z'], ziele: ['Ziel']} : x), q = {...p, items: mit, geteilt: t.geteilt};
+    const res = doppelZusammen(q, zuordnen(k, q).rows, i), a2 = res.items.find(x => x.id === a.id);
+    expect(a2.inhalte).toEqual(['Z: z']); expect(a2.ziele).toEqual(['Ziel']); expect(a2.verteilt).toBeUndefined();
+    const fest = {...q, items: mit.map(x => x.teilVon === a.id ? {...x, gehalten: key(zuordnen(k, q).rows[i + 1])} : x)};
+    expect(doppelZusammen(fest, zuordnen(k, fest).rows, i).fehler).toMatch(/abgehakt|festen Termin/);
+    const fremd = {...q, items: mit.map(x => x.teilVon === a.id ? {...x, teilVon: undefined, typ: 'uebung', themaId: 'anderes'} : x)};
+    expect(doppelZusammen(fremd, zuordnen(k, fremd).rows, i).fehler).toMatch(/anderen Thema/);
   });
 });

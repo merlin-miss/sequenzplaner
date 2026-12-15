@@ -13,9 +13,8 @@ import {merk, planSetzen} from './verschieben.js';
 import {kbText, renderWoche, stundeVon, wocheSchritt} from './woche.js';
 
 /* ---------- KI: Stundenthemen ---------- */
-/* nach dem Erzeugen einer Sequenz: Stundenthemen mit KI formulieren (falls gewünscht und möglich), dann die Lehrplan-Abdeckung prüfen */
-export async function nachErzeugen(k, mitKi) {
-  if (mitKi && app.ki && !app.ctl) await kiTitel(k, plan(k.id), true);
+/* nach dem Erzeugen einer Sequenz: Lehrplan-Abdeckung prüfen. Die Stunden bleiben bewusst „noch nicht verteilt“ – Stundenthemen mit KI gibt es nur auf Knopfdruck (Stunden verteilen / KI-Menü) */
+export async function nachErzeugen(k) {
   if (!app.ctl) await abdeckung(k);
 }
 export async function kiTitel(k, p, alle, nurTh) {

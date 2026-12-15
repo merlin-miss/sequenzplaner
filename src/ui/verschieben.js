@@ -11,17 +11,18 @@ import {put} from './speicher.js';
 /* ---------- Verschieben, Rückgängig ---------- */
 export const hist = [];
 export let drag = null;
-export function merk(p) { if (!p) return; hist.push({kid: p.id, items: JSON.parse(JSON.stringify(p.items)), ln: p.cfg?.ln ? JSON.parse(JSON.stringify(p.cfg.ln)) : null}); if (hist.length > 60) hist.shift(); }
-/* items speichern; cfgLn (die Leistungsnachweise der Planung) nur, wenn sie sich mit ändern */
-export async function planSetzen(p, items, msg, cfgLn) {
+export function merk(p) { if (!p) return; hist.push({kid: p.id, items: JSON.parse(JSON.stringify(p.items)), ln: p.cfg?.ln ? JSON.parse(JSON.stringify(p.cfg.ln)) : null, gt: [...(p.geteilt || [])]}); if (hist.length > 60) hist.shift(); }
+/* items speichern; cfgLn (die Leistungsnachweise der Planung) und geteilt (geteilte Doppelstunden) nur, wenn sie sich mit ändern */
+export async function planSetzen(p, items, msg, cfgLn, geteilt) {
   const cur = plan(p.id); merk(cur);
   const neu = {...cur, items}; if (cfgLn && cur.cfg) { neu.cfg = {...cur.cfg, ln: cfgLn}; delete cfgEdit[cur.id]; }
+  if (geteilt) { if (geteilt.length) neu.geteilt = geteilt; else delete neu.geteilt; }
   if (await put('plaene', neu) && msg) toast(msg, true);
 }
 export async function rueckgaengig() {
   const h = hist.pop(); if (!h) { toast('Nichts zum Rückgängigmachen.'); return; }
   const p = plan(h.kid); if (!p) return;
-  if (view() === 'planung') ui.klasse = h.kid; $('toast').hidden = true; await put('plaene', {...p, items: h.items, ...(h.ln && p.cfg ? {cfg: {...p.cfg, ln: h.ln}} : {})}); delete cfgEdit[p.id]; toast('Rückgängig gemacht.');
+  if (view() === 'planung') ui.klasse = h.kid; $('toast').hidden = true; const alt = {...p, items: h.items, ...(h.ln && p.cfg ? {cfg: {...p.cfg, ln: h.ln}} : {})}; if (h.gt?.length) alt.geteilt = h.gt; else delete alt.geteilt; await put('plaene', alt); delete cfgEdit[p.id]; toast('Rückgängig gemacht.');
 }
 function pvAus() { document.querySelectorAll('.seq tr.pv, .seq tr.pvZiel').forEach(tr => { tr.classList.remove('pv', 'pvZiel'); const s = tr.querySelector('.it'); if (s?.dataset.orig != null) { s.textContent = s.dataset.orig; delete s.dataset.orig; } tr.querySelectorAll('.pvb').forEach(b => b.remove()); const art = tr.querySelector('td[data-l=Art]'); if (art?.dataset.orig != null) { art.innerHTML = art.dataset.orig; delete art.dataset.orig; } }); }
 function pvZeig() {

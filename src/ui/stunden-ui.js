@@ -1,8 +1,8 @@
 /* Sequenzplaner – Werkzeuge direkt an der Stundenliste: Art der Stunde (Etikett mit Menü, „Arten anpassen“) und Titel direkt in der Zeile ändern.
    Alles hängt an data-sw (nicht data-act), damit der zentrale Verteiler in app.js nicht eingreift. */
-import {heute, kurzD, newId, stdLabel} from '../core/datum.js';
+import {heute, key, kurzD, newId, stdLabel} from '../core/datum.js';
 import {PFLICHT_ARTEN, STANDARD_ARTEN, artFuer, artStandard, artenListe, ersteStunden} from '../core/stundenarten.js';
-import {lbTitel, lnEinfuegen, lnEntfernen, lnKandidaten, stundenTitel, zuordnen} from '../core/sequenz.js';
+import {doppelTeilen, doppelZusammen, lbTitel, lnEinfuegen, lnEntfernen, lnKandidaten, stundenTitel, zuordnen} from '../core/sequenz.js';
 import {S, plan, thema} from '../core/zustand.js';
 import {$, esc, pk, toast, ui} from './helfer.js';
 import {closeDlg} from './ical.js';
@@ -15,6 +15,8 @@ import {vtInit, vtKlick, vtOeffnen} from './verteilen.js';
 export const artenAktuell = () => artenListe(S.einstellungen.find(x => x.id === 'stundenarten')?.liste);
 
 export const SVG_STIFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+export const SVG_TEILEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/></svg>';
+export const SVG_ZUSAMMEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 12h16" stroke-dasharray="2 2.5"/></svg>';
 export const SVG_TONNE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 
 /* ---------- Art der Stunde ---------- */
@@ -111,6 +113,16 @@ async function lnWegJa(id) {
   await planSetzen(p, res.items, `${String(it?.titel || 'Leistungsnachweis').replace(/ \(.*$/, '').replace(/ und Weiterarbeit$/, '')} entfernt.`, res.cfgLn);
 }
 
+/* ---------- Doppelstunden teilen ---------- */
+async function doppelAktion(was, kk) {
+  const k = pk(), p = k && plan(k.id); if (!p) return;
+  const rows = zuordnen(k, p).rows, i = rows.findIndex(r => key(r) === kk); if (i < 0) return;
+  const res = was === 'teilen' ? doppelTeilen(p, rows, i) : doppelZusammen(p, rows, i);
+  if (!res) { toast('Das lässt sich hier nicht ändern.'); return; }
+  if (res.fehler) { toast(res.fehler); return; }
+  await planSetzen(p, res.items, was === 'teilen' ? `Doppelstunde am ${kurzD(rows[i].d)} in zwei Einzelstunden geteilt.` : `Einzelstunden am ${kurzD(rows[i].d)} zur Doppelstunde zusammengelegt.`, null, res.geteilt);
+}
+
 export function initStundenUi() {
   document.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-sw]'); if (!b) return;
@@ -126,6 +138,7 @@ export function initStundenUi() {
     else if (w === 'lnOk') await lnHinzu();
     else if (w === 'lnWeg') { ev.stopPropagation(); lnWegFrage(b, v); }
     else if (w === 'lnWegJa') await lnWegJa(v);
+    else if (w === 'teilen' || w === 'zusammen') await doppelAktion(w, v);
     else if (w === 'verteilen') vtOeffnen(v);
     else if (w.startsWith('vt')) await vtKlick(w, v, b);
     else if (w === 'arNeu') { AZ.L.push({id: newId('a'), n: ''}); AZ.sure = null; artenZeichnen(); document.querySelector(`[data-swn="${AZ.L.length - 1}"]`)?.focus(); }

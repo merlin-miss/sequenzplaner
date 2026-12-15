@@ -6,7 +6,7 @@ import {kennzahlen, monatOffen, naechsteStunde, segmentArt, themaFuerSegmente, v
 import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
 import {hjsVon, lbTitel, lnStandard, offeneThemen as offeneThemenKern, pruef, regelFuer, stdVorschlag, themenFuer, zuordnen} from '../core/sequenz.js';
 import {artFuer, ersteStunden} from '../core/stundenarten.js';
-import {hatDoppel, klassenSj, stunden} from '../core/stunden.js';
+import {hatDoppel, klassenSj, stunden, stundenPlan} from '../core/stunden.js';
 import {fuelleKennzahlen, klassenfilter} from './bausteine.js';
 import {LNT, S, allg, plan, thema} from '../core/zustand.js';
 import {koppelText, parallelZu, seqQuellen} from './einrichtung.js';
@@ -16,7 +16,7 @@ import {FB, ergHtml, lnArt, lnEntwHtml, lnMenu, vjHtml} from './ln.js';
 import {matChips} from './material.js';
 import {popZu} from './popover.js';
 import {put} from './speicher.js';
-import {artenAktuell, SVG_STIFT, SVG_TONNE} from './stunden-ui.js';
+import {artenAktuell, SVG_STIFT, SVG_TEILEN, SVG_TONNE, SVG_ZUSAMMEN} from './stunden-ui.js';
 import {hist} from './verschieben.js';
 import {standHtml} from './woche.js';
 
@@ -156,7 +156,7 @@ export function renderSequenz() {
   $('sqSub').textContent = `Jgst. ${k.jgst}${k.kurs ? ', ' + kursName(k.kurs) : ''} · ${(k.slots || []).length} Wochenstunden${k.wechsel ? `, ab 2. Halbjahr ${(k.slots2 || []).length}` : ''}${dop && hatDoppel(k) ? ' (Doppelstunden als Einheit)' : ''} · Schuljahr ${sjLabel(k.sj)}`;
   const hd = heute();
   const Z = p ? zuordnen(k, p) : null, rows = Z ? Z.rows : [];
-  const L = stunden(k, sj, tage(sj)).filter(s => !s.grund), verf = sumL(L);
+  const L = stundenPlan(k, sj, tage(sj), p).filter(s => !s.grund), verf = sumL(L);
   const lp = cfg.themen.filter(x => x.on).reduce((a, x) => a + (Number(x.std) || 0), 0);
   /* Kennzahlen: drei Karten, gleiche Breite */
   if (p) { const z = kennzahlen(rows); fuelleKennzahlen($('sqStats'), [{wert: z.unterricht, label: 'Stunden Unterricht'}, {wert: z.puffer, label: 'Puffer'}, {wert: z.leistungsnachweise, label: 'Leistungsnachweise'}]); }
@@ -170,7 +170,6 @@ export function renderSequenz() {
       <li class="step ${thN ? 'done' : ''}"><div class="num">2</div><div><h3>Lehrplanthemen wählen</h3><p class="lead">Welche Themen, wie viele Stunden und in welcher Reihenfolge. Die Stunden sind aus dem LehrplanPLUS vorgeschlagen.</p><div id="cfgBox">${cfgInner(k)}</div></div></li>
       <li class="step done"><div class="num">3</div><div><h3>Leistungsnachweise festlegen</h3><p class="lead">Wie viele und welche, und wenn du willst, wann. Vorgeschlagen nach deiner Regel für ${esc(fachName(k.fach))}.</p><div id="lnBox">${lnInner(k)}</div></div></li>
       <li class="step go"><div class="num">4</div><div><h3>Sequenz erzeugen</h3><p class="lead">Der Planer verteilt ${thN} Themen und ${lnN} Leistungsnachweise auf ${L.length} Termine, mit Übung vor jeder Schulaufgabe und Puffern vor den Ferien. Danach prüft er, ob alle Lehrplaninhalte vorkommen.</p>
-        ${app.ki ? `<label class="sw" style="margin-bottom:10px"><input type="checkbox" data-ui="kiAuto" ${ui.kiAuto !== false ? 'checked' : ''}> Stundenthemen und Lernziele gleich mit KI formulieren <span class="hint">(dauert etwa eine halbe Minute je Thema)</span></label>` : ''}
         <div class="acts"><button class="btn pri lg" data-act="sqGen">Sequenz erzeugen</button>${seqQuellen(k).length ? `<button class="btn" data-act="seqVon" title="Fertige Sequenz einer Parallelklasse oder aus dem letzten Schuljahr kopieren und auf diesen Stundenplan umlegen">Oder von anderer Klasse übernehmen</button>` : ''}${an('parallel') && parallelZu(k).some(q => plan(q.id)) ? '<button class="btn" data-act="koppeln" title="Die Planung der Parallelklasse gilt dann auch hier, mit eigenem Kalender">Mit Parallelklasse koppeln</button>' : ''}</div></div></li></ol>`;
     return;
   }
@@ -240,10 +239,14 @@ export function renderSequenz() {
     const artKnopf = it.typ === 'stoff' || (it.typ === 'uebung' && tids[x.i]) ? `<button type="button" class="tag" style="${tagStil}" data-sw="art" data-v="${esc(it.id)}" aria-haspopup="dialog" aria-expanded="false" title="Art der Stunde ändern">${esc(tagTxt)}</button>` : `<span class="tag" style="${tagStil}">${esc(tagTxt)}</span>`;
     const vtPille = it.verteilt === false ? `<button type="button" class="vt vt-n" data-sw="verteilen" data-v="${esc(it.themaId)}" title="Inhalte dieses Lernbereichs auf die Stunden verteilen">noch nicht verteilt</button>` : '';
     const lnWeg = (it.typ === 'sa' || it.typ === 'ka') && it.fix && verschiebbar(x, hd) ? `<button type="button" class="pl-ed" data-sw="lnWeg" data-v="${esc(it.id)}" aria-haspopup="dialog" aria-expanded="false" title="${esc(tagTxt)} entfernen" aria-label="${esc(tagTxt)} entfernen">${SVG_TONNE}</button>` : '';
+    /* Doppelstunde teilen / geteilte Einzelstunden wieder zusammenlegen (nur ab heute, nicht für Leistungsnachweise und abgehakte Stunden) */
+    const nach = rows[x.i + 1], geteiltPaar = !past && (p.geteilt || []).includes(key(x)) && nach && nach.d === x.d && nach.std === x.bis + 1 && !(nach.it && (nach.it.gehalten || nach.it.fix));
+    const dpKnopf = !past && x.len === 2 && !it.fix && !it.gehalten ? `<button type="button" class="pl-ed" data-sw="teilen" data-v="${key(x)}" title="In zwei Einzelstunden teilen" aria-label="Doppelstunde in zwei Einzelstunden teilen">${SVG_TEILEN}</button>`
+      : geteiltPaar ? `<button type="button" class="pl-ed" data-sw="zusammen" data-v="${key(x)}" title="Mit der folgenden Stunde zur Doppelstunde zusammenlegen" aria-label="Mit der folgenden Stunde zur Doppelstunde zusammenlegen">${SVG_ZUSAMMEN}</button>` : '';
     const mk = (it.ziele || []).length ? '<span class="mk" title="hat Lernziele">✓</span>' : '';
     h += `<tr class="${cls}"${hid} data-k="${key(x)}">${dz(g)}<td class="pl-t" data-l="Art">${artKnopf}${istH}${Z.konflikt.has(it.id) ? '<div class="pl-mt"><span class="tag red">verschoben, prüfen</span></div>' : ''}</td>
       <td class="pl-th" data-l="Inhalt"><div class="pl-tr"><button class="tt" data-act="auf" data-v="${esc(it.id)}" aria-expanded="${offen.has(it.id)}"><span class="it">${esc(it.titel)}</span>${mk}</button>${vtPille.replace('vt-n', 'vt-w')}</div><div class="pl-tm">${artKnopf}${vtPille}</div><div class="det">${th && it.typ === 'stoff' ? `<div class="sm">${esc(th.titel)}</div>` : ''}${(it.ziele || []).length ? `<ul class="lz">${it.ziele.map(z => `<li>${esc(z)}</li>`).join('')}</ul>` : (it.typ === 'stoff' || it.typ === 'uebung') && app.ki ? '<div class="leerz">Noch keine Lernziele.<button class="btn" data-act="kiTitel">Mit KI ergänzen</button></div>' : ''}${(it.inhalte || []).length ? `<div class="sm">${esc(it.inhalte.join(' · '))}</div>` : ''}${verlaufHtml(it)}${it.notiz ? `<div class="sm" style="color:var(--ink)">${esc(it.notiz)}</div>` : ''}${it.istNotiz ? `<div class="sm" style="color:var(--ink)"><b>Gemacht:</b> ${esc(it.istNotiz)}</div>` : ''}${it.ha ? `<div class="sm" style="color:var(--ink)"><b>Hausaufgabe:</b> ${esc(it.ha)}</div>` : ''}${matChips(it)}${vjHtml(it)}${ergHtml(it)}${it.fb || it.fbNotiz ? `<div class="sm"><b>Rückmeldung:</b> ${esc([FB[it.fb], it.fbNotiz].filter(Boolean).join(' · '))}</div>` : ''}${ank}${prH}<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="itEdit" data-v="${esc(it.id)}">Stunde bearbeiten</button>${lnArt(it) ? `<details class="menu"><summary class="btn sm">${it.typ === 'sa' || it.typ === 'ka' ? 'Leistungsnachweis' : 'Stegreifaufgabe'}</summary><div class="pop">${lnMenu(k, x, it, esc(k.id + '|' + key(x)))}</div></details>` : ''}<button class="btn sm" data-act="kbIt" data-v="${esc(k.id + '|' + key(x))}" title="Stundenthema in die Zwischenablage, z. B. fürs digitale Klassenbuch">Thema kopieren</button>${vtB}${istA}</div></div></td>
-      <td class="pl-c"><div class="pl-ci">${lnWeg}<button type="button" class="pl-ed" data-sw="titel" data-v="${esc(it.id)}" title="Stundenthema ändern" aria-label="Stundenthema ändern">${SVG_STIFT}</button><button class="chev" data-act="auf" data-v="${esc(it.id)}" aria-expanded="${offen.has(it.id)}" aria-label="Details ein- und ausklappen"><span aria-hidden="true">⌄</span></button></div></td></tr>`;
+      <td class="pl-c"><div class="pl-ci">${lnWeg}${dpKnopf}<button type="button" class="pl-ed" data-sw="titel" data-v="${esc(it.id)}" title="Stundenthema ändern" aria-label="Stundenthema ändern">${SVG_STIFT}</button><button class="chev" data-act="auf" data-v="${esc(it.id)}" aria-expanded="${offen.has(it.id)}" aria-label="Details ein- und ausklappen"><span aria-hidden="true">⌄</span></button></div></td></tr>`;
     if (sicht.details) h += `<tr class="pl-dz"${hid}><td></td><td colspan="4"><b>Stundenthema:</b> ${esc(th?.titel || '–')} · <b>Ziel:</b> ${esc((it.ziele || []).join(' ') || 'noch nicht hinterlegt')}</td></tr>`;
   }
   if (ui.flash) { const fid = ui.flash, dir = ui.flashDir instanceof Map ? ui.flashDir : new Map(); setTimeout(() => {
