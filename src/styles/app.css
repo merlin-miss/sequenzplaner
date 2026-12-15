@@ -21,7 +21,9 @@ h1,h2,h3{font-family:var(--head);line-height:1.12;letter-spacing:-.02em;margin:0
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--blue)}
-.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,3vw)}
+/* Inhaltsbreite: eine Stelle für alle Seiten und die Kopfzeile (Werte der Wochenansicht); Seiten setzen keine eigene Breite */
+:root{--inhalt-max:1600px;--inhalt-seite:clamp(16px,3vw,48px)}
+.wrap{max-width:var(--inhalt-max);margin:0 auto;padding-inline:var(--inhalt-seite)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent);outline-offset:2px}
 .top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
@@ -696,8 +698,6 @@ fieldset.ungueltig{outline:2px solid var(--err);outline-offset:4px;border-radius
 .fehl{color:var(--err);font-size:13px;font-weight:600;margin:5px 0 0}
 
 /* Wochenansicht nach Entwurf: Abstände nur aus der Skala 8 / 16 / 24 / 32 / 48 px */
-/* Wochenansicht füllt die Fensterbreite; Obergrenze nur, damit Zeilen auf sehr breiten Bildschirmen lesbar bleiben */
-#v-woche .wrap{max-width:1600px;padding-inline:clamp(16px,3vw,48px)}
 .wklassen{margin-bottom:32px}.wklassen:empty{display:none}
 
 .head.neu{grid-template-columns:minmax(0,1fr);gap:24px;margin:0 0 32px}
@@ -824,7 +824,6 @@ dialog.stunde[open]{animation:spHoch .22s ease-out}
 .lpstat .infol{max-height:130px;overflow:auto}
 
 /* Ansicht „Stundenplan“: Wochenraster Mo–Fr × Stunden */
-#v-stundenplan .wrap{max-width:1200px}
 .spwerk{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin:0 0 24px}
 .stpw{padding:0;overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--sh1)}
 .stp{width:100%;min-width:560px;border-collapse:separate;border-spacing:0;table-layout:fixed}
@@ -841,7 +840,6 @@ dialog.stunde[open]{animation:spHoch .22s ease-out}
 @media(max-width:820px){.stp{min-width:0}.stp .stz{width:64px;font-size:13px}.stp td{padding:8px}.stpe b{font-size:13px}}
 /* Handy: Stundenplan kompakt (Kennzahlen in einer Zeile, engeres Raster, kleinere Einträge) */
 @media(max-width:520px){
-  #v-stundenplan .wrap{padding-inline:12px}
   #v-stundenplan .sec{padding-top:16px}
   #v-stundenplan .head h2{font-size:24px}
   #v-stundenplan .head p{font-size:14px;margin:4px 0 0}
