@@ -7,7 +7,7 @@ export const FEST = {
   ka: {hell: '#f08c2e', tag: {bg: '#fff3d6', text: '#8a5a00', bgD: '#3a3018', textD: '#f2c46b'}},   /* Kurzarbeit und Stegreif */
   sa: {hell: '#5b4fd6', tag: {bg: '#efeafc', text: '#5b4fd6', bgD: '#2b2440', textD: '#a992f0'}},   /* Schulaufgabe */
   ueb: {hell: '#f6d24a', tag: {bg: '#f6d24a', text: '#3d3300', bgD: '#4a4212', textD: '#f6d24a'}},  /* Übung / Wiederholung: kräftiges Gelb, klar von Kurzarbeit abgesetzt */
-  puffer: {muster: ['#e8dfe1', '#f3f1f1'], dunkel: ['#382d33', '#2a2226'], rahmen: '#e8dfe1', text: '#6b5f63'}, /* schraffiert; Dunkel: Linien- und Flächenton der App */
+  puffer: {muster: ['#e8dfe1', '#f3f1f1'], dunkel: ['#382d33', '#2a2226'], rahmen: '#e8dfe1', text: '#6b5f63', tag: {bg: '#e4f4e8', text: '#2f6b3f', bgD: '#1f3326', textD: '#9fdcb0'}}, /* schraffiert; Dunkel: Linien- und Flächenton der App */
   ferien: {flach: '#f3efed', dunkel: '#2a2226', text: '#6b5f63'}, /* Ferien: flache Fläche, ohne Schraffur */
   feiertag: {muster: ['#e4dcf7', '#f3effc'], text: '#5b4fd6'},
   ausfall: {hell: '#c9b8ea'},
