@@ -4,7 +4,7 @@ import {zuordnen} from '../core/sequenz.js';
 import {plan, thema} from '../core/zustand.js';
 import {render, view} from './ansichten.js';
 import {$, STD, an, app, esc, fachName, kLabel, kursName, toast, ui} from './helfer.js';
-import {closeDlg} from './ical.js';
+import {closeDlg, planSync} from './ical.js';
 import {FB} from './ln.js';
 import {matById} from './material.js';
 import {abdeckung, busy, pick, zeiten} from './planung.js';
@@ -102,6 +102,7 @@ export function initKi1() {
       const st = (res?.stunden || []).map(x => ({tag: Number(x.tag), std: Number(x.std)})).filter(x => x.tag >= 1 && x.tag <= 5 && x.std >= 1 && x.std <= STD);
       if (!st.length) { info.textContent = 'Keine Stunden für „' + name + '“ erkannt.' + (res?.hinweis ? ' ' + res.hinweis : ' Bitte von Hand ankreuzen.'); return; }
       form.querySelectorAll(`input[name="${inp.dataset.foto}"][data-plan]`).forEach(c => { const [t, s2] = c.value.split('-').map(Number); c.checked = st.some(x => x.tag === t && x.std === s2); });
+      planSync(form);
       form.dispatchEvent(new Event('change'));
       info.textContent = `${st.length} Stunden erkannt und angekreuzt. Bitte kurz prüfen.${res?.hinweis ? ' Hinweis: ' + res.hinweis : ''}`;
     } catch (e) { info.textContent = e?.code === 'noimg' ? 'Bilder kann die KI in dieser Ansicht nicht lesen.' : e?.code === 'rate_limited' ? 'Nutzungslimit erreicht, bitte später erneut versuchen.' : 'Das Bild konnte nicht gelesen werden. Bitte von Hand ankreuzen.'; }
