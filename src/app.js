@@ -31,10 +31,13 @@ import {ichKannDlg, ichKannPdf, ichKannText, spiralKi, vertretungDlg, vertretung
 import {drag, initVerschieben1, merk, planSetzen, rueckgaengig} from './ui/verschieben.js';
 import {alleAb, editItem, ist, kbText, kopieren, pufNutz, pufferNutzen, stundeVon, wocheSchritt, wocheStart, wocheText} from './ui/woche.js';
 import {initVersion} from './ui/version.js';
+import {symbolAnwenden} from './ui/symbol.js';
+import {symbolId} from './core/symbol.js';
 import {initStundenpopup} from './ui/stundenpopup.js';
 import {stundeOeffnen, stundeOeffnenNachId} from './ui/stundenpopup.js';
 
 initHelfer1();
+symbolAnwenden();
 initAbgleich1();
 initAnsichten1();
 initVerschieben1();
@@ -58,6 +61,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'theme') { ui.theme = v; saveUi(); darst_(); }
   else if (act === 'akzent') { ui.akzent = v; saveUi(); darst_(); }
   else if (act === 'akzFach') { ui.akzFach = {...(ui.akzFach || {}), [b.dataset.f]: v}; if (!v) delete ui.akzFach[b.dataset.f]; saveUi(); darst_(); anwenden(ui, document.documentElement, b.dataset.f); /* Vorschau */ }
+  else if (act === 'symbol') { ui.symbol = symbolId(v); saveUi(); darst_(); symbolAnwenden(); }
   else if (act === 'zoom') { ui.zoom = groesse(v); saveUi(); darst_(); hoehe(); }
   else if (act === 'einst') einstAuf(v);
   else if (act === 'einstZu') $('einst').close();

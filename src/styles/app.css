@@ -379,6 +379,12 @@ body.dnd,body.dnd *{user-select:none;-webkit-user-select:none;cursor:grabbing!im
 .seg2 button:hover{color:var(--ink)}
 .seg2 button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 .seg2 svg{width:17px;height:17px}
+/* Auswahl des App-Symbols (Einstellungen › Darstellung) */
+.symsw{display:flex;gap:10px;flex-wrap:wrap}
+.symsw button{display:flex;flex-direction:column;align-items:center;gap:4px;width:96px;padding:8px 6px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font-weight:600;font-size:13px}
+.symsw button:hover{border-color:var(--mut)}
+.symsw button[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}
+.symsw svg{width:48px;height:48px}
 .kal{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;align-items:start}
 @media(max-width:1060px){.kal{grid-template-columns:minmax(0,1fr)}}
 .kside{position:sticky;top:calc(var(--hh,66px) + 16px)}

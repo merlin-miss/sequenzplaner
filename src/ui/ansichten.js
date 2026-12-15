@@ -8,6 +8,7 @@ import {renderEinst, renderKalender, renderLehrplan} from './einstellungen.js';
 import {$, ALIAS, EIN, VIEWS, esc, opts, pk, saveUi, ui} from './helfer.js';
 import {renderSequenz} from './planung.js';
 import {reiterHtml} from './reiter.js';
+import {symbolHinweisText, symbolKnoepfe} from './symbol.js';
 import {renderStundenplan} from './stundenplan.js';
 import {renderWoche} from './woche.js';
 
@@ -46,6 +47,7 @@ export function darst_() {
   const af = ui.akzFach || {};
   $('akzFach').innerHTML = listen().faecher.map(f => `<div class="akzf"><span class="lbl">${esc(f.n)}</span><div class="akz" role="group" aria-label="Akzentfarbe ${esc(f.n)}"><button data-act="akzFach" data-f="${esc(f.k)}" data-v="" data-akz="wie" aria-pressed="${!af[f.k]}" title="wie geteilte Bereiche"><i></i><span>wie geteilte Bereiche</span></button>${akzKnoepfe(af[f.k], f.k)}</div></div>`).join('');
   $('zoomSeg').innerHTML = GROESSEN.map(([v, n]) => `<button data-act="zoom" data-v="${v}" aria-pressed="${groesse(ui.zoom) === v}"><span style="font-size:${Math.round(13 * v)}px">${esc(n)}</span></button>`).join('');
+  $('symbolSeg').innerHTML = symbolKnoepfe(); $('symbolHint').textContent = symbolHinweisText();
   $('darstOpt').innerHTML = `<label class="sw" style="align-items:flex-start"><input type="checkbox" data-uiopt="ruhig" ${ui.ruhig ? 'checked' : ''}><span>Bewegungen reduzieren<br><span class="hint">keine Animationen und Übergänge</span></span></label>`;
 }
 export const hoehe = () => document.documentElement.style.setProperty('--hh', $('top').offsetHeight + 'px');

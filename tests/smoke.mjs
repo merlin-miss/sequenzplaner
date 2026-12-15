@@ -63,6 +63,31 @@ for (const v of ['woche', 'kalender', 'einrichtung']) {
 }
 
 await einst('darst'); await p.click('#akzFach [data-f=WR][data-v=blau]'); await einstZu(); await p.waitForTimeout(150);
+
+/* App-Symbol: Auswahl unter Einstellungen › Darstellung wechselt Favicon und Kopfzeilen-Logo, die Wahl bleibt gespeichert */
+await einst('darst');
+pruefe(await p.locator('#symbolSeg button').count() === 3, 'App-Symbol: drei Kacheln');
+pruefe(await p.locator('#symbolSeg button[data-v=pillen]').getAttribute('aria-pressed') === 'true', 'App-Symbol: Pillen ist voreingestellt');
+const favicons = () => p.evaluate(() => [...document.querySelectorAll('link[rel~=icon]')].map(l => decodeURIComponent(l.href)));
+for (const [id, merkmal] of [['strasse', '>4</text>'], ['verlauf', '#fb923c'], ['pillen', '#7a1420'], ['strasse', '>4</text>']]) {
+  await p.click(`#symbolSeg [data-v=${id}]`);
+  const links = await favicons();
+  pruefe(links.length === 1 && links[0].includes(merkmal), `App-Symbol ${id}: genau ein Favicon mit dem richtigen Symbol`);
+  pruefe((await p.locator('.brand svg').evaluate(s => s.outerHTML)).includes(merkmal), `App-Symbol ${id}: Kopfzeilen-Logo wechselt mit`);
+}
+pruefe(JSON.parse(await p.evaluate(() => localStorage.getItem('sp-ui'))).symbol === 'strasse', 'App-Symbol: Wahl liegt in sp-ui');
+pruefe(/Kopfzeile/.test(await p.locator('#symbolHint').innerText()), 'App-Symbol: Hinweis unter der Auswahl');
+await einstZu();
+/* gespeicherte und kaputte Werte beim Start, auf frischen Seiten */
+for (const [wert, merkmal, was] of [['verlauf', '#fb923c', 'gespeicherte Wahl wird beim Start angewendet'], ['quatsch', '#7a1420', 'kaputter Wert fällt auf Pillen zurück']]) {
+  const q = await b.newPage(); const qFehler = []; q.on('pageerror', e => qFehler.push(e.message));
+  await q.route(u => !u.href.startsWith(BASE), r => r.abort());
+  await q.addInitScript(w => localStorage.setItem('sp-ui', JSON.stringify({symbol: w})), wert);
+  await q.goto(BASE); await q.waitForTimeout(300);
+  const l = await q.evaluate(() => [...document.querySelectorAll('link[rel~=icon]')].map(x => decodeURIComponent(x.href)));
+  pruefe(l.length === 1 && l[0].includes(merkmal) && !qFehler.length, `App-Symbol: ${was}`);
+  await q.close();
+}
 await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(300);
 await p.click('.view.on [data-v=k9a]'); await p.waitForTimeout(300);
 pruefe(await p.evaluate(() => document.documentElement.dataset.akzent) === 'blau', 'Fach-Akzentfarbe (WR) in der Planung');
