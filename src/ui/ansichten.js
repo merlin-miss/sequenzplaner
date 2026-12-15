@@ -57,7 +57,7 @@ export function initAnsichten1() {
 
 function renderEinrichtung() {
   if (!EIN.some(([k]) => k === ui.ein)) ui.ein = 'klassen';
-  $('einTabs').innerHTML = EIN.map(([k, n]) => `<button class="chip" role="tab" data-act="ein" data-v="${k}" aria-selected="${ui.ein === k}" aria-pressed="${ui.ein === k}">${esc(n)}</button>`).join('');
+  $('einTabs').innerHTML = EIN.map(([k, n]) => `<button class="etab" role="tab" data-act="ein" data-v="${k}" aria-selected="${ui.ein === k}">${esc(n)}</button>`).join('');
   document.querySelectorAll('#v-einrichtung .sub').forEach(x => x.classList.toggle('on', x.dataset.sub === ui.ein));
   ({klassen: renderKlassen, ln: renderRegeln, sj: renderSchuljahr, lehrplan: renderLehrplan})[ui.ein]();
 }
