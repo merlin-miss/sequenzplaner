@@ -10,8 +10,8 @@ describe('feste Farben', () => {
     expect(FEST.sa.tag.bg).toBe('#efeafc');
     expect(FEST.sa.tag.text).toBe('#5b4fd6');
     expect(FEST.ueb.hell).toBe('#f6d24a');
-    expect(FEST.ueb.tag.bg).toBe('#f6d24a');
-    expect(FEST.ueb.tag.text).toBe('#3d3300');
+    expect(FEST.ueb.tag.bg).toBe('#fbf3c4');
+    expect(FEST.ueb.tag.text).toBe('#6b5300');
   });
   it('Puffer schraffiert, Ferien flach ohne Schraffur, Feiertag lila schraffiert; Ausfall lila; Leistungsnachweis-Zeile Akzent-Soft', () => {
     expect(FEST.puffer.muster).toEqual(['#e8dfe1', '#f3f1f1']);
