@@ -4,7 +4,7 @@ import {MONLANG, P, add, heute, key, kurzD, kurzT, langD, stdLabel, sumL} from '
 import {FEST, PALETTE_NAMEN, aufhellen, farbeCss, farbenNachholenWerte, themenFarbe} from '../core/planung-farben.js';
 import {kennzahlen, monatOffen, naechsteStunde, segmentArt, themaFuerSegmente, verschiebbar} from '../core/planung-ansicht.js';
 import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
-import {hjsVon, lnStandard, pruef, regelFuer, stdVorschlag, themenFuer, zuordnen} from '../core/sequenz.js';
+import {hjsVon, lbTitel, lnStandard, pruef, regelFuer, stdVorschlag, themenFuer, zuordnen} from '../core/sequenz.js';
 import {artFuer, ersteStunden} from '../core/stundenarten.js';
 import {hatDoppel, klassenSj, stunden} from '../core/stunden.js';
 import {fuelleKennzahlen, klassenfilter} from './bausteine.js';
@@ -269,17 +269,21 @@ export function renderSequenz() {
 }
 /* ---------- Lehrplan-Abdeckung ---------- */
 const normT = x => String(x || '').toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').trim();
-export async function abdeckung(k) {
+/* Lernbereiche, deren Unterrichtsstunden alle noch nicht verteilt sind: sie gehören nicht in den Lehrplan-Check, die Inhalte sind ja noch nirgends zugeordnet */
+export const offeneThemen = p => [...new Set(p.items.filter(x => x.typ === 'stoff' && x.themaId).map(x => x.themaId))]
+  .filter(tid => thema(tid) && p.items.filter(x => x.typ === 'stoff' && x.themaId === tid).every(x => x.verteilt === false));
+export async function abdeckung(k, opt = {}) {
   const p = plan(k?.id); if (!p) return;
+  const ki = app.ki && !opt.ohneKi, offen = offeneThemen(p);
   const Z = zuordnen(k, p), platziert = new Set(Z.rows.filter(r => r.it).map(r => r.it.id));
-  const ids = [...new Set(p.items.filter(x => x.themaId && x.typ === 'stoff').map(x => x.themaId))].filter(thema);
-  const res = {datum: heute(), ki: !!app.ki, themen: [], ohne: themenFuer(k).filter(t => !ids.includes(t.id)).map(t => t.id)};
-  if (app.ki) { app.ctl = new AbortController(); }
+  const ids = [...new Set(p.items.filter(x => x.themaId && x.typ === 'stoff').map(x => x.themaId))].filter(thema).filter(tid => !offen.includes(tid));
+  const res = {datum: heute(), ki: !!ki, themen: [], ohne: themenFuer(k).filter(t => !ids.includes(t.id) && !offen.includes(t.id)).map(t => t.id)};
+  if (ki) { app.ctl = new AbortController(); }
   for (const [gi, tid] of ids.entries()) {
     const t = thema(tid), st = p.items.filter(x => x.themaId === tid && (x.typ === 'stoff' || x.typ === 'uebung') && platziert.has(x.id));
-    const punkte = [...(t.inhalte || []).map(x => ({t: x, a: 'i'})), ...(app.ki ? (t.kompetenzen || []).map(x => ({t: x, a: 'k'})) : [])];
+    const punkte = [...(t.inhalte || []).map(x => ({t: x, a: 'i'})), ...(ki ? (t.kompetenzen || []).map(x => ({t: x, a: 'k'})) : [])];
     let erg = null;
-    if (app.ki && st.length && !app.ctl.signal.aborted) {
+    if (ki && st.length && !app.ctl.signal.aborted) {
       busy(`Lehrplan-Check: ${t.titel} …`, {fertig: gi, gesamt: ids.length});
       const prompt = `Prüfe für eine Unterrichtssequenz (${fachName(k.fach)}, Jahrgangsstufe ${k.jgst}, bayerisches Gymnasium, LehrplanPLUS), ob jeder Lehrplanpunkt in mindestens einer geplanten Stunde behandelt wird.
 Thema: ${t.titel}
@@ -303,21 +307,23 @@ Antworte nur mit einem JSON-Array mit genau ${punkte.length} Einträgen in derse
       return {...x, ok: !!hit.length, wo: hit.map(y => y.titel).slice(0, 3)};
     }).filter(Boolean)});
   }
-  app.ctl = null; busy('');
+  if (ki) { app.ctl = null; busy(''); }
   const cur = plan(k.id); if (!cur) return;
   await put('plaene', {...cur, abdeckung: res});
+  if (opt.leise || (!res.themen.length && offen.length)) return;
   const f = res.themen.reduce((a, t) => a + t.punkte.filter(x => !x.ok).length, 0);
   toast(f || res.ohne.length ? `Lehrplan-Check: ${f} ${f === 1 ? 'Punkt fehlt' : 'Punkte fehlen'}${res.ohne.length ? ', ' + res.ohne.length + ' Thema(s) nicht eingeplant' : ''}.` : 'Lehrplan-Check: alles abgedeckt.');
 }
 function abdHtml(k, p, Z) {
-  const a = p.abdeckung;
-  if (!a) return `<div class="panel abd"><div class="abdh"><div><h3>Lehrplan-Abdeckung</h3><p class="hint" style="margin:2px 0 0">Prüft, ob jeder Inhalt${app.ki ? ' und jede Kompetenzerwartung' : ''} aus dem LehrplanPLUS in einer Stunde vorkommt.</p></div><button class="btn sm" data-act="abd">Jetzt prüfen</button></div></div>`;
-  const alle = a.themen.flatMap(t => t.punkte.map(x => ({...x, tid: t.id}))), ok = alle.filter(x => x.ok).length, fehlt = alle.filter(x => !x.ok);
-  const rest = Z.rest.filter(x => x.typ === 'stoff').length, gut = !fehlt.length && !a.ohne.length && !rest;
-  const pct = alle.length ? Math.round(ok / alle.length * 100) : 100;
-  const liste = a.themen.filter(t => t.punkte.some(x => !x.ok) && thema(t.id)).map(t => `<li><b>${esc(thema(t.id).titel)}</b><ul>${t.punkte.filter(x => !x.ok).map(x => `<li><span class="tag ${x.a === 'k' ? 'blue' : ''}">${x.a === 'k' ? 'Kompetenz' : 'Inhalt'}</span> ${esc(x.t)}</li>`).join('')}</ul></li>`).join('');
-  return `<div class="panel abd ${gut ? 'gut' : 'luecke'}"><div class="abdh"><div class="abdz"><b>${pct}%</b><span>${ok} von ${alle.length}</span></div><div style="flex:1"><h3>Lehrplan-Abdeckung</h3><p class="hint" style="margin:2px 0 0">${gut ? 'Alle Lehrplaninhalte kommen in mindestens einer Stunde vor.' : [fehlt.length ? `${fehlt.length} ${fehlt.length === 1 ? 'Lehrplanpunkt kommt' : 'Lehrplanpunkte kommen'} in keiner Stunde vor` : '', a.ohne.length ? `nicht eingeplant: ${a.ohne.map(id => thema(id)?.titel).filter(Boolean).join(', ')}` : '', rest ? `${rest} Unterrichtsstunden passen nicht mehr ins Schuljahr` : ''].filter(Boolean).join(' · ') + '.'} Geprüft am ${esc(kurzD(a.datum))}${a.ki ? ' mit KI' : ' per Textvergleich'}.</p></div><button class="btn sm" data-act="abd" title="Lehrplan-Abdeckung mit dem aktuellen Stand erneut prüfen">Erneut prüfen</button></div>
-    ${liste ? `<details class="abdl"><summary>Fehlende Punkte anzeigen</summary><ul>${liste}</ul><p class="hint">Tipp: Stunde bearbeiten und den Punkt bei „Inhalte“ ergänzen, oder unter „Themen und Prüfungen ändern“ mehr Stunden geben.</p></details>` : ''}</div>`;
+  const a = p.abdeckung, offen = offeneThemen(p);
+  const offenH = offen.length ? `<div class="abdo"><span class="hint">Noch nicht verteilt, deshalb noch nicht geprüft:</span>${offen.map(id => `<button type="button" class="btn sm" data-sw="verteilen" data-v="${esc(id)}">${esc(lbTitel(thema(id)))} verteilen …</button>`).join('')}</div>` : '';
+  if (!a) return `<div class="panel abd"><div class="abdh"><div><h3>Lehrplan-Abdeckung</h3><p class="hint" style="margin:2px 0 0">Prüft, ob jeder Inhalt${app.ki ? ' und jede Kompetenzerwartung' : ''} aus dem LehrplanPLUS in einer Stunde vorkommt.</p></div><button class="btn sm" data-act="abd">Jetzt prüfen</button></div>${offenH}</div>`;
+  const alle = a.themen.filter(t => !offen.includes(t.id)).flatMap(t => t.punkte.map(x => ({...x, tid: t.id}))), ok = alle.filter(x => x.ok).length, fehlt = alle.filter(x => !x.ok);
+  const rest = Z.rest.filter(x => x.typ === 'stoff').length, keinFehler = !fehlt.length && !a.ohne.length && !rest, gut = keinFehler && !offen.length;
+  const pct = alle.length ? Math.round(ok / alle.length * 100) : 100, nichts = !alle.length && offen.length;
+  const liste = a.themen.filter(t => !offen.includes(t.id) &&  t.punkte.some(x => !x.ok) && thema(t.id)).map(t => `<li><b>${esc(thema(t.id).titel)}</b><ul>${t.punkte.filter(x => !x.ok).map(x => `<li><span class="tag ${x.a === 'k' ? 'blue' : ''}">${x.a === 'k' ? 'Kompetenz' : 'Inhalt'}</span> ${esc(x.t)}</li>`).join('')}</ul></li>`).join('');
+  return `<div class="panel abd ${gut ? 'gut' : keinFehler ? '' : 'luecke'}"><div class="abdh"><div class="abdz"><b>${nichts ? '–' : pct + '%'}</b><span>${nichts ? 'noch nichts verteilt' : `${ok} von ${alle.length}`}</span></div><div style="flex:1"><h3>Lehrplan-Abdeckung</h3><p class="hint" style="margin:2px 0 0">${gut ? 'Alle Lehrplaninhalte kommen in mindestens einer Stunde vor.' : keinFehler ? (nichts ? 'Sobald du die Inhalte auf die Stunden verteilst, prüft der Planer, ob nichts fehlt' : 'Alle bisher verteilten Inhalte kommen in mindestens einer Stunde vor') + '.' : [fehlt.length ? `${fehlt.length} ${fehlt.length === 1 ? 'Lehrplanpunkt kommt' : 'Lehrplanpunkte kommen'} in keiner Stunde vor` : '', a.ohne.length ? `nicht eingeplant: ${a.ohne.map(id => thema(id)?.titel).filter(Boolean).join(', ')}` : '', rest ? `${rest} Unterrichtsstunden passen nicht mehr ins Schuljahr` : ''].filter(Boolean).join(' · ') + '.'} ${nichts ? '' : ` Geprüft am ${esc(kurzD(a.datum))}${a.ki ? ' mit KI' : ' per Textvergleich'}.`}</p></div><button class="btn sm" data-act="abd" title="Lehrplan-Abdeckung mit dem aktuellen Stand erneut prüfen">Erneut prüfen</button></div>
+    ${offenH}${liste ? `<details class="abdl"><summary>Fehlende Punkte anzeigen</summary><ul>${liste}</ul><p class="hint">Tipp: Stunde bearbeiten und den Punkt bei „Inhalte“ ergänzen, oder unter „Themen und Prüfungen ändern“ mehr Stunden geben.</p></details>` : ''}</div>`;
 }
 /* nur die von der KI geänderten Felder übernehmen, damit Verschiebungen während der Anfrage erhalten bleiben */
 export const pick = x => ({titel: x.titel, ziele: x.ziele, inhalte: x.inhalte, ki: x.ki, verteilt: x.verteilt});

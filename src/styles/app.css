@@ -1114,3 +1114,4 @@ dialog.vtdlg[open]{display:flex;flex-direction:column}
 .vt-f{display:flex;gap:8px;align-items:center;padding:12px 24px;border-top:1px solid var(--line);flex-wrap:wrap}.vt-f .sp{flex:1}
 .vt-w{font-size:13px;color:light-dark(#8a5a00,#fbbf24);font-weight:600}.vt-ok{font-size:13px;color:var(--mut)}
 @media(max-width:700px){.vt-b{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,38%) minmax(0,1fr)}.vt-r{border-right:0;border-bottom:1px solid var(--line)}.vt-h,.vt-tb,.vt-f{padding-left:16px;padding-right:16px}.vt-hw{margin-left:0;flex-basis:100%}}
+.abdo{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:10px}.abdo .hint{margin:0}

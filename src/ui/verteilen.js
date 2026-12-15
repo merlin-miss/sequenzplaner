@@ -56,7 +56,7 @@ async function vtFertig() {
   const items = verteilenAnwenden(cur.items, t, zuord), n = zuord.filter(z => z.inhalte.length || z.eigen).length;
   VT = null; closeDlg();
   await planSetzen(cur, items, `${n} von ${zuord.length} Stunden verteilt.`);
-  abdeckung(k, {ohneKi: true});
+  abdeckung(k, {ohneKi: true, leise: true});
 }
 /* Klicks aus dem Verteiler in stunden-ui.js */
 export async function vtKlick(w, v, b) {

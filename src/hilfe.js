@@ -23,10 +23,13 @@ export const HILFE = [
     <ul>
       <li><b>Verschieben:</b> eine Stunde am Griff (⋮⋮) ziehen. Während des Ziehens siehst du, was früher oder später rutscht. Mit der Tastatur: Griff anwählen und ↑ oder ↓ drücken.</li>
       <li><b>Rückgängig:</b> nach jeder Änderung erscheint unten „Rückgängig“, außerdem gilt ⌘Z bzw. Strg+Z.</li>
+      <li><b>Stunden verteilen:</b> Neue Stunden tragen zunächst nur den Lernbereich („noch nicht verteilt“). Tippe die Markierung an: Inhalt antippen, dann die Stunde, in die er kommt. Das Stundenthema folgt den Inhalten und lässt sich überschreiben. „Fertig“ speichert.</li>
+      <li><b>Etikett und Stift:</b> Das Etikett (Einführung, Erarbeitung, Übung …) antippen wählt die Art der Stunde, „Arten anpassen …“ ändert die Namen. Der Stift ändert das Stundenthema direkt in der Zeile.</li>
+      <li><b>Leistungsnachweise:</b> „+ Leistungsnachweis“ über der Liste fügt eine Schulaufgabe oder Kurzarbeit ein (der nächste Puffer wird aufgebraucht), der Griff verschiebt sie, die Tonne entfernt sie.</li>
       <li><b>Stunde öffnen:</b> auf eine Zeile tippen, um Titel, Lernziele, Inhalte, Hausaufgabe, Material und Notizen zu bearbeiten.</li>
       <li><b>Nur ein Thema zeigen:</b> oben auf ein Lehrplanthema tippen, noch einmal tippen zeigt wieder alles.</li>
       <li><b>Themen und Prüfungen ändern</b> öffnet die Auswahl aus dem Erzeugen-Ablauf erneut. Danach neu erzeugen. Achtung: Neu erzeugen ersetzt eigene Änderungen an den Stunden.</li>
-      <li><b>Leistungsnachweise</b> liegen fest auf ihrem Termin. Übung vor Schulaufgaben und Puffer vor den Ferien plant der Planer selbst ein.</li>
+      <li>Leistungsnachweise liegen fest auf ihrem Termin. Übung vor Schulaufgaben und Puffer vor den Ferien plant der Planer selbst ein.</li>
     </ul>`],
   ['alltag', 'Ausfall, Stand und Vertretung', `
     <ul>
