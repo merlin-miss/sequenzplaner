@@ -15,7 +15,7 @@ import {FB, ergHtml, lnArt, lnEntwHtml, lnMenu, vjHtml} from './ln.js';
 import {matChips} from './material.js';
 import {put} from './speicher.js';
 import {hist} from './verschieben.js';
-import {ckBtn, standHtml} from './woche.js';
+import {standHtml} from './woche.js';
 
 /* ================= SEQUENZPLANUNG ================= */
 export const TYPEN = {stoff: {n: 'Unterricht', c: 'blue'}, uebung: {n: 'Übung / Wiederholung', c: 'lime'}, puffer: {n: 'Puffer', c: ''}, sa: {n: 'Schulaufgabe', c: 'red'}, ka: {n: 'Kurzarbeit', c: 'amber'}, frei: {n: 'noch nicht verplant', c: ''}};
@@ -53,15 +53,16 @@ export const monatUm = ym => monatZu.set(ym, !monatOffen(ym, heute(), monatZu));
 export const sicht = {details: false};
 const hatch = ([a, b], [da, db] = [aufhellen(a), aufhellen(b)]) => `repeating-linear-gradient(45deg, light-dark(${a}, ${da}) 0 3px, light-dark(${b}, ${db}) 3px 7px)`;
 const PUFFER = hatch(FEST.puffer.muster, FEST.puffer.dunkel);
-const tagCss = t => `background:${farbeCss(t.bg)};color:${farbeCss(t.text)}`;
+const tagCss = t => `background:light-dark(${t.bg},${t.bgD});color:light-dark(${t.text},${t.textD})`;
+const festFarbe = c => `light-dark(${c.hell},${c.dunkel})`;
 const LEER = `background:transparent;color:${farbeCss(FEST.puffer.text)};border:1px dashed ${farbeCss(FEST.puffer.rahmen)}`;
 /* Füllung eines Balkensegments nach Art */
 function segStil(art, it, farben) {
   switch (art) {
     case 'stoff': return `background:${themenFarbe(farben[it.themaId] ?? 0).voll}`;
-    case 'uebung': return `background:${farbeCss(FEST.ueb.hell)}`;
-    case 'ka': return `background:${farbeCss(FEST.ka.hell)}`;
-    case 'sa': return `background:${farbeCss(FEST.sa.hell)}`;
+    case 'uebung': return `background:${festFarbe(FEST.ueb)}`;
+    case 'ka': return `background:${festFarbe(FEST.ka)}`;
+    case 'sa': return `background:${festFarbe(FEST.sa)}`;
     case 'ausfall': return `background:${farbeCss(FEST.ausfall.hell)}`;
     case 'puffer': return `background:${PUFFER}`;
     default: return '';
@@ -175,7 +176,7 @@ export function renderSequenz() {
   const themen = cfg.themen.filter(x => x.on && thema(x.id)).sort((a, b) => (farben[a.id] ?? 1e9) - (farben[b.id] ?? 1e9));
   const legend = `<div class="pl-leg">${themen.map(x => { const ist = sumL(rows.filter(y => y.it?.typ === 'stoff' && y.it.themaId === x.id)), soll = Number(x.std) || 0, aktiv = fTh === x.id;
       return `<button type="button" class="pl-lg" data-act="fTh" data-v="${esc(x.id)}" aria-pressed="${aktiv}" title="${aktiv ? 'Tippen hebt den Filter auf.' : 'Tippen zeigt nur dieses Thema.'}"><i style="background:${tn(x.id).voll}"></i><span>${esc(thema(x.id).titel)}</span><b class="${ist < soll ? 'lo' : ''}">${ist} / ${soll} Std.</b></button>`; }).join('')}
-    <span class="pl-ls"><i style="background:${farbeCss(FEST.ka.hell)}"></i>Kurzarbeit / Stegreif</span><span class="pl-ls"><i style="background:${farbeCss(FEST.sa.hell)}"></i>Schulaufgabe</span><span class="pl-ls"><i style="background:${farbeCss(FEST.ueb.hell)}"></i>Übung</span><span class="pl-ls"><i style="background:${PUFFER}"></i>Puffer</span></div>`;
+    <span class="pl-ls"><i style="background:${festFarbe(FEST.ka)}"></i>Kurzarbeit / Stegreif</span><span class="pl-ls"><i style="background:${festFarbe(FEST.sa)}"></i>Schulaufgabe</span><span class="pl-ls"><i style="background:${farbeCss(FEST.ueb.hell)}"></i>Übung</span><span class="pl-ls"><i style="background:${PUFFER}"></i>Puffer</span></div>`;
   const warn = [...(p.warn || []), ...Object.entries(p.kiHinweis || {}).filter(([id, h]) => h && thema(id) && cfg.themen.some(x => x.id === id && x.on)).map(([id, h]) => `${thema(id).titel}: ${h}`), ...(Z.rest.length ? [`${Z.rest.length} geplante Einheiten passen nicht mehr ins Schuljahr: ${Z.rest.slice(0, 4).map(x => x.titel).join('; ')}${Z.rest.length > 4 ? ' …' : ''}`] : []), ...(Z.konflikt.size ? ['Ein Leistungsnachweis musste wegen eines neuen Termins verschoben werden. Bitte Datum prüfen.'] : [])];
   const verlauf = `<section class="panel pl-verlauf"><div class="pl-kopf"><h3>Jahresverlauf</h3><span class="hint">Thema antippen, um nur seine Stunden zu zeigen</span></div>
     <div class="band" role="img" aria-label="Verlauf der Sequenz über das Schuljahr">${band}</div>${legend}
@@ -192,9 +193,9 @@ export function renderSequenz() {
     if (prev) for (const f of sj.ft || []) if (f.aktiv && f.d > prev && f.d <= x.d && !grundTage.has(f.d)) h += `<tr class="fr feier"${hid}><td colspan="5" style="background:${hatch(FEST.feiertag.muster)}">${esc(f.n)} · ${esc(kurzD(f.d))}</td></tr>`;
     if (prev && prev <= sj.hj && x.d > sj.hj) h += `<tr class="fr"${hid}><td colspan="5">Ende des 1. Halbjahres · ${esc(langD(sj.hj))}</td></tr>`;
     prev = x.d;
-    const past = x.d < hd, dz = g => `<td class="pl-g">${g}</td><td class="pl-d" data-l="Datum">${esc(kurzD(x.d))}<div class="sm">${stdLabel(x)}</div></td>`;
+    const past = x.d < hd, dz = g => `<td class="pl-g">${g}</td><td class="pl-d" data-l="Datum">${esc(kurzD(x.d))}</td>`;
     /* Griff nur für Stunden ab heute, vergangene Stunden haben die Abhaken-Checkbox */
-    const g = !x.it || x.grund ? '' : past ? ckBtn(k, x) : verschiebbar(x, hd) ? `<button class="grip" data-grip="${esc(x.it.id)}" aria-label="Stunde verschieben: Enter, dann Pfeiltasten, Enter bestätigt" title="Ziehen zum Verschieben, oder Enter und Pfeiltasten">⠿</button>` : '';
+    const g = !x.it || x.grund || past ? '' : verschiebbar(x, hd) ? `<button class="grip" data-grip="${esc(x.it.id)}" aria-label="Stunde verschieben: Enter, dann Pfeiltasten, Enter bestätigt" title="Ziehen zum Verschieben, oder Enter und Pfeiltasten">⠿</button>` : '';
     if (x.grund) { h += `<tr class="pl-r aus"${hid}>${dz('')}<td data-l="Art"><span class="tag leer">fällt aus</span></td><td class="pl-th" data-l="Inhalt"><span class="it">${esc(x.grund)}</span></td><td class="pl-c"></td></tr>`; continue; }
     const it = x.it;
     if (!it) { h += `<tr class="pl-r"${hid} data-k="${key(x)}">${dz(g)}<td data-l="Art"><span class="tag leer">frei</span></td><td class="pl-th hint" data-l="Inhalt">Noch nicht verplant</td><td class="pl-c"></td></tr>`; continue; }
@@ -212,7 +213,7 @@ export function renderSequenz() {
     h += `<tr class="${cls}"${hid} data-k="${key(x)}">${dz(g)}<td class="pl-t" data-l="Art"><span class="tag" style="${tagStil}">${esc(tagTxt)}</span>${istH}${Z.konflikt.has(it.id) ? '<div class="pl-mt"><span class="tag red">verschoben, prüfen</span></div>' : ''}</td>
       <td class="pl-th" data-l="Inhalt"><button class="tt" data-act="auf" data-v="${esc(it.id)}" aria-expanded="${offen.has(it.id)}"><span class="it">${esc(it.titel)}</span>${mk}</button><div class="det">${th && it.typ === 'stoff' ? `<div class="sm">${esc(th.titel)}</div>` : ''}${(it.ziele || []).length ? `<ul class="lz">${it.ziele.map(z => `<li>${esc(z)}</li>`).join('')}</ul>` : (it.typ === 'stoff' || it.typ === 'uebung') && app.ki ? '<div class="leerz">Noch keine Lernziele.<button class="btn" data-act="kiTitel">Mit KI ergänzen</button></div>' : ''}${(it.inhalte || []).length ? `<div class="sm">${esc(it.inhalte.join(' · '))}</div>` : ''}${verlaufHtml(it)}${it.notiz ? `<div class="sm" style="color:var(--ink)">${esc(it.notiz)}</div>` : ''}${it.istNotiz ? `<div class="sm" style="color:var(--ink)"><b>Gemacht:</b> ${esc(it.istNotiz)}</div>` : ''}${it.ha ? `<div class="sm" style="color:var(--ink)"><b>Hausaufgabe:</b> ${esc(it.ha)}</div>` : ''}${matChips(it)}${vjHtml(it)}${ergHtml(it)}${it.fb || it.fbNotiz ? `<div class="sm"><b>Rückmeldung:</b> ${esc([FB[it.fb], it.fbNotiz].filter(Boolean).join(' · '))}</div>` : ''}${ank}${prH}<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="itEdit" data-v="${esc(it.id)}">Stunde bearbeiten</button>${lnArt(it) ? `<details class="menu"><summary class="btn sm">${it.typ === 'sa' || it.typ === 'ka' ? 'Leistungsnachweis' : 'Stegreifaufgabe'}</summary><div class="pop">${lnMenu(k, x, it, esc(k.id + '|' + key(x)))}</div></details>` : ''}<button class="btn sm" data-act="kbIt" data-v="${esc(k.id + '|' + key(x))}" title="Stundenthema in die Zwischenablage, z. B. fürs digitale Klassenbuch">Thema kopieren</button>${vtB}${istA}</div></div></td>
       <td class="pl-c"><button class="chev" data-act="auf" data-v="${esc(it.id)}" aria-expanded="${offen.has(it.id)}" aria-label="Details ein- und ausklappen"><span aria-hidden="true">⌄</span></button></td></tr>`;
-    if (sicht.details) h += `<tr class="pl-dz"${hid}><td></td><td colspan="4"><b>Stundenthema:</b> ${esc(th?.titel || '–')} · <b>Ziel:</b> ${esc((it.ziele || []).join(' ') || 'noch nicht hinterlegt')}</td></tr>`;
+    if (sicht.details) h += `<tr class="pl-dz"${hid}><td></td><td colspan="4"><b>Stunde:</b> ${esc(stdLabel(x))} · <b>Stundenthema:</b> ${esc(th?.titel || '–')} · <b>Ziel:</b> ${esc((it.ziele || []).join(' ') || 'noch nicht hinterlegt')}</td></tr>`;
   }
   if (ui.flash) { const fid = ui.flash, dir = ui.flashDir instanceof Map ? ui.flashDir : new Map(); setTimeout(() => {
       const trOf = id => document.querySelector(`.seq [data-act=auf][data-v="${CSS.escape(id)}"]`)?.closest('tr');

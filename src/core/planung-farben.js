@@ -4,9 +4,9 @@
 /* Feste Farben: app-weit gleich, nie an eine Klasse oder ein Thema gebunden. Hell-Werte stehen hier,
    Dunkel-Werte entstehen über aufhellen() (ca. 10 % heller). */
 export const FEST = {
-  ka: {hell: '#f08c2e', tag: {bg: '#fff3d6', text: '#8a5a00'}},   /* Kurzarbeit und Stegreif */
-  sa: {hell: '#5b4fd6', tag: {bg: '#ece9fb', text: '#5b4fd6'}},   /* Schulaufgabe */
-  ueb: {hell: '#f6d24a', tag: {bg: '#fff6cc', text: '#7a5c00'}},  /* Übung / Wiederholung */
+  ka: {hell: '#fff3d6', dunkel: '#3a3018', tag: {bg: '#fff3d6', text: '#8a5a00', bgD: '#3a3018', textD: '#f2c46b'}},   /* Kurzarbeit und Stegreif */
+  sa: {hell: '#7c5cd6', dunkel: '#a992f0', tag: {bg: '#efeafc', text: '#7c5cd6', bgD: '#2b2440', textD: '#a992f0'}},   /* Schulaufgabe */
+  ueb: {hell: '#fff3d6', dunkel: '#3a3018', tag: {bg: '#fff3d6', text: '#8a5a00', bgD: '#3a3018', textD: '#f2c46b'}},  /* Übung / Wiederholung */
   puffer: {muster: ['#e8dfe1', '#f3f1f1'], dunkel: ['#382d33', '#2a2226'], rahmen: '#e8dfe1', text: '#6b5f63'}, /* Dunkel: Linien- und Flächenton der App */
   ferien: {muster: ['#e8dfe1', '#f3f1f1']},
   feiertag: {muster: ['#c9b8ea', '#ece5f8']},

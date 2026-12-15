@@ -3,13 +3,13 @@ import {describe, it, expect} from 'vitest';
 import {FEST, PALETTE, aufhellen, farbZuordnung, farbeCss, themenFarbe, themenReihenfolge} from '../../src/core/planung-farben.js';
 
 describe('feste Farben', () => {
-  it('Kurzarbeit/Stegreif orange, Schulaufgabe violett, Übung gelb (Hell-Werte und Tags)', () => {
-    expect(FEST.ka.hell).toBe('#f08c2e');
-    expect(FEST.ka.tag).toEqual({bg: '#fff3d6', text: '#8a5a00'});
-    expect(FEST.sa.hell).toBe('#5b4fd6');
-    expect(FEST.sa.tag).toEqual({bg: '#ece9fb', text: '#5b4fd6'});
-    expect(FEST.ueb.hell).toBe('#f6d24a');
-    expect(FEST.ueb.tag).toEqual({bg: '#fff6cc', text: '#7a5c00'});
+  it('Kurzarbeit/Stegreif und Übung amber, Schulaufgabe violett (Entwurf: Hell- und Dunkel-Werte)', () => {
+    expect(FEST.ka.hell).toBe('#fff3d6');
+    expect(FEST.ka.dunkel).toBe('#3a3018');
+    expect(FEST.ka.tag).toEqual({bg: '#fff3d6', text: '#8a5a00', bgD: '#3a3018', textD: '#f2c46b'});
+    expect(FEST.sa.hell).toBe('#7c5cd6');
+    expect(FEST.sa.tag).toEqual({bg: '#efeafc', text: '#7c5cd6', bgD: '#2b2440', textD: '#a992f0'});
+    expect(FEST.ueb.tag).toEqual(FEST.ka.tag);
   });
   it('Puffer, Ferien und Feiertag: Schraffur-Muster; Ausfall lila; Leistungsnachweis-Zeile Akzent-Soft', () => {
     expect(FEST.puffer.muster).toEqual(['#e8dfe1', '#f3f1f1']);
@@ -20,7 +20,7 @@ describe('feste Farben', () => {
     expect(FEST.lnZeile).toBe('#fdeef0');
   });
   it('die Themenpalette enthält keine festen Farben und kein Grau', () => {
-    const fest = [FEST.ka.hell, FEST.sa.hell, FEST.ueb.hell, FEST.ausfall.hell];
+    const fest = [FEST.ka.hell, FEST.sa.hell, FEST.ueb.hell, FEST.ausfall.hell, FEST.ka.tag.bg, FEST.sa.tag.bg];
     for (const c of PALETTE) expect(fest).not.toContain(c);
     expect(PALETTE).toEqual(['#e0475b', '#2a9d8f', '#4a6fa5', '#8e5ea2', '#6f9e3d', '#b07d4f']);
   });
