@@ -1,6 +1,6 @@
 /* Regeln der Planungsansicht: Drag & Drop nur für zukünftige Stunden, automatisches Einklappen vergangener Monate, nächste Stunde, Kennzahlen */
 import {describe, it, expect} from 'vitest';
-import {kennzahlen, monatOffen, naechsteStunde, segmentArt, verschiebbar} from '../../src/core/planung-ansicht.js';
+import {kennzahlen, monatOffen, naechsteStunde, segmentArt, themaFuerSegmente, verschiebbar} from '../../src/core/planung-ansicht.js';
 
 const HEUTE = '2026-12-15';
 const zeile = (d, it = {typ: 'stoff', titel: 'x'}, extra = {}) => ({d, std: 1, len: 1, it, ...extra});
@@ -89,5 +89,25 @@ describe('Kennzahlen', () => {
   });
   it('ohne Stunden: alles null', () => {
     expect(kennzahlen([])).toEqual({unterricht: 0, puffer: 0, leistungsnachweise: 0});
+  });
+});
+
+describe('Jahresverlauf: Thema je Einheit', () => {
+  const z = it => ({it, d: '2026-12-01', hj: 1, len: 1});
+  it('Übung nimmt das Thema des Unterrichtsblocks davor', () => {
+    const t = themaFuerSegmente([z({typ: 'stoff', themaId: 'oom'}), z({typ: 'uebung', titel: ''})]);
+    expect(t).toEqual(['oom', 'oom']);
+  });
+  it('Übung nach einem anderen Block nimmt den neueren Block, nicht den älteren', () => {
+    const t = themaFuerSegmente([z({typ: 'stoff', themaId: 'oom'}), z({typ: 'stoff', themaId: 'db'}), z({typ: 'uebung', titel: ''})]);
+    expect(t[2]).toBe('db');
+  });
+  it('ohne Block davor gilt das eigene Thema der Übung, sonst null (neutral)', () => {
+    expect(themaFuerSegmente([z({typ: 'uebung', themaId: 'db'})])).toEqual(['db']);
+    expect(themaFuerSegmente([z({typ: 'uebung', titel: ''})])).toEqual([null]);
+  });
+  it('Unterricht behält sein Thema; Schulaufgabe und Puffer haben keins', () => {
+    const t = themaFuerSegmente([z({typ: 'stoff', themaId: 'db'}), z({typ: 'sa'}), z({typ: 'puffer'})]);
+    expect(t).toEqual(['db', null, null]);
   });
 });
