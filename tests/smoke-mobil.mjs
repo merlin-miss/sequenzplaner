@@ -328,7 +328,7 @@ await p.click('#dlg button[value=save]'); await p.waitForTimeout(300);
 pruefe(await p.locator('#dlg').evaluate(d => d.open) && await p.locator('#selSj option[value="1999-00"]').count() === 0, 'Schuljahr hinzufügen: unsinniges Jahr wird abgelehnt, Dialog bleibt offen');
 await p.click('#dlg button[value=x]'); await p.waitForTimeout(200);
 await p.locator('#einTabs [data-v=ln]').click(); await p.waitForTimeout(300);
-pruefe((await p.locator('#tRegeln').innerText()).includes('Deutsch'), 'Regeln für Deutsch wurden mit der Klasse angelegt');
+pruefe((await p.locator('#lnRegeln').innerText()).includes('Deutsch'), 'Regeln für Deutsch wurden mit der Klasse angelegt');
 
 /* Schritt 3 bestimmt die Leistungsnachweise der erzeugten Sequenz (Musik 5: Regel 0 SA, 1 KA, 1 Ex je Halbjahr) */
 const lnKlasse = async (name, fach, jgst, {zeitraum, aendern = {}, hinweis} = {}) => {
