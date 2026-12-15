@@ -269,6 +269,8 @@ dialog.wizard{border-radius:16px;max-height:calc(100dvh - 32px);overflow:auto}
 .pl-tab .grip{width:12px;height:22px;margin:0;font-size:13px;opacity:.55}
 .pl-tab td.pl-g{padding:6px 0 6px 12px}
 .pl-tab td.pl-d{padding-left:16px}
+.pl-tab .pl-wt{display:inline-block;width:26px;white-space:nowrap}
+.pl-tab .pl-dt{white-space:nowrap}
 .pl-tab .pl-std{font-size:12px;color:var(--mut);margin-left:8px;font-variant-numeric:tabular-nums}
 .pl-tab tr.pl-next td:first-child{border-radius:10px 0 0 10px}
 .pl-tab tr.pl-next td:last-child{border-radius:0 10px 10px 0}
