@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Texte in Code und Oberfläche sind deutsch; Kommentare im Stil `/* … */` wie im Projekt; Einrückung 2 Leerzeichen, einfache Anführungszeichen.
-- Namen in der Oberfläche: „Pillen“, „Straße“, „Verlauf (klassisch)“; IDs: `pillen` (Standard), `strasse`, `verlauf`; Reihenfolge in dieser Folge.
+- Namen in der Oberfläche: „Pillen“, „Straße“, „Verlauf“; IDs: `pillen` (Standard), `strasse`, `verlauf`; Reihenfolge in dieser Folge.
 - Farben des Pillen-Symbols: Kachel `#e0475b`, Creme `#fdf1f2`, Weinrot `#7a1420`, Rosa `#f7b4bd`. Vorlage ist `docs/superpowers/plans/assets/pillen-icon.svg` (kräftige Variante: Skalierung 2,15, Strichstärke 46, zwei Endpunkte Radius 34, drei kleine Punkte Radius 18, davon der mittlere rosa).
 - Das eingebaute Symbol (Bundle, `.icns`, `.ico`, PWA-Dateien, `assets/app-icon.png`) ist immer „Pillen“.
 - Die Wahl wird nur in `ui` / `localStorage` gespeichert, nie in der Datenbank oder in Sicherungen.
@@ -57,7 +57,7 @@ const KACHEL = '<rect x="104" y="104" width="816" height="816" rx="190" fill="#e
 
 describe('Symbole', () => {
   it('drei Symbole, Standard zuerst', () => {
-    expect(SYMBOLE.map(s => [s.id, s.name])).toEqual([['pillen', 'Pillen'], ['strasse', 'Straße'], ['verlauf', 'Verlauf (klassisch)']]);
+    expect(SYMBOLE.map(s => [s.id, s.name])).toEqual([['pillen', 'Pillen'], ['strasse', 'Straße'], ['verlauf', 'Verlauf']]);
     expect(STANDARD_SYMBOL).toBe('pillen');
   });
   it('symbolId: unbekannte Werte fallen auf Pillen zurück', () => {
@@ -313,7 +313,7 @@ git commit -m "App-Symbol: Auswahl unter Einstellungen › Darstellung, Favicon,
 **Files:**
 - Modify: `CHANGELOG.md` (Abschnitt „0.5.0 (in Vorbereitung)“, neue Überschrift „### App-Symbol“), `src/hilfe.js` (ein Satz im Hilfetext zu den Einstellungen)
 
-- [ ] **Step 1: `CHANGELOG.md` und Hilfe ergänzen.** Änderungsprotokoll: neues Standard-Symbol „Pillen“; unter Einstellungen › Darstellung lassen sich „Straße“ und „Verlauf (klassisch)“ wählen; Mac-Dock, Fenster/Taskleiste und Favicon ändern sich mit; Grenze (nur solange die App läuft, installierte Web-App behält ihr Symbol). Hilfe: ein Satz an der Stelle, wo die Darstellung beschrieben wird (Suche nach `Einstellungen` in `src/hilfe.js`), im Ton der Umgebung.
+- [ ] **Step 1: `CHANGELOG.md` und Hilfe ergänzen.** Änderungsprotokoll: neues Standard-Symbol „Pillen“; unter Einstellungen › Darstellung lassen sich „Straße“ und „Verlauf“ wählen; Mac-Dock, Fenster/Taskleiste und Favicon ändern sich mit; Grenze (nur solange die App läuft, installierte Web-App behält ihr Symbol). Hilfe: ein Satz an der Stelle, wo die Darstellung beschrieben wird (Suche nach `Einstellungen` in `src/hilfe.js`), im Ton der Umgebung.
 
 - [ ] **Step 2: Gesamtprüfung**
 
@@ -330,7 +330,7 @@ git push -u origin claude/youthful-johnson-o75ioj
 
 - [ ] **Step 4: Prüfung auf dem Mac (von Hand, durch Merlin)** – der macOS-Zweig läuft nur dort. In *Actions › Desktop-App bauen* ohne Versionsnummer einen Testbau starten, die `.dmg` installieren und prüfen:
   1. Start: Dock zeigt das Symbol „Pillen“.
-  2. Einstellungen › Darstellung › „Straße“: Dock-Symbol wechselt sofort; „Verlauf (klassisch)“ ebenso; zurück auf „Pillen“.
+  2. Einstellungen › Darstellung › „Straße“: Dock-Symbol wechselt sofort; „Verlauf“ ebenso; zurück auf „Pillen“.
   3. App beenden und neu starten: die gewählte Wahl ist wieder aktiv (nach kurzem Aufblitzen des eingebauten Symbols).
   4. Finder, Launchpad und das Dock bei beendeter App zeigen „Pillen“.
   5. Windows (falls vorhanden): Wechsel ändert Fenster und Taskleiste.

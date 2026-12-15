@@ -41,7 +41,7 @@ Merlin hat das neue Icon (Straße mit Stationen 1 bis 4, Lehrkraft und Tafel) ge
 
 ## Entschieden
 
-- Standard ist „Pillen“. Namen in der Oberfläche: „Pillen“, „Straße“, „Verlauf (klassisch)“.
+- Standard ist „Pillen“. Namen in der Oberfläche: „Pillen“, „Straße“, „Verlauf“.
 - Das Pillen-Icon ist die kräftige Variante (Skalierung 2,15, Strichstärke 46, dunkelrote Endpunkte mit Radius 34, die drei kleinen Punkte alle mit Radius 18: zwei cremeweiß, der mittlere rosa). Farben: Kachel `#e0475b`, Creme `#fdf1f2`, Weinrot `#7a1420`, Rosa `#f7b4bd`. Vorlage: `final-c.svg` aus dem Gespräch, wird als `public/icons/sequenzplaner-icon.svg` abgelegt.
 - Umfang: ein kleines Vorhaben (eine Auswahl, eine Tabelle von Symbolen, drei Ausgabewege).
 

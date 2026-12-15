@@ -5,7 +5,7 @@ const KACHEL = '<rect x="104" y="104" width="816" height="816" rx="190" fill="#e
 
 describe('Symbole', () => {
   it('drei Symbole, Standard zuerst', () => {
-    expect(SYMBOLE.map(s => [s.id, s.name])).toEqual([['pillen', 'Pillen'], ['strasse', 'Straße'], ['verlauf', 'Verlauf (klassisch)']]);
+    expect(SYMBOLE.map(s => [s.id, s.name])).toEqual([['pillen', 'Pillen'], ['strasse', 'Straße'], ['verlauf', 'Verlauf']]);
     expect(STANDARD_SYMBOL).toBe('pillen');
   });
   it('symbolId: unbekannte Werte fallen auf Pillen zurück', () => {
