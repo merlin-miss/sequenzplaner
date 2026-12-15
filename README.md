@@ -88,6 +88,6 @@ Den Rauchtest braucht einmalig `npx playwright install chromium`.
 - `src-tauri/` – Desktop-Hülle (Rust): Dateien lesen/schreiben, Sicherungen, Schlüsselbund; `src-tauri/apple-ki/` kleines Swift-Hilfsprogramm für Apples lokales Sprachmodell (baut `build.rs` auf macOS, wird als `externalBin` mitgeliefert)
 - `src/lib/` – Export-Bibliotheken (npm) bzw. CDN-Variante für das Artifact
 - `tests/unit/` – Unit-Tests · `tests/smoke*.mjs` – Rauchtests im Browser (Web, nachgebildete Desktop-Umgebung, Web-App mit Service Worker) · `tests/fixtures/` – erfundene Testdaten
-- `assets/app-icon.png` – App-Symbol (daraus erzeugt `npx tauri icon` alle Größen) · `public/icons/` – Symbole der Web-App
+- `assets/app-icon.png` – App-Symbol (die Symbole stehen in `src/core/symbol.js`, `npm run icons` erzeugt daraus alle Dateien) · `public/icons/` – Symbole der Web-App
 - `legacy/` – Artifact-Stand vor M1, nur zum Nachschlagen
 - `docs/` – Plan, Datenformat, Veröffentlichen neuer Versionen

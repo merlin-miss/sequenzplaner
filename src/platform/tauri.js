@@ -65,6 +65,9 @@ export async function init() {
   return {store: kartenSpeicher(start, (sammlung, inhalt) => invoke('daten_speichern', {sammlung, inhalt})), ai, files: dateien};
 }
 
+/* App-Symbol wechseln: Dock (Mac) bzw. Fenster und Taskleiste, solange die App läuft */
+export const symbolSetzen = id => invoke('app_symbol_setzen', {id});
+
 /* nach dem Start einmal still nach Updates suchen */
 export function start({toast}) {
   setTimeout(async () => {

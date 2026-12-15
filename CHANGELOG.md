@@ -4,6 +4,11 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 
 ## 0.5.0 (in Vorbereitung)
 
+### App-Symbol
+- Neues Standard-Symbol „Pillen“: die Formen des alten Symbols in der Farbwelt des neuen (rote Kachel, Creme, Weinrot).
+- Unter Einstellungen › Darstellung lassen sich „Straße“ (das Symbol vom 15.12.) und „Verlauf“ (das alte) wählen. Die Wahl gilt je Gerät und ändert Browser-Tab, Logo in der Kopfzeile, auf dem Mac das Dock und in der Windows-App Fenster und Taskleiste.
+- Grenze: In der Desktop-App gilt die Wahl, solange die App läuft; Finder, Launchpad und das Dock bei beendeter App zeigen „Pillen“. Eine installierte Web-App behält das Symbol vom Installieren.
+
 ### Planung: Stunden verteilen
 - Beim Anlegen einer Klasse verteilt der Planer die Inhalte des Lehrplans nicht mehr von selbst auf die Stunden. Jede Unterrichtsstunde trägt zunächst nur den Lernbereich („Lernbereich 2: …“, grau) und die Markierung „noch nicht verteilt“. Die Planung bleibt wie gewohnt nach Monaten gegliedert; Anzahl der Stunden, Übungen, Puffer und Leistungsnachweise ändern sich nicht.
 - Neues Fenster „Stunden verteilen“ (Markierung antippen, bei einem gefilterten Thema oder in der Lehrplan-Abdeckung): Inhalt antippen, dann die Stunde antippen. Das Stundenthema ergibt sich aus den Inhalten und lässt sich überschreiben. „Gleichmäßig verteilen“, „Leeren“, bei verbundener KI „Mit KI vorschlagen“. Gespeichert wird mit „Fertig“.
