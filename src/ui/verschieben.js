@@ -1,10 +1,10 @@
 /* Sequenzplaner – Verschieben per Drag & Drop, Rückgängig (aus app.js ausgelagert) */
 import {kurzD, kurzT} from '../core/datum.js';
 import {diffVerschieben, verschieben} from '../core/sequenz.js';
-import {plan, thema} from '../core/zustand.js';
+import {plan} from '../core/zustand.js';
 import {render, view} from './ansichten.js';
 import {$, esc, pk, toast, ui} from './helfer.js';
-import {TYPEN, farbe} from './planung.js';
+import {monatZu, tagFuer} from './planung.js';
 import {put} from './speicher.js';
 
 /* ---------- Verschieben, Rückgängig ---------- */
@@ -26,7 +26,7 @@ function pvZeig() {
     const neu = D.nach.get(tr.dataset.k), alt = D.vor.get(tr.dataset.k); if (!neu || neu.id === alt?.id) continue;
     const sp = tr.querySelector('.it'); if (!sp) continue;
     if (sp.dataset.orig == null) sp.dataset.orig = sp.textContent; sp.textContent = neu.titel;
-    const art = tr.querySelector('td[data-l=Art]'); if (art) { if (art.dataset.orig == null) art.dataset.orig = art.innerHTML; art.innerHTML = `<span class="tag ${TYPEN[neu.typ]?.c || ''}" ${neu.typ === 'stoff' && thema(neu.themaId) ? `style="color:#fff;background:${farbe(k, neu.themaId)}"` : ''}>${esc(TYPEN[neu.typ]?.n || neu.typ)}</span>`; }
+    const art = tr.querySelector('td[data-l=Art]'); if (art) { if (art.dataset.orig == null) art.dataset.orig = art.innerHTML; const [txt, stil] = tagFuer(k, p, neu); art.innerHTML = `<span class="tag" style="${stil}">${esc(txt)}</span>`; }
     const z = neu.id === drag.id; tr.classList.add(z ? 'pvZiel' : 'pv');
     const b = document.createElement('span'); b.className = 'pvb ' + (z ? 'ziel' : D.dir.get(neu.id) || ''); b.textContent = z ? 'hierher' : D.dir.get(neu.id) === 'frueh' ? '↑ früher' : '↓ später'; sp.after(b);
   }
@@ -46,7 +46,7 @@ function dragEnde(ausfuhren) {
   const d = drag; drag = null; if (!d) return;
   d.ghost?.remove(); d.line?.remove(); d.hint?.remove(); pvAus(); d.tr?.classList.remove('dragging'); document.body.classList.remove('dnd');
   cancelAnimationFrame(d.raf);
-  if (ausfuhren && d.ziel && d.ziel !== d.tr.dataset.k) { const k = pk(), p = plan(k.id), items = verschieben(k, p, d.id, d.ziel); if (items) verschiebenAnwenden(k, p, d.id, items); else render(); } else if (d.moved) render();
+  if (ausfuhren && d.ziel && d.ziel !== d.tr.dataset.k) { const k = pk(), p = plan(k.id), items = verschieben(k, p, d.id, d.ziel); if (items) { monatZu.set(d.ziel.slice(0, 7), true); verschiebenAnwenden(k, p, d.id, items); } else render(); } else if (d.moved) render();
 }
 /* Ziel bestimmen: nur Unterrichtszeilen, über Monats- und Ferienzeilen bleibt das letzte Ziel stehen (kein Flackern) */
 function dragZiel(x, y) {
@@ -87,15 +87,40 @@ export function initVerschieben1() {
   document.addEventListener('pointerup', () => { if (drag) dragEnde(drag.moved); });
   document.addEventListener('pointercancel', () => dragEnde(false));
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && drag?.moved) { ev.preventDefault(); dragEnde(false); render(); } });
-  /* Tastatur: Griff fokussieren, Pfeiltasten verschieben um eine Stunde */
+  /* Tastatur: Enter nimmt die Stunde auf, Pfeiltasten wählen die Stelle (nur sichtbare Zeilen), Enter legt ab, Esc bricht ab */
+  let kb = null;
+  const sichtbar = () => [...document.querySelectorAll('.seq tr[data-k]:not([hidden])')];
+  const kbMarkiere = () => {
+    document.querySelectorAll('.seq tr.kbziel').forEach(t => t.classList.remove('kbziel'));
+    document.querySelector(`.seq tr[data-k="${CSS.escape(kb.ziel)}"]`)?.classList.add('kbziel');
+    kb.hint.textContent = `„${kurzT(kb.titel, 40)}“: Pfeiltasten wählen die Stelle, Enter bestätigt, Esc bricht ab`;
+  };
+  const kbEnde = () => { if (!kb) return; kb.hint.remove(); document.querySelectorAll('.seq tr.kbziel, .seq tr.kbaktiv').forEach(t => t.classList.remove('kbziel', 'kbaktiv')); kb = null; };
   document.addEventListener('keydown', async ev => {
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && (view() === 'planung' || view() === 'woche') && !ev.target.matches('input,textarea') && !$('dlg').open) { ev.preventDefault(); rueckgaengig(); return; }
-    const g = ev.target.closest?.('[data-grip]'); if (!g || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
+    if (kb) {
+      if (ev.key === 'Escape') { ev.preventDefault(); kbEnde(); return; }
+      if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        const trs = sichtbar(), i = trs.findIndex(t => t.dataset.k === kb.ziel), z = trs[Math.max(0, Math.min(trs.length - 1, i + (ev.key === 'ArrowUp' ? -1 : 1)))];
+        if (z) { kb.ziel = z.dataset.k; kbMarkiere(); }
+        return;
+      }
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        const {id, von, ziel} = kb; kbEnde();
+        if (ziel === von) return;
+        const k = pk(), p = plan(k.id), items = verschieben(k, p, id, ziel);
+        if (items) { monatZu.set(ziel.slice(0, 7), true); ui.fokus = id; await verschiebenAnwenden(k, p, id, items); } else render();
+      }
+      return;
+    }
+    const g = ev.target.closest?.('[data-grip]'); if (!g || ev.key !== 'Enter') return;
     ev.preventDefault();
-    const trs = [...document.querySelectorAll('.seq tr[data-k]')], i = trs.indexOf(g.closest('tr')), z = trs[i + (ev.key === 'ArrowUp' ? -1 : 1)];
-    if (!z) return;
-    const k = pk(), p = plan(k.id), items = verschieben(k, p, g.dataset.grip, z.dataset.k);
-    if (items) { ui.fokus = g.dataset.grip; await verschiebenAnwenden(k, p, g.dataset.grip, items); }
+    const tr = g.closest('tr');
+    kb = {id: g.dataset.grip, von: tr.dataset.k, ziel: tr.dataset.k, titel: tr.querySelector('.it')?.textContent || 'Stunde', hint: document.createElement('div')};
+    kb.hint.className = 'dndhint'; document.body.append(kb.hint); tr.classList.add('kbaktiv'); kbMarkiere();
   });
+
 }
 

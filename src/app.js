@@ -4,10 +4,10 @@ import {partner} from './core/alltag.js';
 import {add, heute, kurzD, newId, wd} from './core/datum.js';
 import {anwenden, groesse, sicherungFaellig} from './core/einstellungen.js';
 import {sjInfo} from './core/schuljahr.js';
-import {erzeugen, zuordnen} from './core/sequenz.js';
+import {erzeugen} from './core/sequenz.js';
 import {hatDoppel, klassenSj, termineSj} from './core/stunden.js';
 import {stdRegeln} from './core/fachvorlagen.js';
-import {COLL, S, allg, listen, plan} from './core/zustand.js';
+import {COLL, S, allg, listen, plan, thema} from './core/zustand.js';
 import {platform} from './platform/index.js';
 import {updateLeiste, updateWaechter} from './platform/pwa-update.js';
 import {darst_, hoehe, initAnsichten1, render, view} from './ui/ansichten.js';
@@ -22,7 +22,7 @@ import {startAssistent} from './ui/start.js';
 import {initKi1, kiTitel, nachErzeugen, verlaufDlg, verlaufErzeugen, verlaufText} from './ui/ki.js';
 import {ankText, ergebnisDlg, initLn1, lnAuto, lnBau, lnDlgRender, lnPdf, lnSpeichern, lnText} from './ui/ln.js';
 import {matById, matWahl, matZeig} from './ui/material.js';
-import {abdeckung, cfgEdit, cfgFuer, cfgOpen, offen, renderSequenz, zeiten} from './ui/planung.js';
+import {abdeckung, cfgEdit, cfgFuer, cfgOpen, monatUm, offen, renderSequenz, sicht, zeiten} from './ui/planung.js';
 import {abglAnwenden, abglAuto, abglExport, abglOrdnerWaehlen, abglPlan, abglPruefen, initAbgleich1} from './ui/abgleich.js';
 import {bkExport, bkPruefen, bkRestore, sbAufraeumen, sbDl, sbGestartet, sbHol, sbHolOk, sbJetzt, sbStart} from './ui/sicherung.js';
 import {dbStore, del, memStore, put} from './ui/speicher.js';
@@ -67,7 +67,8 @@ document.addEventListener('click', async ev => {
   else if (act === 'kalHj') { ui.kalHj = v; renderKalender(); saveUi(); }
   else if (act === 'thOpen') { ui.ein = 'lehrplan'; closeDlg(); if ($('einst').open) $('einst').close(); location.hash = 'einrichtung'; render(); setTimeout(() => $('drop')?.scrollIntoView({block: 'center'}), 50); }
   else if (act === 'auf') { const tr = b.closest('tr'), auf = !offen.has(v); auf ? offen.add(v) : offen.delete(v); tr.classList.toggle('open', auf); b.setAttribute('aria-expanded', auf); }
-  else if (act === 'alleAuf') { const k = pk(), ids = zuordnen(k, plan(k.id)).rows.filter(x => x.it).map(x => x.it.id); if (ids.some(id => !offen.has(id))) ids.forEach(id => offen.add(id)); else offen.clear(); renderSequenz(); }
+  else if (act === 'details') { sicht.details = !sicht.details; renderSequenz(); }
+  else if (act === 'mon') { monatUm(v); renderSequenz(); }
   else if (act === 'lnAdd') { const k = pk(), c = cfgFuer(k); c.ln.push({id: newId('l'), typ: v, hj: Number(b.dataset.hj), wunsch: ''}); c.lnAuto = false; cfgNeu(k); }
   else if (act === 'lnDel') { const k = pk(), c = cfgFuer(k); c.ln.splice(Number(b.dataset.i), 1); c.lnAuto = false; cfgNeu(k); }
   else if (act === 'lnReset') { const k = pk(); cfgFuer(k).lnAuto = true; cfgNeu(k); }
@@ -173,6 +174,7 @@ document.addEventListener('click', async ev => {
 });initHilfeTasten2();
 
 document.addEventListener('change', async ev => {
+  if (ev.target.dataset?.thfarbe !== undefined) { const t = thema(ev.target.dataset.thfarbe); if (t) await put('themen', {...t, farbe: ev.target.value === '' ? undefined : Number(ev.target.value)}); return; }
   if (ev.target.dataset?.lpw !== undefined) { ev.target.checked ? lpWahl.add(ev.target.dataset.lpw) : lpWahl.delete(ev.target.dataset.lpw); renderLehrplan(); return; }
   if (ev.target.dataset?.todo) { const id = 'todo-' + wocheStart(), d = S.einstellungen.find(x => x.id === id); if (d) await put('einstellungen', {...d, items: d.items.map(x => x.id === ev.target.dataset.todo ? {...x, done: ev.target.checked} : x)}); return; }
   if (ev.target.dataset?.todoAuto) { const d = S.einstellungen.find(x => x.id === 'todoAuto') || {id: 'todoAuto', done: {}}; await put('einstellungen', {...d, done: {...d.done, [ev.target.dataset.todoAuto]: ev.target.checked}}); return; }

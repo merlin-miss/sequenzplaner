@@ -1,6 +1,8 @@
 /* Sequenzplaner – Sequenzplanung, Lehrplan-Abdeckung (aus app.js ausgelagert) */
 import {partner} from '../core/alltag.js';
-import {P, add, heute, key, kurzD, kurzT, langD, stdLabel, sumL} from '../core/datum.js';
+import {MONLANG, P, add, heute, key, kurzD, kurzT, langD, stdLabel, sumL} from '../core/datum.js';
+import {FEST, PALETTE_NAMEN, aufhellen, farbZuordnung, farbeCss, themenFarbe, themenReihenfolge} from '../core/planung-farben.js';
+import {kennzahlen, monatOffen, naechsteStunde, segmentArt, verschiebbar} from '../core/planung-ansicht.js';
 import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
 import {hjsVon, lnStandard, pruef, regelFuer, stdVorschlag, themenFuer, zuordnen} from '../core/sequenz.js';
 import {hatDoppel, klassenSj, stunden} from '../core/stunden.js';
@@ -13,7 +15,7 @@ import {FB, ergHtml, lnArt, lnEntwHtml, lnMenu, vjHtml} from './ln.js';
 import {matChips} from './material.js';
 import {put} from './speicher.js';
 import {hist} from './verschieben.js';
-import {ckBtn, standHtml} from './woche.js';
+import {standHtml} from './woche.js';
 
 /* ================= SEQUENZPLANUNG ================= */
 export const TYPEN = {stoff: {n: 'Unterricht', c: 'blue'}, uebung: {n: 'Übung / Wiederholung', c: 'lime'}, puffer: {n: 'Puffer', c: ''}, sa: {n: 'Schulaufgabe', c: 'red'}, ka: {n: 'Kurzarbeit', c: 'amber'}, frei: {n: 'noch nicht verplant', c: ''}};
@@ -35,15 +37,63 @@ export function cfgFuer(k) {
   return c;
 }
 
-const FBC = new WeakMap();
-export const farbe = (k, id) => { const th = cfgFuer(k).themen; let m = FBC.get(th); if (!m) { m = new Map(th.map((x, i) => [x.id, i])); FBC.set(th, m); } const c = m.get(id) ?? -1; return FARBEN[(c < 0 ? 0 : c) % FARBEN.length]; };
+/* Farbnummern der Themen einer Planung: gespeichert, damit sie beim Verschieben stabil bleiben. Neue Themen bekommen die nächste Nummer. */
+/* Datum der Stundenliste immer als xx.xx (zweistellige Tage und Monate), Wochentag davor */
+const kurzDz = s => kurzD(s).replace(/(\d+)\.(\d+)\.$/, (_, t, m) => t.padStart(2, '0') + '.' + m.padStart(2, '0') + '.');
+const schreibt = new Set();
+export function farbNr(k, p) {
+  if (!p) return {};
+  const alt = p.farben || {}, reihe = themenReihenfolge(zuordnen(k, p).rows);
+  /* eine in der Themenverwaltung gewählte Farbe hat Vorrang vor der automatischen Zuordnung */
+  const fest = {};
+  for (const id of reihe) { const f = thema(id)?.farbe; if (Number.isInteger(f)) fest[id] = f; }
+  const neu = farbZuordnung({...alt, ...fest}, reihe);
+  if (JSON.stringify(neu) !== JSON.stringify(alt) && !schreibt.has(p.id)) { schreibt.add(p.id); put('plaene', {...plan(p.id), farben: neu}).finally(() => schreibt.delete(p.id)); }
+  return neu;
+}
+export const farbe = (k, id) => themenFarbe(farbNr(k, plan(k.id))[id] ?? 0).voll;
+/* Monate: Nutzerwahl beim Auf- und Zuklappen, sonst gilt das Datum (vergangene Monate zu) */
+export const monatZu = new Map();
+export const monatUm = ym => monatZu.set(ym, !monatOffen(ym, heute(), monatZu));
+/* Ansicht: „Alle Details zeigen“ (Stundenthema und Ziel unter jeder Stunde) */
+export const sicht = {details: false};
+const hatch = ([a, b], [da, db] = [aufhellen(a), aufhellen(b)]) => `repeating-linear-gradient(45deg, light-dark(${a}, ${da}) 0 3px, light-dark(${b}, ${db}) 3px 7px)`;
+const PUFFER = hatch(FEST.puffer.muster, FEST.puffer.dunkel);
+const tagCss = t => `background:light-dark(${t.bg},${t.bgD});color:light-dark(${t.text},${t.textD})`;
+const festFarbe = c => farbeCss(c.hell);
+const LEER = `background:transparent;color:${farbeCss(FEST.puffer.text)};border:1px dashed ${farbeCss(FEST.puffer.rahmen)}`;
+/* Füllung eines Balkensegments nach Art */
+function segStil(art, it, farben) {
+  switch (art) {
+    case 'stoff': return `background:${themenFarbe(farben[it.themaId] ?? 0).voll}`;
+    case 'uebung': return `background:${festFarbe(FEST.ueb)}`;
+    case 'ka': return `background:${festFarbe(FEST.ka)}`;
+    case 'sa': return `background:${festFarbe(FEST.sa)}`;
+    case 'ausfall': return `background:${farbeCss(FEST.ausfall.hell)}`;
+    case 'puffer': return `background:${PUFFER}`;
+    default: return '';
+  }
+}
+/* Typ-Tag einer Stunde für die Vorschau beim Verschieben */
+export const tagFuer = (k, p, it) => typTag(it, farbNr(k, p));
+/* Typ-Tag einer Stunde: Bezeichnung und Stil (Unterricht mit Themenfarbe, Leistungsnachweise und Übung fest) */
+function typTag(it, farben) {
+  if (it.ist === 'weg') return ['fällt aus', LEER];
+  if (it.typ === 'stoff') { const f = themenFarbe(farben[it.themaId] ?? 0); return [TYPEN.stoff.n, `background:${f.tag.bg};color:${f.tag.text}`]; }
+  if (it.typ === 'sa') return ['Schulaufgabe', tagCss(FEST.sa.tag)];
+  if (it.ex) return ['Stegreif', tagCss(FEST.ka.tag)];
+  if (it.typ === 'ka') return ['Kurzarbeit', tagCss(FEST.ka.tag)];
+  if (it.typ === 'uebung') return [TYPEN.uebung.n, tagCss(FEST.ueb.tag)];
+  if (it.typ === 'puffer') return [TYPEN.puffer.n, tagCss(FEST.puffer.tag)];
+  return [TYPEN[it.typ]?.n || it.typ, LEER];
+}
 
 /* Themenauswahl: Tabelle für Dialog oder Erstansicht */
 export function cfgInner(k) {
   const cfg = cfgFuer(k), th = themenFuer(k), sj = sjInfo(k.sj);
   const verf = sumL(stunden(k, sj, tage(sj)).filter(s => !s.grund)), lp = cfg.themen.filter(x => x.on).reduce((a, x) => a + (Number(x.std) || 0), 0);
   if (!th.length) return `<p class="hint">Für ${esc(fachName(k.fach))}, Jahrgangsstufe ${esc(k.jgst)} gibt es noch keine Lehrplanthemen. Am einfachsten fügst du den Lehrplantext von lehrplanplus.bayern.de ein (Lernbereiche mit Stunden, Kompetenzen und Inhalten, gespeichert für alle künftigen Klassen dieses Fachs). Alternativ trägst du Themen selbst ein oder lädst sie aus einer Datei.</p><div class="acts"><button type="button" class="btn sm pri" data-act="lpKlasse">Lehrplan einfügen</button><button type="button" class="btn sm" data-act="lpPrompt" title="Fertige Anweisung für eine KI, die den Lehrplan recherchiert">KI-Prompt kopieren</button><button type="button" class="btn sm" data-act="thNeu">Themen selbst eintragen</button><button type="button" class="btn sm" data-act="thOpen">Aus Datei laden</button></div>`;
-  return `<div class="scroll"><table class="t cfg"><thead><tr><th></th><th>Thema</th><th class="n">Stunden</th><th></th></tr></thead><tbody>${cfg.themen.map((x, i) => { const t = thema(x.id); if (!t) return ''; return `<tr><td><input type="checkbox" data-cfg="on" data-i="${i}" ${x.on ? 'checked' : ''} aria-label="${esc(t.titel)} einplanen"></td><td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${farbe(k, x.id)};margin-right:6px"></span><strong>${esc(t.titel)}</strong><div class="hint">${esc(t.lernbereich)}</div></td><td class="n"><input type="number" min="1" data-cfg="std" data-i="${i}" value="${esc(x.std)}" aria-label="Stunden für ${esc(t.titel)}"></td><td class="n nw">${t.eigen ? `<button type="button" class="btn sm" data-act="thEdit" data-v="${esc(t.id)}" aria-label="${esc(t.titel)} bearbeiten">✎</button> ` : ''}<button type="button" class="btn sm" data-act="cfgUp" data-i="${i}" aria-label="nach oben" ${i ? '' : 'disabled'}>↑</button> <button type="button" class="btn sm" data-act="cfgDown" data-i="${i}" aria-label="nach unten" ${i < cfg.themen.length - 1 ? '' : 'disabled'}>↓</button></td></tr>`; }).join('')}</tbody></table></div>
+  return `<div class="scroll"><table class="t cfg"><thead><tr><th></th><th>Thema</th><th class="n">Stunden</th><th></th></tr></thead><tbody>${cfg.themen.map((x, i) => { const t = thema(x.id); if (!t) return ''; return `<tr><td><input type="checkbox" data-cfg="on" data-i="${i}" ${x.on ? 'checked' : ''} aria-label="${esc(t.titel)} einplanen"></td><td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${farbe(k, x.id)};margin-right:6px"></span><strong>${esc(t.titel)}</strong><div class="hint">${esc(t.lernbereich)}</div></td><td class="n"><input type="number" min="1" data-cfg="std" data-i="${i}" value="${esc(x.std)}" aria-label="Stunden für ${esc(t.titel)}"></td><td class="nw"><select data-thfarbe="${esc(t.id)}" aria-label="Farbe für ${esc(t.titel)}" title="Farbe in der Planung"><option value="">Automatisch</option>${PALETTE_NAMEN.map((n, j) => `<option value="${j}"${t.farbe === j ? ' selected' : ''}>${n}</option>`).join('')}</select></td><td class="n nw">${t.eigen ? `<button type="button" class="btn sm" data-act="thEdit" data-v="${esc(t.id)}" aria-label="${esc(t.titel)} bearbeiten">✎</button> ` : ''}<button type="button" class="btn sm" data-act="cfgUp" data-i="${i}" aria-label="nach oben" ${i ? '' : 'disabled'}>↑</button> <button type="button" class="btn sm" data-act="cfgDown" data-i="${i}" aria-label="nach unten" ${i < cfg.themen.length - 1 ? '' : 'disabled'}>↓</button></td></tr>`; }).join('')}</tbody></table></div>
     <div class="acts" style="margin:8px 0"><button type="button" class="btn sm" data-act="lpKlasse">Lehrplan einfügen</button> <button type="button" class="btn sm" data-act="lpPrompt" title="Fertige Anweisung für eine KI, die den Lehrplan recherchiert">KI-Prompt kopieren</button> <button type="button" class="btn sm" data-act="thNeu">Eigene Themen hinzufügen</button></div>
     <label class="sw"><input type="checkbox" data-cfg="uebung" ${cfg.uebung ? 'checked' : ''}> Nach jedem Thema eine Übungs- und Sicherungseinheit</label>
     <p class="hint" style="margin:0">Vorschlag aus den Stundenangaben des Lehrplans: ${lp} von ${verf} verfügbaren Stunden. Der Rest wird zu Übung, Puffer und Leistungsnachweisen.${allg().doppel !== false && hatDoppel(k) ? ' Doppelstunden werden als eine Einheit geplant.' : ''}</p>`;
@@ -101,12 +151,13 @@ export function renderSequenz() {
   $('sqTitel').textContent = `${k.name} · ${fachName(k.fach)}`;
   $('sqEyebrow').textContent = p ? 'Sequenz · erzeugt am ' + langD(p.erzeugt) : 'Neue Sequenz';
   $('sqSub').textContent = `Jgst. ${k.jgst}${k.kurs ? ', ' + kursName(k.kurs) : ''} · ${(k.slots || []).length} Wochenstunden${k.wechsel ? `, ab 2. Halbjahr ${(k.slots2 || []).length}` : ''}${dop && hatDoppel(k) ? ' (Doppelstunden als Einheit)' : ''} · Schuljahr ${sjLabel(k.sj)}`;
+  const hd = heute();
   const Z = p ? zuordnen(k, p) : null, rows = Z ? Z.rows : [];
-  const n = t => sumL(rows.filter(x => x.it?.typ === t));
   const L = stunden(k, sj, tage(sj)).filter(s => !s.grund), verf = sumL(L);
   const lp = cfg.themen.filter(x => x.on).reduce((a, x) => a + (Number(x.std) || 0), 0);
-  fuelleKennzahlen($('sqStats'), [[verf, L.length !== verf ? `Stunden in ${L.length} Einheiten` : 'Stunden verfügbar'], [p ? n('stoff') : lp, p ? 'Stunden Unterricht' : 'Stunden laut Lehrplan'], [p ? n('uebung') + n('puffer') : Math.max(0, verf - lp), p ? 'Stunden Übung und Puffer' : 'Spielraum'], [p ? rows.filter(x => x.it && (x.it.typ === 'sa' || x.it.typ === 'ka' || x.it.ex)).length : '–', 'Leistungsnachweise']]
-    .map(([wert, label], i) => ({wert, label, akzent: i % 2 === 0})));
+  /* Kennzahlen: drei Karten, gleiche Breite */
+  if (p) { const z = kennzahlen(rows); fuelleKennzahlen($('sqStats'), [{wert: z.unterricht, label: 'Stunden Unterricht'}, {wert: z.puffer, label: 'Puffer'}, {wert: z.leistungsnachweise, label: 'Leistungsnachweise'}]); }
+  else fuelleKennzahlen($('sqStats'), [{wert: verf, label: 'Stunden verfügbar'}, {wert: lp, label: 'Stunden laut Lehrplan'}, {wert: cfg.ln.length, label: 'Leistungsnachweise'}]);
   if (!p) {
     const aus = sumL(stunden(k, sj, tage(sj)).filter(s => s.grund)), lnN = cfg.ln.length, thN = cfg.themen.filter(x => x.on && thema(x.id)).length;
     $('sqBody').innerHTML = `<ol class="steps">
@@ -120,38 +171,56 @@ export function renderSequenz() {
         <div class="acts"><button class="btn pri lg" data-act="sqGen">Sequenz erzeugen</button>${seqQuellen(k).length ? `<button class="btn" data-act="seqVon" title="Fertige Sequenz einer Parallelklasse oder aus dem letzten Schuljahr kopieren und auf diesen Stundenplan umlegen">Oder von anderer Klasse übernehmen</button>` : ''}${an('parallel') && parallelZu(k).some(q => plan(q.id)) ? '<button class="btn" data-act="koppeln" title="Die Planung der Parallelklasse gilt dann auch hier, mit eigenem Kalender">Mit Parallelklasse koppeln</button>' : ''}</div></div></li></ol>`;
     return;
   }
-  /* Band */
+  /* Farben, Filter, nächste Stunde */
+  const farben = farbNr(k, p), tn = id => themenFarbe(farben[id] ?? 0);
   const fTh = ui.fTh && cfg.themen.some(x => x.id === ui.fTh && x.on) ? ui.fTh : '';
-  const band = rows.map((x, i) => { const it = x.it, c = !it ? 'f' : it.typ === 'uebung' ? 'u' : it.typ === 'puffer' ? 'p' : it.typ === 'sa' ? 'sa' : it.typ === 'ka' ? 'ka' : '';
-    return `<i class="${c}${it?.ex ? ' ex' : ''}${i && rows[i - 1].hj !== x.hj ? ' hjg' : ''}${fTh && it?.themaId !== fTh ? ' dim' : ''}"${it?.typ === 'stoff' ? ` data-act="fTh" data-v="${esc(it.themaId)}"` : ''} style="flex-grow:${x.len || 1};${it?.typ === 'stoff' ? 'background:' + farbe(k, it.themaId) : ''}" title="${esc(kurzD(x.d) + ' ' + stdLabel(x) + ': ' + (it ? it.titel : 'nicht verplant'))}"></i>`; }).join('');
+  const nxt = naechsteStunde(rows, hd), nxtKey = nxt ? key(nxt) : '';
+  const grundTage = new Set(Z.aus.map(s => s.d));
+  /* Jahresverlauf: ein Segment je Einheit, Breite = Stundenzahl */
+  const band = rows.map((x, i) => { const it = x.it, art = segmentArt(it), klick = art === 'stoff' ? ` data-act="fTh" data-v="${esc(it.themaId)}"` : '';
+    return `<i class="${art}${i && rows[i - 1].hj !== x.hj ? ' hjg' : ''}${fTh && it?.themaId !== fTh ? ' dim' : ''}"${klick} style="flex-grow:${x.len || 1};${segStil(art, it, farben)}" title="${esc(kurzD(x.d) + ' ' + stdLabel(x) + ': ' + (it ? it.titel : 'nicht verplant'))}"></i>`; }).join('');
   const stoffR = rows.filter(y => y.it?.typ === 'stoff' || y.it?.typ === 'uebung'), gehG = sumL(stoffR.filter(y => y.it.gehalten && y.it.ist !== 'weg')), plG = sumL(stoffR);
-  const legend = `${gehG ? `<p class="covsum">Bisher gehalten: <b>${gehG} von ${plG} Unterrichtsstunden</b> (${Math.round(gehG / Math.max(1, plG) * 100)} %). Die kräftige Farbe zeigt Gehaltenes, die blasse Geplantes.</p>` : ''}<div class="cov">${cfg.themen.filter(x => x.on && thema(x.id)).map(x => { const ist = sumL(rows.filter(y => y.it?.typ === 'stoff' && y.it.themaId === x.id)), geh = sumL(rows.filter(y => y.it?.typ === 'stoff' && y.it.themaId === x.id && y.it.gehalten && y.it.ist !== 'weg')), soll = Number(x.std) || 0, f = farbe(k, x.id), ba = Math.max(soll, ist, 1);
-      return `<button data-act="fTh" data-v="${esc(x.id)}" aria-pressed="${fTh === x.id}" title="${geh} Std. gehalten, ${ist} geplant, ${soll} laut Lehrplan. ${fTh === x.id ? 'Tippen hebt den Filter auf.' : 'Tippen zeigt nur dieses Thema.'}"><i style="background:${f}"></i><span class="nm">${esc(thema(x.id).titel)}</span><span class="h${ist < soll ? ' warn' : ''}">${geh ? '<b style="color:var(--ink)">' + geh + '</b> · ' : ''}${ist} / ${soll} Std.</span><span class="m"><u style="width:${Math.min(100, ist / ba * 100)}%;background:${f}"></u><u class="g" style="width:${Math.min(100, geh / ba * 100)}%;background:${f}"></u></span></button>`; }).join('')}</div>
-    <div class="thl"><span><i style="background:var(--lime)"></i>Übung</span><span><i style="background:var(--red)"></i>Schulaufgabe</span><span><i style="background:var(--amber)"></i>Kurzarbeit / Stegreif</span><span><i style="background:repeating-linear-gradient(135deg,var(--pan) 0 3px,color-mix(in srgb,var(--mut) 25%,var(--pan)) 3px 5px)"></i>Puffer</span></div>`;
-  /* Liste */
-  const hd = heute(), a = allg(), alle = [...rows.map((x, i) => ({...x, i})), ...Z.aus].filter(x => !fTh || x.it?.themaId === fTh).sort((x, y) => key(x).localeCompare(key(y)));
-  let mon = '', prev = null, h = '';
+  const themen = cfg.themen.filter(x => x.on && thema(x.id)).sort((a, b) => (farben[a.id] ?? 1e9) - (farben[b.id] ?? 1e9));
+  const legend = `<div class="pl-leg">${themen.map(x => { const ist = sumL(rows.filter(y => y.it?.typ === 'stoff' && y.it.themaId === x.id)), soll = Number(x.std) || 0, aktiv = fTh === x.id;
+      return `<button type="button" class="pl-lg" data-act="fTh" data-v="${esc(x.id)}" aria-pressed="${aktiv}" title="${aktiv ? 'Tippen hebt den Filter auf.' : 'Tippen zeigt nur dieses Thema.'}"><i style="background:${tn(x.id).voll}"></i><span>${esc(thema(x.id).titel)}</span><b class="${ist < soll ? 'lo' : ''}">${ist} / ${soll} Std.</b></button>`; }).join('')}
+    <span class="pl-ls"><i style="background:${festFarbe(FEST.ka)}"></i>Kurzarbeit / Stegreif</span><span class="pl-ls"><i style="background:${festFarbe(FEST.sa)}"></i>Schulaufgabe</span><span class="pl-ls"><i style="background:${farbeCss(FEST.ueb.hell)}"></i>Übung</span><span class="pl-ls"><i style="background:${PUFFER}"></i>Puffer</span></div>`;
+  const warn = [...(p.warn || []), ...Object.entries(p.kiHinweis || {}).filter(([id, h]) => h && thema(id) && cfg.themen.some(x => x.id === id && x.on)).map(([id, h]) => `${thema(id).titel}: ${h}`), ...(Z.rest.length ? [`${Z.rest.length} geplante Einheiten passen nicht mehr ins Schuljahr: ${Z.rest.slice(0, 4).map(x => x.titel).join('; ')}${Z.rest.length > 4 ? ' …' : ''}`] : []), ...(Z.konflikt.size ? ['Ein Leistungsnachweis musste wegen eines neuen Termins verschoben werden. Bitte Datum prüfen.'] : [])];
+  const verlauf = `<section class="panel pl-verlauf"><div class="pl-kopf"><h3>Jahresverlauf</h3><span class="hint">Thema antippen, um nur seine Stunden zu zeigen</span></div>
+    <div class="band" role="img" aria-label="Verlauf der Sequenz über das Schuljahr">${band}</div>${legend}
+    ${gehG ? `<p class="covsum">Bisher gehalten: <b>${gehG} von ${plG} Unterrichtsstunden</b> (${Math.round(gehG / Math.max(1, plG) * 100)} %).</p>` : ''}
+    ${warn.map(w => `<div class="warn">${esc(w)}</div>`).join('')}</section>`;
+  /* Stundenliste: Monate (automatisch eingeklappt), Ferien, Feiertage, Leistungsnachweise */
+  const a = allg(), alle = [...rows.map((x, i) => ({...x, i})), ...Z.aus].filter(x => !fTh || x.it?.themaId === fTh).sort((x, y) => key(x).localeCompare(key(y)));
+  let mon = '', prev = null, auf = true, h = '';
   for (const x of alle) {
     const m = x.d.slice(0, 7);
-    if (m !== mon) { mon = m; h += `<tr class="mh"><td colspan="3">${['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][P(x.d).getMonth()]} ${P(x.d).getFullYear()}</td></tr>`; }
-    if (prev) for (const f of sj.ferien) if (f.von > prev && f.von <= x.d) h += `<tr class="fr"><td colspan="3">${esc(f.n)} · ${esc(kurzD(f.von))} – ${esc(kurzD(f.bis))}</td></tr>`;
-    if (prev && prev <= sj.hj && x.d > sj.hj) h += `<tr class="fr"><td colspan="3">Ende des 1. Halbjahres · ${esc(langD(sj.hj))}</td></tr>`;
+    if (m !== mon) { mon = m; auf = monatOffen(m, hd, monatZu); h += `<tr class="mh"><td colspan="5"><button type="button" class="mhb" data-act="mon" data-v="${m}" aria-expanded="${auf}"><span>${MONLANG[P(x.d).getMonth()]} ${P(x.d).getFullYear()}</span><span class="pf" aria-hidden="true">${auf ? '▾' : '▸'}</span></button></td></tr>`; }
+    const hid = auf ? '' : ' hidden';
+    if (prev) for (const f of sj.ferien) if (f.von > prev && f.von <= x.d) h += `<tr class="fr ferien"${hid}><td colspan="5">${esc(f.n)} · ${esc(kurzD(f.von))} – ${esc(kurzD(f.bis))}</td></tr>`;
+    if (prev) for (const f of sj.ft || []) if (f.aktiv && f.d > prev && f.d <= x.d && !grundTage.has(f.d) && !(sj.ferien || []).some(g => f.d >= g.von && f.d <= g.bis)) h += `<tr class="fr feier"${hid}><td colspan="5" style="background:${hatch(FEST.feiertag.muster)};color:${FEST.feiertag.text}">${esc(f.n)} · ${esc(kurzD(f.d))}</td></tr>`;
+    if (prev && prev <= sj.hj && x.d > sj.hj) h += `<tr class="fr"${hid}><td colspan="5">Ende des 1. Halbjahres · ${esc(langD(sj.hj))}</td></tr>`;
     prev = x.d;
-    const vorbei = x.d <= hd && x.it && !x.grund;
-    const dt = `<td class="dt" data-l="Datum">${x.grund ? '' : vorbei ? ckBtn(k, x) : `<button class="grip" ${x.it && !x.it.gehalten ? `data-grip="${esc(x.it.id)}"` : 'disabled'} aria-label="Verschieben: ziehen oder Pfeiltasten" title="Ziehen zum Verschieben, oder fokussieren und Pfeiltasten">⠿</button>`}${esc(kurzD(x.d))}<div class="sm">${stdLabel(x)}</div></td>`;
-    if (x.grund) { h += `<tr class="aus">${dt}<td data-l="Art"><span class="tag">fällt aus</span></td><td data-l="Inhalt">${esc(x.grund)}</td></tr>`; continue; }
+    const past = x.d < hd, dz = g => `<td class="pl-g">${g}</td><td class="pl-d" data-l="Datum">${esc(kurzDz(x.d))}<span class="pl-std">${esc(stdLabel(x))}</span></td>`;
+    /* Griff nur für Stunden ab heute, vergangene Stunden haben die Abhaken-Checkbox */
+    const g = !x.it || x.grund || past ? '' : verschiebbar(x, hd) ? `<button class="grip" data-grip="${esc(x.it.id)}" aria-label="Stunde verschieben: Enter, dann Pfeiltasten, Enter bestätigt" title="Ziehen zum Verschieben, oder Enter und Pfeiltasten">⠿</button>` : '';
+    if (x.grund) { h += `<tr class="pl-r aus"${hid}>${dz('')}<td data-l="Art"><span class="tag leer">fällt aus</span></td><td class="pl-th" data-l="Inhalt"><span class="it">${esc(x.grund)}</span></td><td class="pl-c"></td></tr>`; continue; }
     const it = x.it;
-    if (!it) { h += `<tr data-k="${key(x)}">${dt}<td data-l="Art"><span class="tag">frei</span></td><td data-l="Inhalt" class="hint">Noch nicht verplant</td></tr>`; continue; }
-    const th = thema(it.themaId), pr = pruef(rows, x.i), cls = it.typ === 'sa' ? 'lnr' : it.typ === 'ka' ? 'lnk' : it.typ === 'uebung' ? 'ueb' : '';
+    if (!it) { h += `<tr class="pl-r"${hid} data-k="${key(x)}">${dz(g)}<td data-l="Art"><span class="tag leer">frei</span></td><td class="pl-th hint" data-l="Inhalt">Noch nicht verplant</td><td class="pl-c"></td></tr>`; continue; }
+    if (it.ist === 'weg') { h += `<tr class="pl-r aus weg"${hid} data-k="${key(x)}">${dz(g)}<td data-l="Art"><span class="tag leer">fällt aus</span></td><td class="pl-th" data-l="Inhalt"><span class="it">${esc(it.titel)}</span><div class="sm">Der geplante Stoff ist eine Einheit nach hinten gerückt.</div></td><td class="pl-c"></td></tr>`; continue; }
+    const th = thema(it.themaId), pr = pruef(rows, x.i), [tagTxt, tagStil] = typTag(it, farben);
     const ank = (it.typ === 'sa' || it.typ === 'ka') ? `<div class="sm">Spätestens ankündigen: ${esc(kurzD(add(x.d, -(it.typ === 'ka' ? a.ankuendigungKa : a.ankuendigung))))}</div>` : '';
     const prH = pr && pr.length ? `<div class="pr"><b>${it.ex ? 'Stegreifaufgabe möglich, prüft' : 'Prüfungsstoff'}:</b> ${pr.map(g => `<b>${esc(g.titel)}</b>${g.inhalte.length ? ' – ' + esc(g.inhalte.map(c => c.split(':')[0]).join('; ')) : ''}`).join(' · ')}</div>` : '';
-    if (it.ist === 'weg') { h += `<tr class="weg" data-k="${key(x)}">${dt}<td data-l="Art"><span class="tag">ausgefallen</span></td><td data-l="Inhalt"><span class="it">${esc(it.titel)}</span><div class="sm">Der geplante Stoff ist eine Einheit nach hinten gerückt.</div></td></tr>`; continue; }
-    const istH = it.ist === 'teil' ? '<div style="margin-top:4px"><span class="tag amber">teilweise</span></div>' : '';
+    const istH = it.ist === 'teil' ? '<div class="pl-mt"><span class="tag amber">teilweise</span></div>' : '';
+    const vorbei = x.d <= hd && !x.grund;
     const istA = vorbei && it.typ !== 'sa' && it.typ !== 'ka' ? (it.gehalten ? `<button class="btn sm" data-act="ist" data-a="reset" data-v="${esc(k.id + '|' + key(x))}">Abhaken zurücknehmen</button>` : `<button class="btn sm" data-act="ist" data-a="teil" data-v="${esc(k.id + '|' + key(x))}" title="Rest wird in der nächsten Stunde nachgeholt">Nur teilweise geschafft</button><button class="btn sm" data-act="ist" data-a="weg" data-v="${esc(k.id + '|' + key(x))}" title="Der geplante Stoff rückt eine Stunde nach hinten">Ist ausgefallen</button>`)
       : !vorbei && it.typ !== 'sa' && it.typ !== 'ka' && !it.fix ? `<button class="btn sm" data-act="ist" data-a="weg" data-v="${esc(k.id + '|' + key(x))}" title="Der geplante Stoff rückt eine Stunde nach hinten">Fällt aus</button>` : '';
     const vtB = an('vertretung') && it.typ !== 'sa' && it.typ !== 'ka' && it.typ !== 'puffer' ? `<button class="btn sm" data-act="vtStunde" data-v="${esc(k.id + '|' + key(x))}">Vertretungsblatt</button>` : '';
-    h += `<tr class="${cls}${it.fix ? ' fix' : ''}${it.gehalten ? ' done' : ''}${offen.has(it.id) ? ' open' : ''}" data-k="${key(x)}">${dt}<td data-l="Art"><span class="tag ${TYPEN[it.typ]?.c || ''}" ${it.typ === 'stoff' && th ? `style="color:#fff;background:${farbe(k, it.themaId)}"` : ''}>${esc(TYPEN[it.typ]?.n || it.typ)}</span>${it.ex ? '<div style="margin-top:4px"><span class="tag amber">Stegreif</span></div>' : ''}${Z.konflikt.has(it.id) ? '<div style="margin-top:4px"><span class="tag red">verschoben, prüfen</span></div>' : ''}${istH}</td>
-      <td data-l="Inhalt"><button class="tt" data-act="auf" data-v="${esc(it.id)}" aria-expanded="${offen.has(it.id)}"><span class="it">${esc(it.titel)}</span>${(it.ziele || []).length ? '<span class="mk" title="hat Lernziele">✓</span>' : ''}</button><div class="det">${th && it.typ === 'stoff' ? `<div class="sm">${esc(th.titel)}</div>` : ''}${(it.ziele || []).length ? `<ul class="lz">${it.ziele.map(z => `<li>${esc(z)}</li>`).join('')}</ul>` : (it.typ === 'stoff' || it.typ === 'uebung') && app.ki ? '<div class="leerz">Noch keine Lernziele.<button class="btn" data-act="kiTitel">Mit KI ergänzen</button></div>' : ''}${(it.inhalte || []).length ? `<div class="sm">${esc(it.inhalte.join(' · '))}</div>` : ''}${verlaufHtml(it)}${it.notiz ? `<div class="sm" style="color:var(--ink)">${esc(it.notiz)}</div>` : ''}${it.istNotiz ? `<div class="sm" style="color:var(--ink)"><b>Gemacht:</b> ${esc(it.istNotiz)}</div>` : ''}${it.ha ? `<div class="sm" style="color:var(--ink)"><b>Hausaufgabe:</b> ${esc(it.ha)}</div>` : ''}${matChips(it)}${vjHtml(it)}${ergHtml(it)}${it.fb || it.fbNotiz ? `<div class="sm"><b>Rückmeldung:</b> ${esc([FB[it.fb], it.fbNotiz].filter(Boolean).join(' · '))}</div>` : ''}${ank}${prH}<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="itEdit" data-v="${esc(it.id)}">Stunde bearbeiten</button>${lnArt(it) ? `<details class="menu"><summary class="btn sm">${it.typ === 'sa' || it.typ === 'ka' ? 'Leistungsnachweis' : 'Stegreifaufgabe'}</summary><div class="pop">${lnMenu(k, x, it, esc(k.id + '|' + key(x)))}</div></details>` : ''}<button class="btn sm" data-act="kbIt" data-v="${esc(k.id + '|' + key(x))}" title="Stundenthema in die Zwischenablage, z. B. fürs digitale Klassenbuch">Thema kopieren</button>${vtB}${istA}</div></div></td></tr>`;
+    const lk = it.typ === 'sa' || it.typ === 'ka', cls = ['pl-r', lk ? 'lk' : '', it.fix ? 'fix' : '', it.gehalten ? 'done' : '', past ? 'past' : '', key(x) === nxtKey ? 'pl-next' : '', offen.has(it.id) ? 'open' : ''].filter(Boolean).join(' ');
+    const mk = (it.ziele || []).length ? '<span class="mk" title="hat Lernziele">✓</span>' : '';
+    h += `<tr class="${cls}"${hid} data-k="${key(x)}">${dz(g)}<td class="pl-t" data-l="Art"><span class="tag" style="${tagStil}">${esc(tagTxt)}</span>${istH}${Z.konflikt.has(it.id) ? '<div class="pl-mt"><span class="tag red">verschoben, prüfen</span></div>' : ''}</td>
+      <td class="pl-th" data-l="Inhalt"><button class="tt" data-act="auf" data-v="${esc(it.id)}" aria-expanded="${offen.has(it.id)}"><span class="it">${esc(it.titel)}</span>${mk}</button><div class="det">${th && it.typ === 'stoff' ? `<div class="sm">${esc(th.titel)}</div>` : ''}${(it.ziele || []).length ? `<ul class="lz">${it.ziele.map(z => `<li>${esc(z)}</li>`).join('')}</ul>` : (it.typ === 'stoff' || it.typ === 'uebung') && app.ki ? '<div class="leerz">Noch keine Lernziele.<button class="btn" data-act="kiTitel">Mit KI ergänzen</button></div>' : ''}${(it.inhalte || []).length ? `<div class="sm">${esc(it.inhalte.join(' · '))}</div>` : ''}${verlaufHtml(it)}${it.notiz ? `<div class="sm" style="color:var(--ink)">${esc(it.notiz)}</div>` : ''}${it.istNotiz ? `<div class="sm" style="color:var(--ink)"><b>Gemacht:</b> ${esc(it.istNotiz)}</div>` : ''}${it.ha ? `<div class="sm" style="color:var(--ink)"><b>Hausaufgabe:</b> ${esc(it.ha)}</div>` : ''}${matChips(it)}${vjHtml(it)}${ergHtml(it)}${it.fb || it.fbNotiz ? `<div class="sm"><b>Rückmeldung:</b> ${esc([FB[it.fb], it.fbNotiz].filter(Boolean).join(' · '))}</div>` : ''}${ank}${prH}<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="itEdit" data-v="${esc(it.id)}">Stunde bearbeiten</button>${lnArt(it) ? `<details class="menu"><summary class="btn sm">${it.typ === 'sa' || it.typ === 'ka' ? 'Leistungsnachweis' : 'Stegreifaufgabe'}</summary><div class="pop">${lnMenu(k, x, it, esc(k.id + '|' + key(x)))}</div></details>` : ''}<button class="btn sm" data-act="kbIt" data-v="${esc(k.id + '|' + key(x))}" title="Stundenthema in die Zwischenablage, z. B. fürs digitale Klassenbuch">Thema kopieren</button>${vtB}${istA}</div></div></td>
+      <td class="pl-c"><button class="chev" data-act="auf" data-v="${esc(it.id)}" aria-expanded="${offen.has(it.id)}" aria-label="Details ein- und ausklappen"><span aria-hidden="true">⌄</span></button></td></tr>`;
+    if (sicht.details) h += `<tr class="pl-dz"${hid}><td></td><td colspan="4"><b>Stundenthema:</b> ${esc(th?.titel || '–')} · <b>Ziel:</b> ${esc((it.ziele || []).join(' ') || 'noch nicht hinterlegt')}</td></tr>`;
   }
   if (ui.flash) { const fid = ui.flash, dir = ui.flashDir instanceof Map ? ui.flashDir : new Map(); setTimeout(() => {
       const trOf = id => document.querySelector(`.seq [data-act=auf][data-v="${CSS.escape(id)}"]`)?.closest('tr');
@@ -159,19 +228,19 @@ export function renderSequenz() {
       for (const [id, d] of dir) { const t = trOf(id); if (!t) continue; t.classList.add('chg'); const sp = t.querySelector('.it'); if (sp && !t.querySelector('.pvb')) { const b = document.createElement('span'); b.className = 'pvb fade ' + d; b.textContent = d === 'frueh' ? '↑ früher' : '↓ später'; sp.after(b); } }
     }, 0); setTimeout(() => { if (ui.flash === fid) { ui.flash = ''; ui.flashDir = null; } }, 4500); }
   if (ui.fokus) setTimeout(() => { document.querySelector(`[data-grip="${CSS.escape(ui.fokus)}"]`)?.focus(); ui.fokus = ''; }, 0);
-  const warn = [...(p.warn || []), ...Object.entries(p.kiHinweis || {}).filter(([id, h]) => h && thema(id) && cfg.themen.some(x => x.id === id && x.on)).map(([id, h]) => `${thema(id).titel}: ${h}`), ...(Z.rest.length ? [`${Z.rest.length} geplante Einheiten passen nicht mehr ins Schuljahr: ${Z.rest.slice(0, 4).map(x => x.titel).join('; ')}${Z.rest.length > 4 ? ' …' : ''}`] : []), ...(Z.konflikt.size ? ['Ein Leistungsnachweis musste wegen eines neuen Termins verschoben werden. Bitte Datum prüfen.'] : [])];
   const umstellen = hatDoppel(k) && !!p.einheiten !== dop;
   const kiMenu = app.ki ? `<details class="menu"><summary class="btn sm">Mit KI formulieren</summary><div class="pop"><button data-act="kiTitel">Nur leere Stunden<small>Stundenthema und Lernziele für Stunden, die noch keine Lernziele haben</small></button>${fTh ? `<button data-act="kiThema" data-v="${esc(fTh)}">Nur dieses Thema neu<small>${esc(kurzT(thema(fTh)?.titel || '', 60))}</small></button>` : ''}<button data-act="kiAlle">Alle Stunden neu<small>überschreibt vorhandene Stundenthemen und Lernziele</small></button></div></details>` : '';
   const expMenu = `<details class="menu"><summary class="btn sm">Exportieren</summary><div class="pop">${EXPORTE.map(([v, t, s]) => `<button data-act="ex" data-v="${v}">${t}${s ? `<small>${s}</small>` : ''}</button>`).join('')}<hr><button data-act="ex" data-v="xlsxAll">Excel: alle Klassen<small>eine Tabelle je Klasse</small></button><button data-act="ex" data-v="svpAll">Stoffverteilungspläne: alle Klassen<small>ein PDF, eine Seite je Klasse</small></button></div></details>`;
   $('sqBody').innerHTML = `<div class="panel dndbar"><button class="btn sm pri" data-act="cfgOpen" title="Lehrplanthemen, Stundenzahlen und Leistungsnachweise ändern und die Sequenz neu erzeugen">Themen und Prüfungen ändern</button>${kiMenu}${expMenu}${an('parallel') && p.sync && partner(p).length ? `<details class="menu"><summary class="btn sm" title="Diese Planung gilt auch für die Parallelklasse">⇄ gekoppelt mit ${esc(koppelText(p))}</summary><div class="pop"><button data-act="entkoppeln">Kopplung lösen<small>beide Planungen bleiben, ändern sich danach getrennt</small></button></div></details>` : an('parallel') && parallelZu(k).length ? `<button class="btn sm" data-act="koppeln" title="Zwei Klassen der gleichen Stufe teilen einen Plan, jede mit eigenem Kalender">Mit Parallelklasse koppeln</button>` : ''}<button class="btn sm" data-act="undo" ${hist.some(h => h.kid === k.id) ? '' : 'disabled'} title="Letzte Änderung an dieser Sequenz zurücknehmen">↶ Rückgängig</button><span class="busy" id="kiBusy">${kiHtml()}</span><button class="btn sm" data-act="kiStop" id="kiStop" ${app.ctl ? '' : 'hidden'}>KI anhalten</button></div>
     ${umstellen ? `<div class="warn">${dop ? 'Diese Sequenz wurde noch in Einzelstunden erzeugt. Neu erzeugen, damit Doppelstunden als eine Einheit geplant werden.' : 'Diese Sequenz wurde in Doppelstunden erzeugt, die Einstellung ist jetzt aus.'} <button class="btn sm" data-act="sqGen">Jetzt neu erzeugen</button></div>` : ''}
     ${standHtml(k, p, Z)}
-    <div class="panel" style="margin-bottom:16px">
-    <div class="row first" style="margin-bottom:8px"><h3 style="margin:0;margin-right:auto">Jahresverlauf</h3><span class="hint">Thema antippen, um nur seine Stunden zu zeigen</span></div>
-    <div class="band" role="img" aria-label="Verlauf der Sequenz über das Schuljahr">${band}</div>${legend}
-    ${warn.map(w => `<div class="warn">${esc(w)}</div>`).join('')}</div>
+    ${verlauf}
     ${abdHtml(k, p, Z)}${lnEntwHtml(k, p, Z)}
-    <div class="panel scroll"><div class="row first" style="margin:0 0 4px"><h3 style="margin:0;margin-right:auto">Stunden${fTh ? ` <span class="tag" style="background:${farbe(k, fTh)};color:#fff;vertical-align:3px">${esc(thema(fTh).titel)}</span>` : ''}</h3>${fTh ? `<button class="btn sm" data-act="fTh" data-v="${esc(fTh)}">Alle Themen zeigen</button>` : ''}<span class="hint">⠿ ziehen zum Verschieben · Zeile anklicken für Details</span><button class="btn sm" data-act="alleAuf">${rows.some(x => x.it && !offen.has(x.it.id)) ? 'Alle Details zeigen' : 'Alle Details ausblenden'}</button></div><table class="t seq stack"><colgroup><col class="c1"><col class="c2"><col></colgroup><tbody>${h}</tbody></table></div>`;
+    <section class="panel pl-liste"><div class="pl-kopf"><h3>Stunden</h3>
+      <span class="pl-info"><span class="pl-i" tabindex="0" role="img" aria-label="Erklärung zur Stundenliste">i</span><span class="pl-tip" role="tooltip"><b>Stunden verschieben:</b> Griff ⠿ ziehen, oder fokussieren, Enter drücken, mit den Pfeiltasten wählen und Enter bestätigen. Vergangene Stunden sind gesperrt.<br><b>Typen:</b> Unterricht, Übung, Kurzarbeit, Puffer.<br><b>fällt aus:</b> Die Stunde entfällt, zum Beispiel wegen eines Feiertags.<br><b>Alle Details zeigen:</b> Stundenthema und Ziel unter jeder Stunde.</span></span>
+      ${fTh ? `<span class="tag" style="background:${tn(fTh).tag.bg};color:${tn(fTh).tag.text}">${esc(thema(fTh).titel)}</span><button class="btn sm" data-act="fTh" data-v="${esc(fTh)}">Alle Themen zeigen</button>` : ''}
+      <button class="btn sm pl-details" data-act="details" aria-pressed="${sicht.details}">${sicht.details ? 'Details ausblenden' : 'Alle Details zeigen'}</button></div>
+      <div class="pl-tabwrap"><table class="t seq pl-tab"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup><tbody>${h}</tbody></table></div></section>`;
 }
 /* ---------- Lehrplan-Abdeckung ---------- */
 const normT = x => String(x || '').toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').trim();

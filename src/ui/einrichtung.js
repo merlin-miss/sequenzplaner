@@ -15,6 +15,7 @@ import {speichern} from './export.js';
 import {$, PRESETS, an, esc, fachName, kLabel, kursName, norm, opts, saveUi, toast, ui} from './helfer.js';
 import {openForm} from './ical.js';
 import {cfgEdit} from './planung.js';
+import {PALETTE_NAMEN} from '../core/planung-farben.js';
 import {del, fixAbbild, put} from './speicher.js';
 import {merk} from './verschieben.js';
 
@@ -350,10 +351,11 @@ export function themenAnlegen(k, danach) {
 }
 export function themaBearbeiten(id, danach) {
   const t = S.themen.find(x => x.id === id); if (!t) return;
-  openForm('Thema bearbeiten', [{k: 'titel', l: 'Thema'}, {k: 'std', l: 'Stunden (Vorschlag)', t: 'num'}, {k: 'lernbereich', l: 'Gruppe / Lernbereich'}, {k: 'inh', l: 'Inhalte, einer pro Zeile (für Lehrplan-Abdeckung und KI)', t: 'area'}],
-    {titel: t.titel, std: t.std || 6, lernbereich: t.lernbereich, inh: (t.inhalte || []).join('\n')}, async v => {
+  const farbOpt = [['', 'Automatisch (nächste freie Farbe)'], ...PALETTE_NAMEN.map((n, i) => [String(i), n])];
+  openForm('Thema bearbeiten', [{k: 'titel', l: 'Thema'}, {k: 'std', l: 'Stunden (Vorschlag)', t: 'num'}, {k: 'lernbereich', l: 'Gruppe / Lernbereich'}, {k: 'inh', l: 'Inhalte, einer pro Zeile (für Lehrplan-Abdeckung und KI)', t: 'area'}, {k: 'farbe', l: 'Farbe in der Planung', t: 'select', o: farbOpt}],
+    {titel: t.titel, std: t.std || 6, lernbereich: t.lernbereich, inh: (t.inhalte || []).join('\n'), farbe: Number.isInteger(t.farbe) ? String(t.farbe) : ''}, async v => {
       const titel = String(v.titel || '').trim(); if (!titel) { toast('Bitte einen Titel angeben.'); return false; }
-      await put('themen', {...t, titel, std: Number(v.std) || 6, lernbereich: String(v.lernbereich || '').trim() || 'Eigene Themen', inhalte: String(v.inh || '').split('\n').map(x => x.trim()).filter(Boolean)}); danach?.();
+      await put('themen', {...t, titel, std: Number(v.std) || 6, lernbereich: String(v.lernbereich || '').trim() || 'Eigene Themen', inhalte: String(v.inh || '').split('\n').map(x => x.trim()).filter(Boolean), farbe: v.farbe === '' || v.farbe == null ? undefined : Number(v.farbe)}); danach?.();
     }, t.eigen ? async () => { await del('themen', t.id); danach?.(t.id); } : null);
 }
 
