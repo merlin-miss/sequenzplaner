@@ -152,7 +152,7 @@ await p.keyboard.press('Escape'); await p.waitForTimeout(300);
 /* Gekoppelte Klassen: Leistungsnachweis in 9a einfügen und entfernen wirkt auch in 9b (Termin je Klasse fest, Puffer gleich viele wie in 9a) */
 {
   await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(300);
-  const zaehl = async kid => { await p.click(`.view.on [data-v=${kid}]`); await p.waitForTimeout(350); return {ka: await p.locator('.seq tr.lk', {hasText: 'Kurzarbeit'}).count(), kaFix: await p.locator('.seq tr.lk.fix', {hasText: 'Kurzarbeit'}).count(), puf: await p.locator('.seq tr.pl-r .tag', {hasText: /^Puffer$/}).count(), alle: await p.locator('.seq tr.pl-r').count()}; };
+  const zaehl = async kid => { await p.click(`.view.on [data-v=${kid}]`); await p.waitForTimeout(350); return {ka: await p.locator('.seq tr.lk', {hasText: 'Kurzarbeit'}).count(), kaFix: await p.locator('.seq tr.lk.fix', {hasText: 'Kurzarbeit'}).count(), puf: await p.locator('.seq tr.pl-r td.pl-t .tag', {hasText: /^Puffer$/}).count(), alle: await p.locator('.seq tr.pl-r').count()}; };
   const b0 = await zaehl('k9b'), a0 = await zaehl('k9a');
   await p.locator('[data-sw=lnPop]').scrollIntoViewIfNeeded(); await p.click('[data-sw=lnPop]'); await p.waitForTimeout(250);
   await p.click('.vp [data-v=ka]'); await p.locator('.vp .ol label:not(.w) input').nth(8).check(); await p.click('.vp [data-sw=lnOk]'); await p.waitForTimeout(900);
