@@ -12,6 +12,7 @@ export const FEST = {
   feiertag: {muster: ['#e4dcf7', '#f3effc'], text: '#5b4fd6'},
   ausfall: {hell: '#c9b8ea'},
   lnZeile: '#fdeef0', /* Akzent-Soft: Zeilenhintergrund der Leistungsnachweise */
+  neutral: '#6b5f63', /* Übung ohne Thema, Kürzel-Farbe der Kennzeichen */
 };
 
 /* Themenpalette in fester Reihenfolge (Farben 1 bis 8) mit Tag-Hintergrund je Thema. Orange, Gelb, Violett und Grau kommen hier nie vor. */
