@@ -255,7 +255,7 @@ dialog.wizard{border-radius:16px;max-height:calc(100dvh - 32px);overflow:auto}
 .seq tr.kbziel td:first-child{box-shadow:inset 4px 0 0 var(--blue)}
 .pl-tabwrap{margin:0 -12px}
 .pl-tab{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;table-layout:fixed}
-.pl-tab col.c1{width:20px}.pl-tab col.c2{width:92px}.pl-tab col.c3{width:150px}.pl-tab col.c5{width:16px}
+.pl-tab col.c1{width:20px}.pl-tab col.c2{width:92px}.pl-tab col.c3{width:170px}.pl-tab col.c5{width:16px}
 .pl-tab{line-height:1.5}
 .pl-tab td{padding:6px 5px;border-bottom:1px solid var(--line);vertical-align:middle;min-width:0}
 .pl-tab td:first-child{padding-left:12px}.pl-tab td:last-child{padding-right:12px}
@@ -268,8 +268,8 @@ dialog.wizard{border-radius:16px;max-height:calc(100dvh - 32px);overflow:auto}
 .pl-tab .pl-mt{margin-top:4px}
 .pl-tab .grip{width:12px;height:22px;margin:0;font-size:13px;opacity:.55}
 .pl-tab td.pl-g{padding:6px 0 6px 12px}
-.pl-tab td.pl-d{padding-left:10px}
-.pl-tab td.pl-t .tag{max-width:138px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.pl-tab td.pl-d{padding-left:16px}
+.pl-tab td.pl-t .tag{max-width:158px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .pl-tab .ck{width:20px;height:20px;border-radius:6px}
 .pl-tab .pl-c{width:16px;padding-left:0}
 .pl-tab .chev{all:unset;display:block;width:16px;text-align:center;cursor:pointer;color:var(--mut);transition:transform .15s}
