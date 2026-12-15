@@ -85,7 +85,7 @@ pruefe((await titel()).includes('3 von 4') && await p.inputValue('#f-ka') === '1
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 pruefe((await titel()).includes('4 von 4') && (await p.locator('#dlg button[value=save]').innerText()).includes('Anlegen und planen'), 'Assistent, Schritt 4 mit „Anlegen und planen“');
 const zs = await p.locator('#dlg .wzschritt[data-n="4"] .infol').innerText();
-pruefe(zs.includes('8a') && zs.includes('Stunden') && zs.includes('2 Kurzarbeiten'), 'Schritt 4 fasst Klasse, Stunden und Leistungsnachweise zusammen');
+pruefe(zs.includes('8a') && zs.includes('Stunden') && zs.includes('1 Kurzarbeit je Halbjahr'), 'Schritt 4 fasst Klasse, Stunden und Leistungsnachweise zusammen');
 await dlgLayout('Assistent Schritt 4');
 await p.click('#dlg button:has-text("Zurück")'); await p.waitForTimeout(400);
 pruefe((await titel()).includes('3 von 4') && await p.inputValue('#f-ka') === '1', 'Zurück aus Schritt 4 behält die Anzahlen');

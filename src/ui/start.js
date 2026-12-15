@@ -134,7 +134,7 @@ export function startAssistent() {
       ? `Themen aus dem gespeicherten Lehrplan übernommen (${anz(lehrplanN, 'Lernbereich', 'Lernbereiche')})${eigeneN ? `, dazu ${anz(eigeneN, 'eigenes Thema', 'eigene Themen')}` : ''}`
       : eigeneN ? `${anz(eigeneN, 'eigenes Thema', 'eigene Themen')} werden übernommen` : 'Noch keine Themen hinterlegt. Sie lassen sich später in der Planung ergänzen.';
     const lnZeile = qu ? `Sequenz von ${kLabel(qu.q)} übernommen: ${anz(qu.p.items.length, 'Einheit', 'Einheiten')}, die Leistungsnachweise kommen von dort (Termine danach in der Planung prüfen)`
-      : [`${zahlT('sa')} Schulaufgaben`, d.ln.ka > 0 ? `${d.ln.ka} Kurzarbeiten je Halbjahr` : '', `${zahlT('ex')} Stegreifaufgaben (${d.ln.ex} je Halbjahr)`].filter(Boolean).join(', ');
+      : [`${zahlT('sa')} Schulaufgaben`, d.ln.ka > 0 ? `${d.ln.ka} ${d.ln.ka === 1 ? 'Kurzarbeit' : 'Kurzarbeiten'} je Halbjahr` : '', `${zahlT('ex')} Stegreifaufgaben (${d.ln.ex} je Halbjahr)`].filter(Boolean).join(', ');
     return {
       info: [
         `Klasse ${kl.name}, ${fach.n}, Jahrgangsstufe ${kl.jgst || '?'}, ${kl.kurs ? kursName(kl.kurs) : 'regulärer Unterricht'}`,
