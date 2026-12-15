@@ -17,8 +17,19 @@ h2,h3{font-family:Sora,Inter,system-ui,sans-serif;margin:0;letter-spacing:-.02em
 .seq{width:100%;border-collapse:collapse;font-size:14.5px}
 .seq td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}
 .seq .d{white-space:nowrap;color:var(--mut);width:128px;font-size:13.5px}.seq .d b{color:var(--ink)}
-.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--blue);white-space:nowrap}
-.tag.ue{background:#eef3fb;color:#37598c}.tag.ln{background:#fde4e8;color:#b4233a}
+.tag{display:inline-flex;align-items:center;gap:4px;font:600 12px/1.5 inherit;font-family:inherit;padding:1px 9px;border-radius:999px;border:0;white-space:nowrap;color:var(--tc);background:var(--tb)}
+button.tag{cursor:pointer}button.tag::after{content:"";width:5px;height:5px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translate(-1px,-1px);opacity:.6}button.tag:hover{filter:brightness(.95)}
+.c0{--tc:#b4233a;--tb:#fde4e8}.c1{--tc:#37598c;--tb:#e8f0fb}.c2{--tc:#17724a;--tb:#e3f6ec}.c3{--tc:#8a5a00;--tb:#fff1cf}.c4{--tc:#6b3fa0;--tb:#f0e8fa}.c5{--tc:#5d5459;--tb:#efeaec}
+.menu{position:absolute;z-index:6;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh2);padding:6px;min-width:200px}
+.menu button{display:flex;width:100%;align-items:center;gap:8px;border:0;background:none;font:inherit;font-size:14px;padding:8px 10px;border-radius:9px;cursor:pointer;color:var(--ink);text-align:left}.menu button:hover{background:var(--pan)}
+.menu .dot,.dot{width:10px;height:10px;border-radius:50%;background:var(--tc);flex:none}.menu .ck{margin-left:auto;color:var(--ok-ink)}.menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}.menu .mut{color:var(--mut)}.menu .dot{background:var(--tc)}
+.ib{width:34px;height:34px;border-radius:10px;border:1px solid transparent;background:none;display:grid;place-items:center;cursor:pointer;color:var(--mut);flex:none}.ib:hover{background:var(--pan);color:var(--ink);border-color:var(--line)}
+.ib svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ti{width:100%;border:1px solid color-mix(in srgb,var(--blue) 55%,var(--line));border-radius:10px;padding:5px 10px;font:inherit;background:var(--card);color:var(--ink)}.ti:focus{outline:2px solid color-mix(in srgb,var(--blue) 25%,transparent)}
+.ar{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:6px 8px;margin-bottom:6px}.ar input{flex:1;border:1px solid transparent;border-radius:8px;padding:6px 8px;font:inherit;background:none}.ar input:hover,.ar input:focus{border-color:var(--line);outline:none;background:var(--card)}
+.ar .sw{width:28px;height:28px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--line);background:var(--tc);cursor:pointer;flex:none}.ar .u{font-size:12px;color:var(--mut);white-space:nowrap}
+.ar .ib.arm{color:#fff;background:var(--blue);width:auto;padding:0 10px;font-size:12.5px;font-weight:600}
+.sys{margin:10px 0 0;font-size:12.5px;color:var(--mut)}
 .lbk td{background:var(--pan);border-top:2px solid var(--line);padding:10px 10px}
 .lbk .k{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lbk .k b{font-size:14.5px}.lbk .k .sp{flex:1}
 .offen{color:var(--mut)}.offen .it{font-style:normal}.vt{display:inline-block;margin-left:8px;font-size:11.5px;font-weight:600;color:var(--mut);border:1px dashed color-mix(in srgb,var(--ink) 35%,transparent);border-radius:999px;padding:1px 8px;white-space:nowrap}
@@ -47,9 +58,9 @@ h2,h3{font-family:Sora,Inter,system-ui,sans-serif;margin:0;letter-spacing:-.02em
 .leer{color:var(--mut);font-size:12.5px}
 .box{border-radius:12px;padding:8px 12px;border:1px solid var(--warn-line);background:var(--warn-bg);font-size:13px;margin-top:8px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;display:none;z-index:9}.toast.on{display:block}
-@media(max-width:700px){.df{flex-wrap:wrap}.df .w{flex-basis:100%}.db{grid-template-columns:1fr;overflow:auto}.col{max-height:none;overflow:visible;padding:12px 16px}.col+.col{border-left:0;border-top:1px solid var(--line)}.dh,.tb,.df{padding-left:16px;padding-right:16px}.seq .d{width:92px}}
+@media(max-width:700px){.seq td[style*='128px']{width:auto!important}.df{flex-wrap:wrap}.df .w{flex-basis:100%}.db{grid-template-columns:1fr;overflow:auto}.col{max-height:none;overflow:visible;padding:12px 16px}.col+.col{border-left:0;border-top:1px solid var(--line)}.dh,.tb,.df{padding-left:16px;padding-right:16px}.seq .d{width:92px}}
 </style></head><body>
-<div class="note"><b>Mockup: Stunden verteilen.</b> Probiere: „Stunden verteilen“ beim Lernbereich 2 · Inhalt antippen, dann Stunde antippen. <button class="btn sm" id="reset">Zurück zum Zustand nach dem Anlegen</button></div>
+<div class="note"><b>Mockup: Stunden verteilen.</b> Probiere: Stift = Titel direkt ändern · Etikett antippen = Art wählen (unten „Arten anpassen“) · „Stunden verteilen“ beim Lernbereich 2. <button class="btn sm" id="reset">Zurück zum Zustand nach dem Anlegen</button></div>
 <div class="page">
  <div class="panel abd" id="abd"></div>
  <div class="panel" style="padding:6px 8px"><table class="seq" id="seq"></table></div>
@@ -62,22 +73,26 @@ const LB = {
     'Klasse und Objekt', 'Attribute und Methoden', 'Klassendiagramm (UML)', 'Konstruktor und Objekterzeugung',
     'Kapselung', 'Vererbung', 'Entwurfsmuster (Einführung)']}
 };
+/* Arten: Vorschlagsliste, frei änderbar; Schulaufgabe und Kurzarbeit sind feste Arten des Planers */
+let TAGS = [{id: 'ein', n: 'Einführung', c: 0}, {id: 'erarb', n: 'Erarbeitung', c: 1}, {id: 'ue', n: 'Übung', c: 2}, {id: 'wh', n: 'Wiederholung', c: 3}, {id: 'vt', n: 'Vertiefung', c: 4}, {id: 'pro', n: 'Projekt', c: 5}];
+const SYS = {sa: {n: 'Schulaufgabe', c: 0}};
+const tagVon = x => SYS[x.tag] || TAGS.find(t => t.id === x.tag) || TAGS[1];
 const kopf = x => x.split(':')[0].trim();
 /* Zustand nach dem Anlegen: Lernbereich 1 ist schon verteilt, Lernbereich 2 trägt in jeder Stunde nur den Lernbereich */
 const start = () => [
   {id: 1, d: 'Mo 14.09.', s: '3', lb: 1, titel: 'ER-Modell, Kardinalitäten', inh: ['ER-Modell, Kardinalitäten']},
   {id: 2, d: 'Mi 16.09.', s: '5–6', lb: 1, titel: 'Relationenschema, Schlüssel', inh: ['Relationenschema, Schlüssel']},
   {id: 3, d: 'Mo 21.09.', s: '3', lb: 1, titel: 'SQL: SELECT, WHERE, JOIN', inh: ['SQL: SELECT, WHERE, JOIN']},
-  {id: 4, d: 'Mi 23.09.', s: '5–6', typ: 'ue', titel: 'Übung und Sicherung: Datenbanken'},
+  {id: 4, d: 'Mi 23.09.', s: '5–6', tag: 'ue', titel: 'Übung und Sicherung: Datenbanken'},
   {id: 5, d: 'Mo 28.09.', s: '3', lb: 2, titel: '', inh: [], hand: false},
   {id: 6, d: 'Mi 30.09.', s: '5–6', lb: 2, titel: '', inh: [], hand: false},
   {id: 7, d: 'Mo 05.10.', s: '3', lb: 2, titel: '', inh: [], hand: false},
   {id: 8, d: 'Mi 07.10.', s: '5–6', lb: 2, titel: '', inh: [], hand: false},
   {id: 9, d: 'Mo 12.10.', s: '3', lb: 2, titel: '', inh: [], hand: false},
   {id: 10, d: 'Mi 14.10.', s: '5–6', lb: 2, titel: '', inh: [], hand: false},
-  {id: 11, d: 'Mo 19.10.', s: '3', typ: 'ue', titel: 'Übung und Sicherung: Objektorientierung'},
-  {id: 12, d: 'Mi 21.10.', s: '5–6', typ: 'ln', titel: '1. Schulaufgabe (45 min)'}
-];
+  {id: 11, d: 'Mo 19.10.', s: '3', tag: 'ue', titel: 'Übung und Sicherung: Objektorientierung'},
+  {id: 12, d: 'Mi 21.10.', s: '5–6', tag: 'sa', titel: '1. Schulaufgabe (45 min)'}
+].map((x, i, a) => x.lb ? {...x, tag: a[i - 1]?.lb === x.lb ? 'erarb' : 'ein'} : x);
 let P = start(), arm = null, W = [];
 const $ = id => document.getElementById(id), ov = $('ov');
 const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2200); };
@@ -92,16 +107,60 @@ function plan(flash) {
   for (const x of P) {
     if (x.lb && x.lb !== last) {
       last = x.lb; const lb = LB[x.lb], rows = lbRows(x.lb), eig = x.lb === 2;
-      h += `<tr class="lbk"><td colspan="3"><div class="k"><b>Lernbereich ${lb.nr}: ${esc(lb.t)}</b><span class="hint">${rows.length} Stunden</span><span class="sp"></span>${eig ? `<button class="btn sm" data-v="verteilen">Stunden verteilen</button>` : ''}</div></td></tr>`;
+      h += `<tr class="lbk"><td colspan="4"><div class="k"><b>Lernbereich ${lb.nr}: ${esc(lb.t)}</b><span class="hint">${rows.length} Stunden</span><span class="sp"></span>${eig ? `<button class="btn sm" data-v="verteilen">Stunden verteilen</button>` : ''}</div></td></tr>`;
     }
     const off = x.lb && !x.inh.length && !x.hand && x.lb === 2;
     const t = x.titel || (x.lb ? `Lernbereich ${LB[x.lb].nr}: ${LB[x.lb].t}` : '');
-    h += `<tr class="${off ? 'offen' : ''} ${flash === x.id ? 'fade' : ''}"><td class="d"><b>${x.d}</b><div class="sm">Std. ${x.s}</div></td>
-     <td style="width:78px"><span class="tag ${x.typ || ''}">${x.typ === 'ue' ? 'Übung' : x.typ === 'ln' ? 'Schulaufg.' : 'Stunde'}</span></td>
-     <td><span class="it">${esc(t)}</span>${off ? '<span class="vt">noch nicht verteilt</span>' : ''}</td></tr>`;
+    const tg = tagVon(x), sys = !!SYS[x.tag];
+    h += `<tr class="${off ? 'offen' : ''} ${flash === x.id ? 'fade' : ''}" data-id="${x.id}"><td class="d"><b>${x.d}</b><div class="sm">Std. ${x.s}</div></td>
+     <td style="width:128px">${sys ? `<span class="tag c${tg.c}">${esc(tg.n)}</span>` : `<button class="tag c${tg.c}" data-tag="${x.id}" title="Art der Stunde ändern">${esc(tg.n)}</button>`}</td>
+     <td class="tc"><span class="it">${esc(t)}</span>${off ? '<span class="vt">noch nicht verteilt</span>' : ''}</td>
+     <td style="width:44px;text-align:right"><button class="ib" data-ed="${x.id}" title="Titel ändern" aria-label="Titel ändern"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button></td></tr>`;
   }
   $('seq').innerHTML = h;
   const b = document.querySelector('[data-v=verteilen]'); if (b) b.onclick = verteilen;
+  document.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => titelEdit(Number(b.dataset.ed)));
+  document.querySelectorAll('[data-tag]').forEach(b => b.onclick = e => { e.stopPropagation(); artMenue(b, Number(b.dataset.tag)); });
+}
+/* Titel direkt in der Zeile ändern: Enter oder Wegklicken speichert, Esc verwirft */
+function titelEdit(id) {
+  const x = P.find(r => r.id === id), td = document.querySelector(`tr[data-id="${id}"] .tc`); if (!td || td.querySelector('input')) return;
+  const alt = x.titel || (x.lb ? `Lernbereich ${LB[x.lb].nr}: ${LB[x.lb].t}` : ''); let fertig = false;
+  td.innerHTML = `<input class="ti" value="${esc(alt)}" aria-label="Stundenthema">`; const inp = td.querySelector('input'); inp.focus(); inp.select();
+  const ende = ok => { if (fertig) return; fertig = true; if (ok) { const v = inp.value.trim(); if (v !== alt) { x.titel = v; x.hand = v !== ''; if (v === '' && x.lb) x.titel = ''; toast('Titel geändert.'); } } plan(); };
+  inp.onkeydown = e => { if (e.key === 'Enter') ende(true); else if (e.key === 'Escape') ende(false); };
+  inp.onblur = () => ende(true);
+}
+/* Art der Stunde: kleines Menü direkt am Etikett, kein Fenster */
+function artMenue(btn, id) {
+  zuMenue(); const x = P.find(r => r.id === id), m = document.createElement('div'); m.className = 'menu'; m.id = 'menu';
+  m.innerHTML = TAGS.map(t => `<button data-w="${t.id}"><span class="dot c${t.c}"></span>${esc(t.n)}${t.id === x.tag ? '<span class="ck">✓</span>' : ''}</button>`).join('') + '<hr><button data-w="*" class="mut">Arten anpassen …</button>';
+  document.body.appendChild(m); const r = btn.getBoundingClientRect(); m.style.left = r.left + scrollX + 'px'; m.style.top = r.bottom + scrollY + 4 + 'px';
+  m.onclick = e => { const b = e.target.closest('button'); if (!b) return; const w = b.dataset.w; zuMenue(); if (w === '*') return artenDlg(); x.tag = w; plan(id); };
+  setTimeout(() => document.addEventListener('click', zuMenue, {once: true}), 0);
+}
+const zuMenue = () => { const m = $('menu'); if (m) m.remove(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') zuMenue(); });
+/* Arten anpassen */
+function artenDlg() {
+  const n = id => P.filter(x => x.tag === id).length;
+  const zeichnen = () => {
+    ov.innerHTML = `<div class="dlg" style="width:min(520px,100%)"><div class="dh"><h2>Arten von Stunden</h2><p>Name und Farbe ändern, eigene Arten ergänzen.</p></div>
+     <div class="db" style="display:block;overflow:auto;padding:14px 24px"><div id="ar">${TAGS.map((t, i) => `<div class="ar c${t.c}" data-i="${i}"><button class="sw" data-c="${i}" title="Farbe wechseln" aria-label="Farbe wechseln"></button><input value="${esc(t.n)}" data-n="${i}" aria-label="Name"><span class="u">${n(t.id) ? n(t.id) + ' Std.' : ''}</span><button class="ib" data-d="${i}" title="Löschen" aria-label="Löschen"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>`).join('')}</div>
+      <button class="btn sm" id="neu">+ Neue Art</button><p class="sys">Schulaufgabe und Kurzarbeit sind feste Arten, weil der Planer ihre Termine verwaltet.</p></div>
+     <div class="df"><span class="sp"></span><button class="btn pri" id="fe">Fertig</button></div></div>`;
+    document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const t = TAGS[b.dataset.c]; t.c = (t.c + 1) % 6; zeichnen(); });
+    document.querySelectorAll('[data-n]').forEach(i => i.oninput = () => { TAGS[i.dataset.n].n = i.value; });
+    document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+      const i = Number(b.dataset.d), t = TAGS[i];
+      if (TAGS.length < 2) return;
+      if (!b.classList.contains('arm')) { b.classList.add('arm'); b.innerHTML = n(t.id) ? `Löschen? ${n(t.id)} Std. werden „${TAGS.find(x => x !== t).n}“` : 'Wirklich löschen?'; return; }
+      const ers = TAGS.find(x => x !== t).id; P.forEach(x => { if (x.tag === t.id) x.tag = ers; }); TAGS.splice(i, 1); zeichnen();
+    });
+    $('neu').onclick = () => { TAGS.push({id: 'e' + Date.now(), n: '', c: TAGS.length % 6}); zeichnen(); const ins = document.querySelectorAll('[data-n]'); ins[ins.length - 1].focus(); };
+    $('fe').onclick = () => { TAGS = TAGS.map(t => ({...t, n: t.n.trim() || 'Ohne Namen'})); ov.classList.remove('on'); ov.innerHTML = ''; plan(); };
+  };
+  zeichnen(); ov.classList.add('on');
 }
 /* Dialog */
 function titelAus(s) { return s.hand ? s.titel : s.inh.length ? s.inh.map(kopf).join(', ') : ''; }
