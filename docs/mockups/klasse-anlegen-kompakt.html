@@ -19,7 +19,7 @@ h1,h2,h3{font-family:Sora,Inter,system-ui,sans-serif;margin:0;letter-spacing:-.0
 .db{padding:14px 24px;flex:1;overflow:auto}.db p.lead{margin:0 0 10px;color:var(--mut)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}.g4{display:grid;grid-template-columns:1.5fr 1.5fr .8fr 1fr;gap:10px 12px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:10px;align-items:end}.full{grid-column:1/-1}
 label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:4px}
-input,select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;min-height:40px}.more{margin-top:6px}.plh{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}.plh label{margin:0}.plh .sk{margin-left:auto}
+input,select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;min-height:40px}.more{display:flex;margin:2px auto 0;width:56px;height:24px;border:0;background:none;border-radius:8px;color:var(--mut);opacity:.7;cursor:pointer;align-items:center;justify-content:center}.more:hover{opacity:1;background:var(--pan)}.more svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}.more[aria-expanded=true] svg{transform:rotate(180deg)}.plh{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}.plh label{margin:0}.plh .sk{margin-left:auto}
 .pl{display:grid;grid-template-columns:34px repeat(5,1fr);gap:4px;font-size:12px;color:var(--mut)}
 .pl b{text-align:center;font-weight:600;align-self:center}
 .pl span{height:24px;border-radius:7px;background:var(--pan);border:1px solid var(--line)}.pl span.on{background:var(--grad);border-color:transparent}
@@ -42,7 +42,7 @@ input,select{width:100%;border:1px solid var(--line);background:var(--card);bord
 .sk{font-size:13px;color:var(--mut)}
 @media(max-width:560px){.grid{grid-template-columns:1fr}.steps li small{display:none}}
 </style></head><body>
-<div class="note"><b>Mockup: Klasse anlegen, kompakt für Laptops.</b> Alle vier Schritte haben dieselbe feste Höhe von 640 px (heute: rund 990 px, am Laptop muss man scrollen). Schritt 1 ist gestrafft: Fach, Kursart, Stufe und Name stehen in einer Zeile, der Stundenplan zeigt zuerst die Stunden 1 bis 6 und lässt sich auf 10 ausklappen.
+<div class="note"><b>Mockup: Klasse anlegen, kompakt für Laptops.</b> Alle vier Schritte haben dieselbe feste Höhe von 640 px (heute: rund 990 px, am Laptop muss man scrollen). Schritt 1 ist gestrafft: Fach, Kursart, Stufe und Name stehen in einer Zeile, der Stundenplan zeigt zuerst die Stunden 1 bis 6 und lässt sich über den kleinen Pfeil darunter auf 10 ausklappen.
 <div class="demo">Lehrplan für das Fach: <button data-lp="da" aria-pressed="true">liegt vor</button><button data-lp="eigen" aria-pressed="false">nur eigene Themen</button><button data-lp="fehlt" aria-pressed="false">fehlt</button></div></div>
 <div class="stage"><div class="dlg" id="dlg"></div></div>
 <script>
@@ -55,7 +55,7 @@ const body={
 <div><label>Jgst.</label><input value="9"></div><div><label>Name</label><input value="a"></div></div>
 <div style="margin-top:12px"><div class="plh"><label>Stunden im Stundenplan</label><span class="sk">Antippen · gewählt: 4 Wochenstunden</span></div>
 <div class="foto" style="padding:6px 12px;margin-bottom:6px">📷 Oder Foto/Screenshot vom Stundenplan: die KI kreuzt die Stunden an</div>${plan()}
-<button class="btn sm more" id="more">${rows>6?'▴ Stunden 7–10 ausblenden':'▾ Weitere Stunden anzeigen (7–10)'}</button></div>
+<button type="button" class="more" id="more" aria-expanded="${rows>6}" aria-label="${rows>6?'Stunden 7 bis 10 ausblenden':'Weitere Stunden 7 bis 10 anzeigen'}" title="${rows>6?'Weniger Stunden':'Weitere Stunden'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
 <div class="g2"><div><label>Zeitraum</label><select><option>Ganzes Schuljahr</option></select></div><label class="chk" style="margin:0 0 10px"><input type="checkbox"> Ab dem 2. Halbjahr anderer Stundenplan</label></div>`,
 2:()=>{
  if(lp=='da')return`<p class="lead">Für <b>Wirtschaft und Recht · Jahrgangsstufe 9</b> gibt es schon einen Lehrplan. Du musst nichts eingeben.</p>
