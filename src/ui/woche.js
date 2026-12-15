@@ -7,6 +7,7 @@ import {sjInfo, sjLabel, sjNachDatum, tage} from '../core/schuljahr.js';
 import {todoAnsicht, todoFarbe, todoVorwahl} from '../core/todo.js';
 import {ARTEN, S, allg, plan} from '../core/zustand.js';
 import {$, an, app, esc, fachName, kLabel, opts, toast, ui} from './helfer.js';
+import {fuelleKennzahlen} from './bausteine.js';
 import {openForm} from './ical.js';
 import {verlaufDlg} from './ki.js';
 import {lnWochen} from './ln.js';
@@ -178,12 +179,15 @@ function renderWocheInnen() {
   const mo = wocheStart(), sjW = wocheSj(mo), T = tage(sjInfo(sjW));
   klassenWahl(sjW);
   const {sel, kSel, out} = wocheDaten(mo);
-  $('wHead').classList.add('neu'); $('wStats').classList.add('kpis'); $('wStats').hidden = false;
+  $('wHead').classList.add('neu'); $('wStats').hidden = false;
   $('wEyebrow').textContent = ''; $('wSub').textContent = '';
   $('wTitel').innerHTML = `Meine Woche <span class="range">${esc(zeitraum(mo))}</span>`;
   const zaehl = out.filter(o => !planAus(o));
-  const kpi = [[sumL(zaehl.map(o => o.r)), 'Wochenstunden', ''], [sumL(zaehl.filter(o => o.it && (o.it.typ === 'sa' || o.it.typ === 'ka')).map(o => o.r)), 'Leistungsnachweise diese Woche', ''], [sumL(zaehl.filter(o => !istGeplant(o)).map(o => o.r)), 'Noch nicht geplant', ' offen']];
-  $('wStats').innerHTML = kpi.map(([n, l, c]) => `<div class="stat${c}"><b>${n}</b><span>${esc(l)}</span></div>`).join('');
+  fuelleKennzahlen($('wStats'), [
+    {wert: sumL(zaehl.map(o => o.r)), label: 'Wochenstunden', akzent: true},
+    {wert: sumL(zaehl.filter(o => o.it && (o.it.typ === 'sa' || o.it.typ === 'ka')).map(o => o.r)), label: 'Leistungsnachweise diese Woche'},
+    {wert: sumL(zaehl.filter(o => !istGeplant(o)).map(o => o.r)), label: 'Noch nicht geplant', akzent: true, zahlAkzent: true},
+  ]);
   const tm = termineSj(sjW).filter(t => !kSel || betrifft(t, kSel));
   /* Ohne Klassen in diesem Schuljahr bleibt der Wochenplan mit Pfeilen sichtbar, nur mit Leerzustand und Hinweis */
   const hinweis = sel.length ? '' : `<div class="panel wleerhinweis"><p class="hint" style="margin:0">Für das Schuljahr ${esc(sjLabel(sjW))} gibt es noch keine Klassen. Unter Einrichtung › Klassen lassen sie sich anlegen.</p></div>`;

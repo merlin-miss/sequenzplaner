@@ -4,6 +4,7 @@ import {P, add, heute, key, kurzD, kurzT, langD, stdLabel, sumL} from '../core/d
 import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
 import {hjsVon, lnStandard, pruef, regelFuer, stdVorschlag, themenFuer, zuordnen} from '../core/sequenz.js';
 import {hatDoppel, stunden} from '../core/stunden.js';
+import {fuelleKennzahlen} from './bausteine.js';
 import {LNT, S, allg, plan, thema} from '../core/zustand.js';
 import {koppelText, parallelZu, seqQuellen} from './einrichtung.js';
 import {$, an, app, esc, fachName, kLabel, kursName, opts, pk, toast, ui} from './helfer.js';
@@ -103,8 +104,8 @@ export function renderSequenz() {
   const n = t => sumL(rows.filter(x => x.it?.typ === t));
   const L = stunden(k, sj, tage(sj)).filter(s => !s.grund), verf = sumL(L);
   const lp = cfg.themen.filter(x => x.on).reduce((a, x) => a + (Number(x.std) || 0), 0);
-  $('sqStats').innerHTML = [[verf, L.length !== verf ? `Stunden in ${L.length} Einheiten` : 'Stunden verfügbar'], [p ? n('stoff') : lp, p ? 'Stunden Unterricht' : 'Stunden laut Lehrplan'], [p ? n('uebung') + n('puffer') : Math.max(0, verf - lp), p ? 'Stunden Übung und Puffer' : 'Spielraum'], [p ? rows.filter(x => x.it && (x.it.typ === 'sa' || x.it.typ === 'ka' || x.it.ex)).length : '–', 'Leistungsnachweise']]
-    .map(([v, l]) => `<div class="stat"><b>${v}</b><span>${esc(l)}</span></div>`).join('');
+  fuelleKennzahlen($('sqStats'), [[verf, L.length !== verf ? `Stunden in ${L.length} Einheiten` : 'Stunden verfügbar'], [p ? n('stoff') : lp, p ? 'Stunden Unterricht' : 'Stunden laut Lehrplan'], [p ? n('uebung') + n('puffer') : Math.max(0, verf - lp), p ? 'Stunden Übung und Puffer' : 'Spielraum'], [p ? rows.filter(x => x.it && (x.it.typ === 'sa' || x.it.typ === 'ka' || x.it.ex)).length : '–', 'Leistungsnachweise']]
+    .map(([wert, label], i) => ({wert, label, akzent: i % 2 === 0})));
   if (!p) {
     const aus = sumL(stunden(k, sj, tage(sj)).filter(s => s.grund)), lnN = cfg.ln.length, thN = cfg.themen.filter(x => x.on && thema(x.id)).length;
     $('sqBody').innerHTML = `<ol class="steps">

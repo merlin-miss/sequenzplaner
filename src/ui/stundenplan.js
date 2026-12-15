@@ -2,6 +2,7 @@
 import {heute} from '../core/datum.js';
 import {sjInfo, sjLabel} from '../core/schuljahr.js';
 import {klassenSj} from '../core/stunden.js';
+import {fuelleKennzahlen} from './bausteine.js';
 import {$, esc, fachName, kLabel, ui} from './helfer.js';
 import {WT, zeiten} from './planung.js';
 
@@ -28,7 +29,7 @@ export function renderStundenplan() {
   $('spTitel').textContent = kSel ? kLabel(kSel) : 'Stundenplan';
   $('spEyebrow').textContent = 'Stundenplan · Schuljahr ' + sjLabel(ui.sj);
   $('spSub').textContent = kSel ? `${fachName(kSel.fach)}${kSel.wechsel ? ' · ab 2. Halbjahr anderer Plan' : ''}` : 'Alle Klassen übereinander. Wer zur selben Stunde unterrichtet, steht in derselben Zelle.';
-  $('spStats').innerHTML = [[eintraege.length, 'Wochenstunden', ''], [sel.filter(k => imHj(k, hj)).length, mehrere ? 'Klassen' : 'Klasse', '']].map(([n, l, c]) => `<div class="stat${c}"><b>${n}</b><span>${esc(l)}</span></div>`).join('');
+  fuelleKennzahlen($('spStats'), [{wert: eintraege.length, label: 'Wochenstunden', akzent: true}, {wert: sel.filter(k => imHj(k, hj)).length, label: mehrere ? 'Klassen' : 'Klasse'}]);
   $('spStats').hidden = false;
   $('spHj').innerHTML = teilt ? `<div class="seg2" role="group" aria-label="Halbjahr wählen">${[[1, '1. Halbjahr'], [2, '2. Halbjahr']].map(([n, t]) => `<button type="button" data-act="spHj" data-v="${n}" aria-pressed="${hj === n}">${t}</button>`).join('')}</div>` : '';
 

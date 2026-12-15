@@ -103,7 +103,7 @@ await p.evaluate(() => location.hash = '#woche'); await p.waitForTimeout(400);
 await p.click('#wKlassen [data-v=""]'); await p.waitForTimeout(300);
 pruefe(await p.locator('.ampl .ampc').count() === 3, 'Woche: Ampel je Klasse');
 /* Wochenplan (Redesign): Kennzahlen, Navigation mit Grenzen, Stundenblöcke umschalten, To-dos */
-pruefe(await p.locator('#wStats .stat').count() === 3 && /Meine Woche/.test(await p.textContent('#wTitel')), 'Woche: Überschrift „Meine Woche“ und drei Kennzahlen');
+pruefe(await p.locator('#wStats .kz').count() === 3 && /Meine Woche/.test(await p.textContent('#wTitel')), 'Woche: Überschrift „Meine Woche“ und drei Kennzahlen');
 pruefe(/^KW \d+$/.test(await p.textContent('.wplan .kwl')) && /^\d\d\.\d\d\. – \d\d\.\d\d\.\d{4}$/.test(await p.textContent('.wplan .zr')), 'Woche: Kopfleiste mit KW und Zeitraum');
 if (process.env.SCREENSHOTS) await p.screenshot({path: process.env.SCREENSHOTS + '/woche-alle.png', fullPage: true});
 /* Navigation ohne Grenze: weit in die Zukunft und Vergangenheit, Leerzustand statt Fehler */
