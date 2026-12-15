@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup · Klasse anlegen, kompakt für Laptops</title>
+<style>
+:root{color-scheme:light;--bg:#faf6f5;--card:#fff;--ink:#22101a;--mut:#6e5a63;--line:#efe3e5;--pan:#f8eff0;--blue:#e11d48;--violet:#f97316;--grad:linear-gradient(135deg,var(--violet),var(--blue));--ok-bg:#e3f6ec;--ok-line:#9fdcbb;--ok-ink:#17724a;--warn-bg:#fff6e0;--warn-line:#f3d58a;--soft:color-mix(in srgb,var(--blue) 9%,var(--card));--r:20px;--sh2:0 10px 30px -12px rgb(90 20 45/.22),0 2px 6px rgb(15 20 40/.06)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:Sora,Inter,system-ui,sans-serif;margin:0;letter-spacing:-.02em;line-height:1.15}
+.note{max-width:980px;margin:18px auto 0;padding:0 16px;color:var(--mut);font-size:14px}
+.note b{color:var(--ink)}.demo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.demo button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+.demo button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.stage{display:grid;place-items:center;padding:12px}
+.dlg{width:min(760px,100%);height:var(--h,640px);max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:var(--card);border-radius:var(--r);box-shadow:var(--sh2);overflow:hidden;border:1px solid var(--line)}
+.dh{padding:16px 24px 0}.dh h2{font-size:20px}
+.steps{display:flex;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+.steps li{flex:1;font-size:12.5px;font-weight:600;color:var(--mut);border-top:4px solid var(--line);padding-top:7px}
+.steps li.on{color:var(--blue);border-color:var(--blue)}.steps li.done{color:var(--ok-ink);border-color:var(--ok-line)}
+.steps li small{display:block;font-weight:400}
+.db{padding:14px 24px;flex:1;overflow:auto}.db p.lead{margin:0 0 10px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}.g4{display:grid;grid-template-columns:1.5fr 1.5fr .8fr 1fr;gap:10px 12px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:10px;align-items:end}.full{grid-column:1/-1}
+label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:4px}
+input,select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;min-height:40px}.more{display:flex;margin:2px auto 0;width:56px;height:24px;border:0;background:none;border-radius:8px;color:var(--mut);opacity:.7;cursor:pointer;align-items:center;justify-content:center}.more:hover{opacity:1;background:var(--pan)}.more svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}.more[aria-expanded=true] svg{transform:rotate(180deg)}.plh{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}.plh label{margin:0}.plh .sk{margin-left:auto}
+.pl{display:grid;grid-template-columns:34px repeat(5,1fr);gap:4px;font-size:12px;color:var(--mut)}
+.pl b{text-align:center;font-weight:600;align-self:center}
+.pl span{height:24px;border-radius:7px;background:var(--pan);border:1px solid var(--line)}.pl span.on{background:var(--grad);border-color:transparent}
+.foto{border:1.5px dashed var(--line);border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;color:var(--mut);font-size:14px;margin-bottom:10px}
+.box{border-radius:14px;padding:14px 16px;border:1px solid var(--line);background:var(--pan);margin-bottom:12px}
+.box.ok{background:var(--ok-bg);border-color:var(--ok-line)}.box.warn{background:var(--warn-bg);border-color:var(--warn-line)}
+.box h3{font-size:16px;margin-bottom:4px}.box p{margin:2px 0 8px;font-size:14px}
+.lb{display:grid;gap:4px;margin:8px 0 0;padding:0;list-style:none;font-size:14px}
+.lb li{display:flex;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px}.lb li i{margin-left:auto;font-style:normal;color:var(--mut)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 16px;min-height:44px;font-weight:600;cursor:pointer}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.btn.pri{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 8px 20px -8px color-mix(in srgb,var(--blue) 70%,transparent)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.ln{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:6px;background:var(--card)}
+.ln .t{font-weight:600}.ln .w{margin-left:auto;color:var(--mut);font-size:14px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:8px}.chk input{width:18px;min-height:0}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.facts span{background:var(--soft);border-radius:12px;padding:8px 14px;font-size:13px;color:var(--mut)}.facts b{display:block;font-size:20px;color:var(--ink)}
+.df{display:flex;gap:8px;padding:10px 24px;border-top:1px solid var(--line);background:var(--pan);align-items:center}.df .sp{flex:1}
+.later{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;font-size:14px}
+.sk{font-size:13px;color:var(--mut)}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.steps li small{display:none}}
+</style></head><body>
+<div class="note"><b>Mockup: Klasse anlegen, kompakt für Laptops.</b> Alle vier Schritte haben dieselbe feste Höhe von 640 px (heute: rund 990 px, am Laptop muss man scrollen). Schritt 1 ist gestrafft: Fach, Kursart, Stufe und Name stehen in einer Zeile, der Stundenplan zeigt zuerst die Stunden 1 bis 6 und lässt sich über den kleinen Pfeil darunter auf 10 ausklappen.
+<div class="demo">Lehrplan für das Fach: <button data-lp="da" aria-pressed="true">liegt vor</button><button data-lp="eigen" aria-pressed="false">nur eigene Themen</button><button data-lp="fehlt" aria-pressed="false">fehlt</button></div></div>
+<div class="stage"><div class="dlg" id="dlg"></div></div>
+<script>
+let s=1,lp='da',rows=6;
+const slots=[[1,1],[1,2],[3,3],[4,5]];
+const plan=()=>{let h='<div class="pl"><b></b>'+['Mo','Di','Mi','Do','Fr'].map(t=>`<b>${t}</b>`).join('');for(let r=1;r<=rows;r++){h+=`<b>${r}.</b>`;for(let t=1;t<=5;t++)h+=`<span class="${slots.some(x=>x[0]==t&&x[1]==r)?'on':''}"></span>`}return h+'</div>'};
+const T=['Klasse','Lehrplan','Leistungsnachweise','Fertig'], U=['Fach, Stunden','Themen','Termine','Erzeugen'];
+const body={
+1:()=>`<div class="g4"><div><label>Fach</label><select><option>Wirtschaft und Recht</option></select></div><div><label>Kursart</label><select><option>Regulärer Unterricht</option></select></div>
+<div><label>Jgst.</label><input value="9"></div><div><label>Name</label><input value="a"></div></div>
+<div style="margin-top:12px"><div class="plh"><label>Stunden im Stundenplan</label><span class="sk">Antippen · gewählt: 4 Wochenstunden</span></div>
+<div class="foto" style="padding:6px 12px;margin-bottom:6px">📷 Oder Foto/Screenshot vom Stundenplan: die KI kreuzt die Stunden an</div>${plan()}
+<button type="button" class="more" id="more" aria-expanded="${rows>6}" aria-label="${rows>6?'Stunden 7 bis 10 ausblenden':'Weitere Stunden 7 bis 10 anzeigen'}" title="${rows>6?'Weniger Stunden':'Weitere Stunden'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+<div class="g2"><div><label>Zeitraum</label><select><option>Ganzes Schuljahr</option></select></div><label class="chk" style="margin:0 0 10px"><input type="checkbox"> Ab dem 2. Halbjahr anderer Stundenplan</label></div>`,
+2:()=>{
+ if(lp=='da')return`<p class="lead">Für <b>Wirtschaft und Recht · Jahrgangsstufe 9</b> gibt es schon einen Lehrplan. Du musst nichts eingeben.</p>
+ <div class="box ok"><h3>✓ Lehrplan gespeichert · 4 Lernbereiche · 66 Std.</h3><ul class="lb"><li>LB 1 Wirtschaftsordnung <i>ca. 18 Std.</i></li><li>LB 2 Staatliche Wirtschaftspolitik <i>ca. 14 Std.</i></li><li>LB 3 Rechtsgeschäfte <i>ca. 20 Std.</i></li><li>LB 4 Berufsausbildung <i>ca. 14 Std.</i></li></ul></div>
+ <p class="sk">Alle Lernbereiche sind vorgewählt. Reihenfolge und Stunden stellst du nachher in der Planung ein.</p>
+ <div class="acts"><button class="btn sm">Stattdessen Sequenz einer anderen Klasse übernehmen</button></div>`;
+ if(lp=='eigen')return`<p class="lead">Für <b>Wirtschaft und Recht · Jahrgangsstufe 9</b> gibt es noch keinen Lehrplan, aber du hast dazu schon Themen eingetragen.</p>
+ <div class="box warn"><h3>3 selbst eingetragene Themen</h3><p>Markt und Preis · Verbraucherschutz · Kaufvertrag. Das sieht aus wie ein Lehrplan.</p><div class="acts"><button class="btn sm pri">Als Lehrplan übernehmen</button><button class="btn sm">Lieber den echten Lehrplan einfügen</button></div></div>
+ <div class="acts"><button class="btn sm">Lehrplantext einfügen</button><button class="btn sm">KI-Prompt kopieren</button><button class="btn sm">Sequenz einer anderen Klasse übernehmen</button></div>`;
+ return`<p class="lead">Für <b>Wirtschaft und Recht · Jahrgangsstufe 9</b> liegt noch kein Lehrplan vor. Drei Wege:</p>
+ <div class="box"><h3>1 · Lehrplantext einfügen</h3><p>Von lehrplanplus.bayern.de kopieren und hier einfügen. Das Programm erkennt die Lernbereiche.</p><div class="acts"><button class="btn sm pri">Text einfügen …</button><button class="btn sm">KI-Prompt kopieren</button></div></div>
+ <div class="box"><h3>2 · Sequenz einer anderen Klasse übernehmen</h3><p>Zum Beispiel von der Parallelklasse oder aus dem letzten Schuljahr.</p><button class="btn sm">Von Klasse wählen …</button></div>
+ <div class="box"><h3>3 · Themen selbst eintragen</h3><p>Ein Thema pro Zeile, wenn du magst mit Stunden („Kaufvertrag; 12“).</p><button class="btn sm">Themen eintragen …</button></div>`},
+3:()=>`<p class="lead">Vorschläge nach deiner Regel für Wirtschaft und Recht. Du musst nur bestätigen oder ändern. Die Termine kannst du später in der Planung festlegen.</p>
+<div class="ln"><span class="t">1. Kurzarbeit</span><span class="w">Ende 1. Halbjahr · 30 min</span><button class="btn sm">ändern</button></div>
+<div class="ln"><span class="t">2. Kurzarbeit</span><span class="w">Mitte 2. Halbjahr · 30 min</span><button class="btn sm">ändern</button></div>
+<div class="ln"><span class="t">1 Schulaufgabe</span><span class="w">vor den Pfingstferien · 45 min</span><button class="btn sm">ändern</button></div>
+<div class="chk"><input type="checkbox" checked> Regeln für dieses Fach als Standard merken, damit die nächste Klasse sie gleich hat</div>`,
+4:()=>`<p class="lead">Das ist der Plan für die <b>9a</b>. Mit „Anlegen und planen“ wird die Klasse gespeichert und die Sequenz erzeugt.</p>
+<div class="facts"><span><b>118</b>Stunden im Schuljahr</span><span><b>6</b>fallen aus (Ferien, Termine)</span><span><b>4</b>pro Woche</span></div>
+<div class="box ok"><h3>${lp=='da'?'4 Lernbereiche':lp=='eigen'?'3 eigene Themen':'Themen aus Sequenz der Parallelklasse'} · 3 Leistungsnachweise</h3><p>Verteilt auf alle Termine, mit Übung vor jeder Schulaufgabe und Puffern vor den Ferien. Danach folgt die Prüfung der Lehrplanabdeckung.</p></div>
+<div class="chk"><input type="checkbox" checked> Stundenthemen und Lernziele gleich mit KI formulieren (dauert etwa eine halbe Minute je Thema)</div>`};
+function draw(){
+ const el=document.getElementById('dlg');
+ el.innerHTML=`<div class="dh"><h2>Klasse anlegen und planen</h2><ol class="steps">${T.map((t,i)=>`<li class="${i+1==s?'on':i+1<s?'done':''}">${i+1<s?'✓ ':''}${i+1}. ${t}<small>${U[i]}</small></li>`).join('')}</ol></div>
+ <div class="db">${body[s]()}</div>
+ <div class="df">${s>1?'<button class="btn" data-n="-1">Zurück</button>':''}<span class="sp"></span>${s<4?`<button class="btn pri" data-n="1">Weiter</button>`:'<button class="btn pri" data-done>Anlegen und planen</button>'}</div>`;
+ const mo=el.querySelector('#more');if(mo)mo.onclick=()=>{rows=rows>6?6:10;draw()};
+ el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{s+= +b.dataset.n;draw()});
+ const d=el.querySelector('[data-done]');if(d)d.onclick=()=>{el.querySelector('.db').innerHTML='<div class="box ok"><h3>✓ Fertig</h3><p>9a ist angelegt, die Sequenz ist erzeugt (112 Einheiten, 3 Leistungsnachweise). Du landest jetzt in der Planung der 9a.</p></div>'};
+ const x=el.querySelector('[data-x]');if(x)x.onclick=()=>{el.querySelector('.db').innerHTML='<div class="box"><h3>Klasse gespeichert, ohne Planung</h3><p>Die 9a erscheint im Stundenplan und Kalender. In der Klassenliste steht „Planung öffnen“, um später weiterzumachen.</p></div>'};
+}
+document.querySelectorAll('[data-lp]').forEach(b=>b.onclick=()=>{lp=b.dataset.lp;document.querySelectorAll('[data-lp]').forEach(c=>c.setAttribute('aria-pressed',c==b));draw()});
+draw();
+</script></body></html>

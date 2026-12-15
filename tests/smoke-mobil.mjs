@@ -113,6 +113,15 @@ pruefe(ln8a === '3 Schulaufgaben 2 Kurzarbeiten 4 Stegreifaufgaben', 'Schritt 3 
 /* spätere Klasse im selben Fach und derselben Jahrgangsstufe: Lehrplan ist schon da */
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(400);
 await p.click('#klTitel ~ [data-act=klNeu]'); await p.waitForTimeout(300);
+/* Stundenplan: zuerst Stunde 1 bis 6, weitere hinter einem Pfeil; belegte Stunden darunter halten ihn offen */
+const mehr = p.locator('#dlg fieldset[data-k=slots] [data-planmehr]'), tief = () => p.locator('#dlg fieldset[data-k=slots] label[title="Mo 8. Stunde"]');
+pruefe(await mehr.isVisible() && await p.locator('#dlg fieldset[data-k=slots] label[title="Mo 6. Stunde"]').isVisible() && !(await tief().isVisible()) && (await mehr.getAttribute('aria-expanded')) === 'false', 'Assistent: Stundenplan zeigt zuerst 1 bis 6, dahinter ein Pfeil');
+await mehr.click(); await p.waitForTimeout(150);
+pruefe(await tief().isVisible() && (await mehr.getAttribute('aria-expanded')) === 'true', 'Pfeil klappt die Stunden 7 bis 10 auf');
+await tief().click(); await mehr.click(); await p.waitForTimeout(150);
+pruefe(await tief().isVisible(), 'Pfeil klappt nicht zu, solange unten Stunden angekreuzt sind');
+await tief().click(); await mehr.click(); await p.waitForTimeout(150);
+pruefe(!(await tief().isVisible()), 'Pfeil klappt wieder zu');
 await p.selectOption('#f-fach', 'D'); await p.fill('#f-jgst', '8'); await p.fill('#f-name', 'b');
 await p.locator('#dlg label[title="Fr 4. Stunde"]').first().click();
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);

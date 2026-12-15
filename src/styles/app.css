@@ -172,7 +172,7 @@ dialog.wizard{border-radius:16px;max-height:calc(100dvh - 32px);overflow:auto}
 .wzuntertitel{font-size:13px;margin:4px 0 0}
 .wzabbr{position:absolute;top:0;right:0;border:0;background:none;padding:4px;color:var(--mut);font-size:13px;text-decoration:underline;cursor:pointer;min-height:0}
 /* Fenster: nur so hoch wie der höchste Schritt; die Schritte stehen nebeneinander und gleiten über transform */
-.wzfenster{overflow:clip;position:relative;margin-top:16px}
+.wzfenster{overflow:clip;position:relative;margin-top:16px;margin-bottom:16px}
 .wzstreifen{display:flex;height:100%;width:100%;will-change:transform}
 .wzschritt{flex:0 0 100%;min-width:0;height:100%;overflow:visible;outline:none}
 .wzschritt.blende{animation:wzblende .15s ease-out}
@@ -185,10 +185,22 @@ dialog.wizard{border-radius:16px;max-height:calc(100dvh - 32px);overflow:auto}
 .wzform .hint{font-size:12px}
 .wzeinl{margin:0}
 .wzform .plan{gap:3px}
+/* Stundenplan: zuerst die Stunden 1 bis 6, weitere hinter einem dezenten Pfeil */
+fieldset[data-zeilen]:not([data-offen]) .plan .mehr{display:none}
+.planmehr{display:flex;align-items:center;justify-content:center;margin:2px auto 0;width:56px;height:24px;min-height:0;padding:0;border:0;border-radius:8px;background:none;color:var(--mut);opacity:.7;cursor:pointer}
+.planmehr:hover{opacity:1;background:var(--pan)}
+.planmehr svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+fieldset[data-offen] .planmehr svg{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){.planmehr svg{transition:none}}
+/* Assistent, Schritt 1: Fach, Kursart, Stufe und Name in einer Zeile, Stundenanzahl neben der Überschrift */
+.wzform .gen.wzk{gap:12px 14px}
+.wzform .gen.wzk legend{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:12px}
+.wzform .gen.wzk .planN{font-size:12px;font-weight:400;color:var(--mut)}
+@media(min-width:640px){.wzform .gen.wzk{grid-template-columns:minmax(0,2.7fr) minmax(0,2.9fr) minmax(0,1.6fr) minmax(0,1.8fr)}.wzk select{font-size:14px;padding-left:12px}.wzk .vorwort input{width:auto;flex:1 1 0;min-width:0}}
 .wzform .plan label{height:30px}
 .wzform .plan label::after{display:none}
 .wzform .plan label:has(input:checked){background:var(--accent);border-color:var(--accent)}
-.wzfuss{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:16px;border-top:1px solid var(--line)}
+.wzfuss{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:16px;border-top:1px solid var(--line);position:sticky;bottom:-20px;margin-bottom:-20px;padding-bottom:20px;background:var(--card);z-index:2}
 .wzluft{flex:1}
 .wztrenn{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:13px}
 .wztrenn.zweit{margin:20px 0}
