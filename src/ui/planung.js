@@ -38,6 +38,8 @@ export function cfgFuer(k) {
 }
 
 /* Farbnummern der Themen einer Planung: gespeichert, damit sie beim Verschieben stabil bleiben. Neue Themen bekommen die nächste Nummer. */
+/* Datum der Stundenliste immer als xx.xx (zweistellige Tage und Monate), Wochentag davor */
+const kurzDz = s => kurzD(s).replace(/(\d+)\.(\d+)\.$/, (_, t, m) => t.padStart(2, '0') + '.' + m.padStart(2, '0') + '.');
 const schreibt = new Set();
 export function farbNr(k, p) {
   if (!p) return {};
@@ -198,7 +200,7 @@ export function renderSequenz() {
     if (prev) for (const f of sj.ft || []) if (f.aktiv && f.d > prev && f.d <= x.d && !grundTage.has(f.d) && !(sj.ferien || []).some(g => f.d >= g.von && f.d <= g.bis)) h += `<tr class="fr feier"${hid}><td colspan="5" style="background:${hatch(FEST.feiertag.muster)};color:${FEST.feiertag.text}">${esc(f.n)} · ${esc(kurzD(f.d))}</td></tr>`;
     if (prev && prev <= sj.hj && x.d > sj.hj) h += `<tr class="fr"${hid}><td colspan="5">Ende des 1. Halbjahres · ${esc(langD(sj.hj))}</td></tr>`;
     prev = x.d;
-    const past = x.d < hd, dz = g => `<td class="pl-g">${g}</td><td class="pl-d" data-l="Datum">${esc(kurzD(x.d))}<span class="pl-std">${esc(stdLabel(x))}</span></td>`;
+    const past = x.d < hd, dz = g => `<td class="pl-g">${g}</td><td class="pl-d" data-l="Datum">${esc(kurzDz(x.d))}<span class="pl-std">${esc(stdLabel(x))}</span></td>`;
     /* Griff nur für Stunden ab heute, vergangene Stunden haben die Abhaken-Checkbox */
     const g = !x.it || x.grund || past ? '' : verschiebbar(x, hd) ? `<button class="grip" data-grip="${esc(x.it.id)}" aria-label="Stunde verschieben: Enter, dann Pfeiltasten, Enter bestätigt" title="Ziehen zum Verschieben, oder Enter und Pfeiltasten">⠿</button>` : '';
     if (x.grund) { h += `<tr class="pl-r aus"${hid}>${dz('')}<td data-l="Art"><span class="tag leer">fällt aus</span></td><td class="pl-th" data-l="Inhalt"><span class="it">${esc(x.grund)}</span></td><td class="pl-c"></td></tr>`; continue; }
