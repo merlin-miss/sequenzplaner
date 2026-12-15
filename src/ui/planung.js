@@ -192,7 +192,7 @@ export function renderSequenz() {
     if (prev) for (const f of sj.ft || []) if (f.aktiv && f.d > prev && f.d <= x.d && !grundTage.has(f.d)) h += `<tr class="fr feier"${hid}><td colspan="5" style="background:${hatch(FEST.feiertag.muster)}">${esc(f.n)} · ${esc(kurzD(f.d))}</td></tr>`;
     if (prev && prev <= sj.hj && x.d > sj.hj) h += `<tr class="fr"${hid}><td colspan="5">Ende des 1. Halbjahres · ${esc(langD(sj.hj))}</td></tr>`;
     prev = x.d;
-    const past = x.d < hd, dz = g => `<td class="pl-g">${g}</td><td class="pl-d" data-l="Datum" title="${esc(stdLabel(x))}">${esc(kurzD(x.d))}</td>`;
+    const past = x.d < hd, dz = g => `<td class="pl-g">${g}</td><td class="pl-d" data-l="Datum">${esc(kurzD(x.d))}<div class="sm">${stdLabel(x)}</div></td>`;
     /* Griff nur für Stunden ab heute, vergangene Stunden haben die Abhaken-Checkbox */
     const g = !x.it || x.grund ? '' : past ? ckBtn(k, x) : verschiebbar(x, hd) ? `<button class="grip" data-grip="${esc(x.it.id)}" aria-label="Stunde verschieben: Enter, dann Pfeiltasten, Enter bestätigt" title="Ziehen zum Verschieben, oder Enter und Pfeiltasten">⠿</button>` : '';
     if (x.grund) { h += `<tr class="pl-r aus"${hid}>${dz('')}<td data-l="Art"><span class="tag leer">fällt aus</span></td><td class="pl-th" data-l="Inhalt"><span class="it">${esc(x.grund)}</span></td><td class="pl-c"></td></tr>`; continue; }
