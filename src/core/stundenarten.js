@@ -21,8 +21,8 @@ export function artenListe(gespeichert) {
 }
 
 /* ID der Standardart, wenn an der Stunde keine Art gewählt ist:
-   erste Unterrichtsstunde eines Themas → Einführung, weitere → Erarbeitung, Übung → Übung */
-export const artStandard = (it, erste = false) => it.typ === 'uebung' ? 'ue' : erste ? 'ein' : 'erarb';
+   erste Unterrichtsstunde eines Themas → Einführung, weitere → Erarbeitung, Übung → Übung, Wiederholung vor einer Schulaufgabe → Wiederholung */
+export const artStandard = (it, erste = false) => it.typ === 'uebung' ? (/^Wiederholung/i.test(it.titel || '') ? 'wh' : 'ue') : erste ? 'ein' : 'erarb';
 
 /* Art einer Stunde {id, n}. Eine gelöschte oder unbekannte Art fällt auf die Standardart zurück. */
 export function artFuer(it, liste = STANDARD_ARTEN, erste = false) {

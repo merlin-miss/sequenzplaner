@@ -31,6 +31,7 @@ import {ichKannDlg, ichKannPdf, ichKannText, spiralKi, vertretungDlg, vertretung
 import {drag, initVerschieben1, merk, planSetzen, rueckgaengig} from './ui/verschieben.js';
 import {alleAb, editItem, ist, kbText, kopieren, pufNutz, pufferNutzen, stundeVon, wocheSchritt, wocheStart, wocheText} from './ui/woche.js';
 import {initVersion} from './ui/version.js';
+import {initStundenUi} from './ui/stunden-ui.js';
 import {initStundenpopup} from './ui/stundenpopup.js';
 import {stundeOeffnen, stundeOeffnenNachId} from './ui/stundenpopup.js';
 
@@ -43,6 +44,7 @@ initKi1();
 initSuche1();
 initHilfeTasten1();
 initStundenpopup();
+initStundenUi();
 initVersion();
 
 document.addEventListener('click', async ev => {

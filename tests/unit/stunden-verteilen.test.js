@@ -20,6 +20,7 @@ describe('Stundenarten', () => {
     expect(artStandard({typ: 'stoff'}, true)).toBe('ein');
     expect(artStandard({typ: 'stoff'}, false)).toBe('erarb');
     expect(artStandard({typ: 'uebung'}, true)).toBe('ue');
+    expect(artStandard({typ: 'uebung', titel: 'Wiederholung und Übung zur 1. Schulaufgabe'})).toBe('wh');
   });
   it('gewählte Art zählt, eine gelöschte fällt auf die Standardart zurück', () => {
     expect(artFuer({typ: 'stoff', art: 'vt'}).n).toBe('Vertiefung');

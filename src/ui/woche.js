@@ -243,7 +243,7 @@ export function editItem(k, p, id) {
   const {rows} = zuordnen(k, p), row = rows.find(x => x.it === it);
   const lw = an('korr') ? lnWochen(it.id) : {}, L = rows.map(x => { const n = lw[montag(x.d)] || []; return [key(x), kurzD(x.d) + ' ' + stdLabel(x) + (n.length ? ` · ⚠ ${n.length} weitere${n.length === 1 ? 'r' : ''} LN: ${n.join(', ')}` : '')]; });
   openForm(row && row.len > 1 ? 'Doppelstunde bearbeiten' : 'Stunde bearbeiten', [
-    {k: 'typ', l: 'Art', t: 'select', o: Object.entries(TYPEN).filter(([t]) => t !== 'frei').map(([t, x]) => [t, x.n])},
+    {k: 'typ', l: 'Typ', t: 'select', o: Object.entries(TYPEN).filter(([t]) => t !== 'frei').map(([t, x]) => [t, x.n])},
     {k: 'fix', l: 'Termin (nur für Schulaufgaben und Kurzarbeiten fest)', t: 'select', o: L},
     {k: 'titel', l: 'Stundenthema', full: true}, {k: 'ziele', l: 'Lernziele (eins pro Zeile)', t: 'area'}, {k: 'inhalte', l: 'Inhalte (eine pro Zeile)', t: 'area'}, {k: 'notiz', l: 'Notiz', t: 'area'}, {k: 'ha', l: 'Hausaufgabe', t: 'area'},
     {k: 'ex', l: 'Hier ist eine Stegreifaufgabe möglich', t: 'check', full: true},
@@ -251,6 +251,7 @@ export function editItem(k, p, id) {
   ], {...it, material: it.material || [], fix: it.fix || (row ? key(row) : ''), inhalte: (it.inhalte || []).join('\n'), ziele: (it.ziele || []).join('\n'), ex: !!it.ex}, async v => {
     const neu = {...it, typ: v.typ, titel: v.titel.trim(), inhalte: v.inhalte.split('\n').map(x => x.trim()).filter(Boolean), ziele: v.ziele.split('\n').map(x => x.trim()).filter(Boolean), notiz: v.notiz.trim(), ha: v.ha.trim(), ex: v.ex, material: v.material ?? it.material ?? []};
     if (v.typ === 'sa' || v.typ === 'ka') neu.fix = v.fix; else delete neu.fix;
+    if (neu.titel !== it.titel || neu.inhalte.length) delete neu.verteilt; /* selbst bearbeitet: nicht mehr „noch nicht verteilt“ */
     await planSetzen(p, p.items.map(x => x.id === id ? neu : x));
   }, async () => { await planSetzen(p, p.items.filter(x => x.id !== id), 'Gelöscht, alles Folgende rückt auf.'); },
   [...(app.ki && an('verlauf') && it.typ !== 'sa' && it.typ !== 'ka' && row ? [['Stundenverlauf (KI)', async () => { setTimeout(() => verlaufDlg(k.id + '|' + key(row)), 50); }]] : []), ['Puffer danach einfügen', async () => { const i = p.items.findIndex(x => x.id === id), items = [...p.items]; items.splice(i + 1, 0, {id: newId('i'), typ: 'puffer', titel: 'Puffer', inhalte: [], notiz: ''}); await planSetzen(p, items, 'Puffer eingefügt, alles Folgende rückt nach.'); }]]);

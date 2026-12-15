@@ -5,6 +5,7 @@ import {FEST, PALETTE_NAMEN, aufhellen, farbeCss, farbenNachholenWerte, themenFa
 import {kennzahlen, monatOffen, naechsteStunde, segmentArt, themaFuerSegmente, verschiebbar} from '../core/planung-ansicht.js';
 import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
 import {hjsVon, lnStandard, pruef, regelFuer, stdVorschlag, themenFuer, zuordnen} from '../core/sequenz.js';
+import {artFuer, ersteStunden} from '../core/stundenarten.js';
 import {hatDoppel, klassenSj, stunden} from '../core/stunden.js';
 import {fuelleKennzahlen, klassenfilter} from './bausteine.js';
 import {LNT, S, allg, plan, thema} from '../core/zustand.js';
@@ -13,7 +14,9 @@ import {$, an, app, esc, fachName, kLabel, kursName, opts, pk, toast, ui} from '
 import {verlaufHtml} from './ki.js';
 import {FB, ergHtml, lnArt, lnEntwHtml, lnMenu, vjHtml} from './ln.js';
 import {matChips} from './material.js';
+import {popZu} from './popover.js';
 import {put} from './speicher.js';
+import {artenAktuell, SVG_STIFT} from './stunden-ui.js';
 import {hist} from './verschieben.js';
 import {standHtml} from './woche.js';
 
@@ -74,15 +77,15 @@ function segStil(art, nr) {
   }
 }
 /* Typ-Tag einer Stunde für die Vorschau beim Verschieben */
-export const tagFuer = (k, p, it) => typTag(it);
-/* Typ-Tag einer Stunde: Bezeichnung und Stil (Unterricht mit Themenfarbe, Leistungsnachweise und Übung fest) */
-function typTag(it) {
+export const tagFuer = (k, p, it) => typTag(it, it.typ === 'stoff' ? it.themaId : undefined);
+/* Etikett einer Stunde: Bezeichnung und Stil. Unterricht und Übung tragen die Farbe ihres Lernbereichs (tid) und die Art als Text,
+   Schulaufgabe, Kurzarbeit und Puffer haben feste Farben. */
+function typTag(it, tid, arten = artenAktuell(), erste = false) {
   if (it.ist === 'weg') return ['fällt aus', LEER];
-  if (it.typ === 'stoff') { const f = themenFarbe(nrVon(it.themaId) ?? 0); return [TYPEN.stoff.n, `background:${f.tag.bg};color:${f.tag.text}`]; }
+  if (it.typ === 'stoff' || (it.typ === 'uebung' && tid)) { const f = themenFarbe(nrVon(tid ?? it.themaId) ?? 0); return [artFuer(it, arten, erste).n, `background:${f.tag.bg};color:${f.tag.text}`]; }
   if (it.typ === 'sa') return ['Schulaufgabe', tagCss(FEST.sa.tag)];
-  if (it.ex) return ['Stegreif', tagCss(FEST.ka.tag)];
   if (it.typ === 'ka') return ['Kurzarbeit', tagCss(FEST.ka.tag)];
-  if (it.typ === 'uebung') return [TYPEN.uebung.n, tagCss(FEST.ueb.tag)];
+  if (it.typ === 'uebung') return [artFuer(it, arten).n, tagCss(FEST.ueb.tag)];
   if (it.typ === 'puffer') return [TYPEN.puffer.n, LEER];
   return [TYPEN[it.typ]?.n || it.typ, LEER];
 }
@@ -140,6 +143,7 @@ export const busy = (t, fort = null) => {
 export const EXPORTE = [['pdf', 'PDF', 'Stundenliste zum Drucken'], ['xlsx', 'Excel', 'Tabelle dieser Klasse'], ['doc', 'Word', 'Stundenliste als Dokument'], ['csv', 'CSV', 'für andere Programme'], ['ics', 'Mac-Kalender', 'jede Stunde als Termin (.ics)'], ['svp', 'Stoffverteilungsplan', 'für die Fachbetreuung (PDF)'], ['json', 'Sicherungsdatei', 'kompletter Plan als JSON'], ['txt', 'Als Text kopieren', 'Stundenliste in die Zwischenablage']];
 
 export function renderSequenz() {
+  popZu();
   const k = pk();
   $('sqHead').hidden = !k;
   $('sqKlassen').innerHTML = klassenfilter({klassen: klassenSj(ui.sj).map(x => ({id: x.id, text: kLabel(x), markierung: `<i class="cdot${plan(x.id) ? ' ok' : ''}" title="${plan(x.id) ? 'Sequenz vorhanden' : 'noch keine Sequenz'}"></i>`})), aktiv: k?.id, extra: '<button type="button" class="chip add" data-act="klNeu">+ Klasse</button>'});
@@ -206,6 +210,7 @@ export function renderSequenz() {
     ${gehG ? `<p class="covsum">Bisher gehalten: <b>${gehG} von ${plG} Unterrichtsstunden</b> (${Math.round(gehG / Math.max(1, plG) * 100)} %).</p>` : ''}
     ${warn.map(w => `<div class="warn">${esc(w)}</div>`).join('')}</section>`;
   /* Stundenliste: Monate (automatisch eingeklappt), Ferien, Feiertage, Leistungsnachweise */
+  const arten = artenAktuell(), erste = ersteStunden(rows);
   const a = allg(), alle = [...rows.map((x, i) => ({...x, i})), ...Z.aus].filter(x => !fTh || x.it?.themaId === fTh).sort((x, y) => key(x).localeCompare(key(y)));
   let mon = '', prev = null, auf = true, h = '';
   for (const x of alle) {
@@ -223,7 +228,7 @@ export function renderSequenz() {
     const it = x.it;
     if (!it) { h += `<tr class="pl-r"${hid} data-k="${key(x)}">${dz(g)}<td data-l="Art"><span class="tag leer">frei</span></td><td class="pl-th hint" data-l="Inhalt">Noch nicht verplant</td><td class="pl-c"></td></tr>`; continue; }
     if (it.ist === 'weg') { h += `<tr class="pl-r aus weg"${hid} data-k="${key(x)}">${dz(g)}<td data-l="Art"><span class="tag leer">fällt aus</span></td><td class="pl-th" data-l="Inhalt"><span class="it">${esc(it.titel)}</span><div class="sm">Der geplante Stoff ist eine Einheit nach hinten gerückt.</div></td><td class="pl-c"></td></tr>`; continue; }
-    const th = thema(it.themaId), pr = pruef(rows, x.i), [tagTxt, tagStil] = typTag(it);
+    const th = thema(it.themaId), pr = pruef(rows, x.i), [tagTxt, tagStil] = typTag(it, tids[x.i], arten, erste.has(it.id));
     const ank = (it.typ === 'sa' || it.typ === 'ka') ? `<div class="sm">Spätestens ankündigen: ${esc(kurzD(add(x.d, -(it.typ === 'ka' ? a.ankuendigungKa : a.ankuendigung))))}</div>` : '';
     const prH = pr && pr.length ? `<div class="pr"><b>${it.ex ? 'Stegreifaufgabe möglich, prüft' : 'Prüfungsstoff'}:</b> ${pr.map(g => `<b>${esc(g.titel)}</b>${g.inhalte.length ? ' – ' + esc(g.inhalte.map(c => c.split(':')[0]).join('; ')) : ''}`).join(' · ')}</div>` : '';
     const istH = it.ist === 'teil' ? '<div class="pl-mt"><span class="tag amber">teilweise</span></div>' : '';
@@ -231,11 +236,12 @@ export function renderSequenz() {
     const istA = vorbei && it.typ !== 'sa' && it.typ !== 'ka' ? (it.gehalten ? `<button class="btn sm" data-act="ist" data-a="reset" data-v="${esc(k.id + '|' + key(x))}">Abhaken zurücknehmen</button>` : `<button class="btn sm" data-act="ist" data-a="teil" data-v="${esc(k.id + '|' + key(x))}" title="Rest wird in der nächsten Stunde nachgeholt">Nur teilweise geschafft</button><button class="btn sm" data-act="ist" data-a="weg" data-v="${esc(k.id + '|' + key(x))}" title="Der geplante Stoff rückt eine Stunde nach hinten">Ist ausgefallen</button>`)
       : !vorbei && it.typ !== 'sa' && it.typ !== 'ka' && !it.fix ? `<button class="btn sm" data-act="ist" data-a="weg" data-v="${esc(k.id + '|' + key(x))}" title="Der geplante Stoff rückt eine Stunde nach hinten">Fällt aus</button>` : '';
     const vtB = an('vertretung') && it.typ !== 'sa' && it.typ !== 'ka' && it.typ !== 'puffer' ? `<button class="btn sm" data-act="vtStunde" data-v="${esc(k.id + '|' + key(x))}">Vertretungsblatt</button>` : '';
-    const lk = it.typ === 'sa' || it.typ === 'ka', cls = ['pl-r', lk ? 'lk' : '', it.fix ? 'fix' : '', it.gehalten ? 'done' : '', past ? 'past' : '', key(x) === nxtKey ? 'pl-next' : '', offen.has(it.id) ? 'open' : ''].filter(Boolean).join(' ');
+    const lk = it.typ === 'sa' || it.typ === 'ka', cls = ['pl-r', lk ? 'lk' : '', it.verteilt === false ? 'offen-v' : '', it.fix ? 'fix' : '', it.gehalten ? 'done' : '', past ? 'past' : '', key(x) === nxtKey ? 'pl-next' : '', offen.has(it.id) ? 'open' : ''].filter(Boolean).join(' ');
+    const artKnopf = it.typ === 'stoff' || (it.typ === 'uebung' && tids[x.i]) ? `<button type="button" class="tag" style="${tagStil}" data-sw="art" data-v="${esc(it.id)}" aria-haspopup="dialog" aria-expanded="false" title="Art der Stunde ändern">${esc(tagTxt)}</button>` : `<span class="tag" style="${tagStil}">${esc(tagTxt)}</span>`;
     const mk = (it.ziele || []).length ? '<span class="mk" title="hat Lernziele">✓</span>' : '';
-    h += `<tr class="${cls}"${hid} data-k="${key(x)}">${dz(g)}<td class="pl-t" data-l="Art"><span class="tag" style="${tagStil}">${esc(tagTxt)}</span>${istH}${Z.konflikt.has(it.id) ? '<div class="pl-mt"><span class="tag red">verschoben, prüfen</span></div>' : ''}</td>
-      <td class="pl-th" data-l="Inhalt"><button class="tt" data-act="auf" data-v="${esc(it.id)}" aria-expanded="${offen.has(it.id)}"><span class="it">${esc(it.titel)}</span>${mk}</button><div class="det">${th && it.typ === 'stoff' ? `<div class="sm">${esc(th.titel)}</div>` : ''}${(it.ziele || []).length ? `<ul class="lz">${it.ziele.map(z => `<li>${esc(z)}</li>`).join('')}</ul>` : (it.typ === 'stoff' || it.typ === 'uebung') && app.ki ? '<div class="leerz">Noch keine Lernziele.<button class="btn" data-act="kiTitel">Mit KI ergänzen</button></div>' : ''}${(it.inhalte || []).length ? `<div class="sm">${esc(it.inhalte.join(' · '))}</div>` : ''}${verlaufHtml(it)}${it.notiz ? `<div class="sm" style="color:var(--ink)">${esc(it.notiz)}</div>` : ''}${it.istNotiz ? `<div class="sm" style="color:var(--ink)"><b>Gemacht:</b> ${esc(it.istNotiz)}</div>` : ''}${it.ha ? `<div class="sm" style="color:var(--ink)"><b>Hausaufgabe:</b> ${esc(it.ha)}</div>` : ''}${matChips(it)}${vjHtml(it)}${ergHtml(it)}${it.fb || it.fbNotiz ? `<div class="sm"><b>Rückmeldung:</b> ${esc([FB[it.fb], it.fbNotiz].filter(Boolean).join(' · '))}</div>` : ''}${ank}${prH}<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="itEdit" data-v="${esc(it.id)}">Stunde bearbeiten</button>${lnArt(it) ? `<details class="menu"><summary class="btn sm">${it.typ === 'sa' || it.typ === 'ka' ? 'Leistungsnachweis' : 'Stegreifaufgabe'}</summary><div class="pop">${lnMenu(k, x, it, esc(k.id + '|' + key(x)))}</div></details>` : ''}<button class="btn sm" data-act="kbIt" data-v="${esc(k.id + '|' + key(x))}" title="Stundenthema in die Zwischenablage, z. B. fürs digitale Klassenbuch">Thema kopieren</button>${vtB}${istA}</div></div></td>
-      <td class="pl-c"><button class="chev" data-act="auf" data-v="${esc(it.id)}" aria-expanded="${offen.has(it.id)}" aria-label="Details ein- und ausklappen"><span aria-hidden="true">⌄</span></button></td></tr>`;
+    h += `<tr class="${cls}"${hid} data-k="${key(x)}">${dz(g)}<td class="pl-t" data-l="Art">${artKnopf}${istH}${Z.konflikt.has(it.id) ? '<div class="pl-mt"><span class="tag red">verschoben, prüfen</span></div>' : ''}</td>
+      <td class="pl-th" data-l="Inhalt"><div class="pl-tr"><button class="tt" data-act="auf" data-v="${esc(it.id)}" aria-expanded="${offen.has(it.id)}"><span class="it">${esc(it.titel)}</span>${mk}</button></div><div class="pl-tm">${artKnopf}</div><div class="det">${th && it.typ === 'stoff' ? `<div class="sm">${esc(th.titel)}</div>` : ''}${(it.ziele || []).length ? `<ul class="lz">${it.ziele.map(z => `<li>${esc(z)}</li>`).join('')}</ul>` : (it.typ === 'stoff' || it.typ === 'uebung') && app.ki ? '<div class="leerz">Noch keine Lernziele.<button class="btn" data-act="kiTitel">Mit KI ergänzen</button></div>' : ''}${(it.inhalte || []).length ? `<div class="sm">${esc(it.inhalte.join(' · '))}</div>` : ''}${verlaufHtml(it)}${it.notiz ? `<div class="sm" style="color:var(--ink)">${esc(it.notiz)}</div>` : ''}${it.istNotiz ? `<div class="sm" style="color:var(--ink)"><b>Gemacht:</b> ${esc(it.istNotiz)}</div>` : ''}${it.ha ? `<div class="sm" style="color:var(--ink)"><b>Hausaufgabe:</b> ${esc(it.ha)}</div>` : ''}${matChips(it)}${vjHtml(it)}${ergHtml(it)}${it.fb || it.fbNotiz ? `<div class="sm"><b>Rückmeldung:</b> ${esc([FB[it.fb], it.fbNotiz].filter(Boolean).join(' · '))}</div>` : ''}${ank}${prH}<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="itEdit" data-v="${esc(it.id)}">Stunde bearbeiten</button>${lnArt(it) ? `<details class="menu"><summary class="btn sm">${it.typ === 'sa' || it.typ === 'ka' ? 'Leistungsnachweis' : 'Stegreifaufgabe'}</summary><div class="pop">${lnMenu(k, x, it, esc(k.id + '|' + key(x)))}</div></details>` : ''}<button class="btn sm" data-act="kbIt" data-v="${esc(k.id + '|' + key(x))}" title="Stundenthema in die Zwischenablage, z. B. fürs digitale Klassenbuch">Thema kopieren</button>${vtB}${istA}</div></div></td>
+      <td class="pl-c"><div class="pl-ci"><button type="button" class="pl-ed" data-sw="titel" data-v="${esc(it.id)}" title="Stundenthema ändern" aria-label="Stundenthema ändern">${SVG_STIFT}</button><button class="chev" data-act="auf" data-v="${esc(it.id)}" aria-expanded="${offen.has(it.id)}" aria-label="Details ein- und ausklappen"><span aria-hidden="true">⌄</span></button></div></td></tr>`;
     if (sicht.details) h += `<tr class="pl-dz"${hid}><td></td><td colspan="4"><b>Stundenthema:</b> ${esc(th?.titel || '–')} · <b>Ziel:</b> ${esc((it.ziele || []).join(' ') || 'noch nicht hinterlegt')}</td></tr>`;
   }
   if (ui.flash) { const fid = ui.flash, dir = ui.flashDir instanceof Map ? ui.flashDir : new Map(); setTimeout(() => {
@@ -311,4 +317,4 @@ function abdHtml(k, p, Z) {
     ${liste ? `<details class="abdl"><summary>Fehlende Punkte anzeigen</summary><ul>${liste}</ul><p class="hint">Tipp: Stunde bearbeiten und den Punkt bei „Inhalte“ ergänzen, oder unter „Themen und Prüfungen ändern“ mehr Stunden geben.</p></details>` : ''}</div>`;
 }
 /* nur die von der KI geänderten Felder übernehmen, damit Verschiebungen während der Anfrage erhalten bleiben */
-export const pick = x => ({titel: x.titel, ziele: x.ziele, inhalte: x.inhalte, ki: x.ki});
+export const pick = x => ({titel: x.titel, ziele: x.ziele, inhalte: x.inhalte, ki: x.ki, verteilt: x.verteilt});
