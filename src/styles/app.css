@@ -189,6 +189,7 @@ dialog.wizard{border-radius:16px;max-height:calc(100dvh - 32px);overflow:auto}
 .wzluft{flex:1}
 .wztrenn{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:13px}
 .wztrenn.zweit{margin:20px 0}
+.wzform .infol li{margin:10px 0}
 .wztrenn::before,.wztrenn::after{content:"";flex:1;height:1px;background:var(--line)}
 .lpkarte{position:relative;border:1px solid var(--line);border-radius:14px;padding:16px;background:color-mix(in srgb,var(--ink) 4%,var(--card))}
 .lpkarte h4{margin:0 0 4px;font-size:15px;font-weight:700}
