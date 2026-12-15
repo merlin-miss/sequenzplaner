@@ -5,6 +5,8 @@ import {feiertage} from './feiertage.js';
 import {AMTLICH} from '../data/ferien-by.js';
 import {S} from './zustand.js';
 
+/* Kennung des Schuljahrs, das im Jahr y beginnt: 2031 → „2031-32“ */
+export const sjId = y => y + '-' + String((y + 1) % 100).padStart(2, '0');
 export const sjLabel = id => id.slice(0, 4) + '/' + id.slice(5);
 export function sjListe() { return [...new Set([...Object.keys(AMTLICH), ...S.schuljahre.map(s => s.id)])].sort(); }
 /* Schuljahr von heute; liegen dafür noch keine Daten vor, nach dem Kalender (ab August zählt das neue) */

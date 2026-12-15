@@ -6,7 +6,9 @@
 const KOPF = /^\s*(?:[A-Za-zÄÖÜäöü]{1,6}\d{1,2})?\s*Lernbereich\s*(\d+)\s*[:.\-–—]?\s*(.*?)\s*$/i;
 const STD = /\(?\s*ca\.?\s*(\d+)\s*(?:Std|Stunden)\.?\s*\)?/i;
 const PUNKT = /^\s*(?:[•●○▪◦▫·*]|[-–—])\s+(.*)$/;
-const RAUSCHEN = /^(zurück|weiter|drucken|nach oben|seite drucken|digital|lehrplanplus.*|lehrplan\s*plus.*)$/i;
+const RAUSCHEN = /^(zurück|weiter|drucken|nach oben|seite drucken|digital|abschnitt hinzufügen|servicematerialien(\s*\(\d+\))?|lehrplanplus.*|lehrplan\s*plus.*)$/i;
+/* Beiwerk der Seite: Zeilen, bei denen auch die folgende Zeile (Aufzählung der Bereiche) nicht zum Lehrplantext gehört */
+const BEIWERK = /^(Prozessbezogene Kompetenzen|Gegenstandsbereiche)\b/i;
 /* ab hier folgt nicht mehr der Lehrplan (Seitenende von lehrplanplus.bayern.de) */
 const ENDE = /^(Weitere Informationen|©|Impressum|Das Angebot LehrplanPLUS)/i;
 const SSS = /^Die\s+Sch(?:ü|ue)lerinnen\s+und\s+Sch(?:ü|ue)ler\b[\s:,.…]*/i;
@@ -29,13 +31,17 @@ export function parseLehrplan(text) {
     /* Stundenangabe in der Zeile unter der Überschrift */
     if (!bl.std && bl.zeilen[0] && /^\(?\s*ca\.?\s*\d+\s*(Std|Stunden)/i.test(bl.zeilen[0].trim())) { bl.std = Number(bl.zeilen[0].match(STD)[1]); bl.zeilen.shift(); }
     const hatPunkte = bl.zeilen.some(z => PUNKT.test(z));
-    const k = [], i = []; let modus = 'k', letzte = null;
+    const k = [], i = []; let modus = 'k', letzte = null, weg = 0;
     for (const roh of bl.zeilen) {
       const z = roh.trim();
       if (!z || RAUSCHEN.test(z)) continue;
+      if (weg > 0) { weg--; continue; }
+      if (BEIWERK.test(z)) { weg = /:\s*$/.test(z) ? 1 : 0; continue; }
+      if (/^Übergreifende Ziele\b/i.test(z) && z.length < 40) { modus = 'x'; letzte = null; continue; }
       if (/^Kompetenzerwartungen?\b/i.test(z) && z.length < 40) { modus = 'k'; letzte = null; continue; }
       if (/^Inhalte\b/i.test(z) && z.length < 60 && !PUNKT.test(roh)) { modus = 'i'; letzte = null; continue; }
       if (SSS.test(z) && z.replace(SSS, '').trim().length < 3) { letzte = null; continue; }
+      if (modus === 'x') continue;
       const p = roh.match(PUNKT);
       const ziel = modus === 'k' ? k : i;
       if (p) { ziel.push(p[1].trim()); letzte = ziel; continue; }
@@ -64,6 +70,33 @@ export function lehrplanThemen(lb, {fach, jgst, kurs}) {
     titel: x.titel || `Lernbereich ${x.nr}`, kompetenzen: x.kompetenzen, inhalte: x.inhalte
   }));
 }
+
+/* ----- Lehrpläne verwalten: anzeigen, einzelne Lernbereiche ändern, als Text ausgeben ----- */
+/* Nummer des Lernbereichs: aus der ID („…-LB3“), sonst aus dem Text „Lernbereich 3: …“ */
+export const lbNummer = t => Number((String(t.id).match(/-LB(\d+)$/) || [])[1]) || Number((String(t.lernbereich).match(/Lernbereich\s*(\d+)/i) || [])[1]) || 0;
+/* Lernbereiche eines gespeicherten Lehrplans (ohne selbst eingetragene Themen), nach Nummer sortiert */
+export const lbStunden = t => std(t);
+export const lehrplanLernbereiche = (themen, key) => themen.filter(t => istLehrplan(t) && lpSchluessel(t) === key)
+  .sort((a, b) => (lbNummer(a) || 99) - (lbNummer(b) || 99) || String(a.id).localeCompare(String(b.id)));
+/* Lehrpläne zum Anzeigen: Gruppen, die mindestens einen Lernbereich haben, mit Anzahl und Stunden nur der Lernbereiche */
+export const lehrplanListe = themen => lehrplanGruppen(themen.filter(istLehrplan));
+const lbZeile = (nr, titel, s) => `Lernbereich ${nr}${titel ? ': ' + titel : ''}${s ? ` (ca. ${s} Std.)` : ''}`;
+/* geänderter Lernbereich; die Stunden stehen im Text „(ca. N Std.)“, ein früher gesetzter Wert std entfällt */
+export function lernbereichGeaendert(t, {titel, std: s, kompetenzen, inhalte}) {
+  const neu = {...t, titel: String(titel || '').trim(), kompetenzen: kompetenzen || [], inhalte: inhalte || []};
+  neu.lernbereich = lbZeile(lbNummer(t) || 1, neu.titel, Math.max(0, Math.round(Number(s) || 0)));
+  delete neu.std; return neu;
+}
+/* neuer, leerer Lernbereich am Ende des Lehrplans (feste ID wie beim Einfügen, damit Einfügen und Ändern zusammenpassen) */
+export function lernbereichNeu(themen, key) {
+  const lb = lehrplanLernbereiche(themen, key), z = lb[0]; if (!z) return null;
+  const nr = Math.max(0, ...lb.map(lbNummer)) + 1;
+  return {id: `lp-${z.fach}-${z.jgst}-${z.kurs || 'alle'}-LB${nr}`, lehrplan: true, fach: z.fach, jgst: z.jgst, kurs: z.kurs || '', lernbereich: lbZeile(nr, '', 0), titel: '', kompetenzen: [], inhalte: []};
+}
+/* Lehrplan wieder als einfügbarer Text (dasselbe Format, das „Lehrplan einfügen“ liest) */
+export const lehrplanAlsText = lb => lb.map(t => [lbZeile(lbNummer(t) || 1, t.titel, std(t)),
+  ...((t.kompetenzen || []).length ? ['Kompetenzerwartungen', 'Die Schülerinnen und Schüler', ...t.kompetenzen.map(x => '* ' + x)] : []),
+  ...((t.inhalte || []).length ? ['Inhalte zu den Kompetenzen', ...t.inhalte.map(x => '* ' + x)] : [])].join('\n')).join('\n\n');
 
 /* Kopf des kopierten Textes („Informatik 10 (NTG)“, „Gymnasium, Informatik, Jahrgangsstufe 10“), falls vorhanden */
 export function lehrplanKopf(text) {
@@ -163,3 +196,33 @@ REGELN
 6. Prüfe zum Schluss, ob Anzahl und Reihenfolge der Lernbereiche mit der Übersicht des Lehrplans übereinstimmen.`;
 }
 
+
+/* ----- Lehrplan per Link: Seite von lehrplanplus.bayern.de als Text lesen ----- */
+const ENTITAETEN = {nbsp: ' ', shy: '', auml: 'ä', ouml: 'ö', uuml: 'ü', Auml: 'Ä', Ouml: 'Ö', Uuml: 'Ü', szlig: 'ß', ndash: '–', mdash: '—', hellip: '…',
+  laquo: '«', raquo: '»', bdquo: '„', ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’', quot: '"', apos: "'", lt: '<', gt: '>'};
+/* HTML-Seite in Text mit einer Zeile je Block; ohne Browser-Schnittstellen, damit es überall und im Test läuft */
+export function htmlZuText(html) {
+  let t = String(html || '').replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1\s*>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+  t = t.replace(/<br\s*\/?>|<\/(?:p|div|li|h[1-6]|tr|td|th|section|article|ul|ol|table|header|footer|nav|button|dd|dt)\s*>|<(?:p|div|li|h[1-6]|tr|section|article|ul|ol|table|header|footer|nav)\b[^>]*>/gi, '\n').replace(/<[^>]+>/g, '');
+  t = t.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&([A-Za-z]+);/g, (m, n) => n in ENTITAETEN ? ENTITAETEN[n] : m).replace(/&amp;/g, '&');
+  return t.split('\n').map(z => z.replace(/[ \t\u00a0]+/g, ' ').trim()).filter(Boolean).join('\n');
+}
+/* nur https-Links auf Fachlehrpläne von lehrplanplus.bayern.de; liefert den bereinigten Link oder null */
+export function lehrplanLinkOk(text) {
+  let u; try { u = new URL(String(text || '').trim()); } catch { return null; }
+  if (u.protocol !== 'https:' || u.username || u.password || u.port) return null;
+  if (!/^(www\.)?lehrplanplus\.bayern\.de$/i.test(u.hostname) || !/^\/fachlehrplan\//.test(u.pathname)) return null;
+  return u.origin + u.pathname;
+}
+/* Seite laden und lesen; abrufen(url, optionen) ist fetch (Desktop: Tauri-Abruf ohne Browsersperre). Wirft Fehler mit verständlichem Text. */
+export async function lehrplanVonLink(link, abrufen) {
+  const url = lehrplanLinkOk(link);
+  if (!url) throw new Error('Das ist kein Link zu einem Fachlehrplan. Er beginnt mit https://www.lehrplanplus.bayern.de/fachlehrplan/ …');
+  let res;
+  try { res = await abrufen(url, {headers: {accept: 'text/html'}}); } catch { throw new Error('Die Lehrplan-Seite ist nicht erreichbar. Bitte die Internetverbindung prüfen.'); }
+  if (!res.ok) throw new Error(`Die Lehrplan-Seite hat mit Fehler ${res.status} geantwortet. Bitte den Link prüfen.`);
+  const text = htmlZuText(await res.text()), lb = parseLehrplan(text);
+  if (!lb.length) throw new Error('Auf der Seite wurden keine Lernbereiche gefunden. Der Link muss zu einem Fachlehrplan führen, zum Beispiel …/fachlehrplan/gymnasium/10/informatik.');
+  return {text, lb, url};
+}

@@ -2,9 +2,9 @@
 import {OH_URL, angleichen, ferienAusOH, ferienUnterschiede, ohZeitraum, partner, sjAusFerien} from '../core/alltag.js';
 import {TAGE, add, heute, key, kurzD, langD, newId, sumL, tageZw} from '../core/datum.js';
 import {wochentagDatum} from '../core/kalender.js';
-import {sjAktuell, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
+import {sjAktuell, sjId, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
 import {parseThemen} from '../core/fachvorlagen.js';
-import {lehrplanKopf, lehrplanLage, lehrplanPaket, lehrplanPasst, eigeneAlsLehrplan, istLehrplan, lehrplanPrompt, lehrplanThemen, lpSchluessel, lehrplanUebersicht, parseLehrplan} from '../core/lehrplan.js';
+import {lehrplanKopf, lehrplanLage, lehrplanVonLink, lehrplanPaket, lehrplanPasst, eigeneAlsLehrplan, istLehrplan, lehrplanPrompt, lehrplanThemen, lpSchluessel, lehrplanUebersicht, parseLehrplan} from '../core/lehrplan.js';
 import {themenFuer_, zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {ARTEN, S, allg, listen, plan} from '../core/zustand.js';
@@ -271,6 +271,23 @@ export async function ferienAuto() {
     try { const neu = await ohHolen(id); if (await ohSpeichern(id, neu)) toast(`Ferien für ${sjLabel(id)} von OpenHolidays übernommen.`); } catch { /* still: beim nächsten Mal wieder */ }
   }
 }
+/* Schuljahr hinzufügen (z. B. ein vergangenes oder ein weiter entferntes): nur das Beginnjahr angeben, Beginn und Ende sind vorbelegt,
+   die Ferien kommen auf Wunsch von OpenHolidays, sonst trägt man sie selbst ein */
+export function sjHinzufuegen() {
+  const spaet = Math.max(...sjAlle().map(id => Number(id.slice(0, 4))));
+  openForm('Schuljahr hinzufügen', [
+    {k: 'jahr', l: 'Das Schuljahr beginnt im Jahr', t: 'num', req: true, full: true},
+    ...(an('ferien') ? [{k: 'oh', l: 'Ferien von OpenHolidays holen', t: 'check', full: true}] : [])
+  ], {jahr: spaet + 1, oh: true}, async v => {
+    const y = Math.round(Number(v.jahr)), id = sjId(y);
+    if (!(y >= 2000 && y <= 2099)) { toast('Bitte ein Jahr zwischen 2000 und 2099 angeben.'); return false; }
+    if (sjAlle().includes(id)) { ui.sj = id; ui.klasse = ''; saveUi(); toast(`Das Schuljahr ${sjLabel(id)} gibt es schon, es ist jetzt geöffnet.`); return; }
+    const s = sjInfo(id); ui.sj = id; ui.klasse = ''; saveUi();
+    if (!(await put('schuljahre', {id, start: s.start, ende: s.ende, ferien: [], aus: []}))) return;
+    toast(`Schuljahr ${sjLabel(id)} hinzugefügt. Prüfe Beginn, Ende und Ferien.`);
+    if (v.oh) { try { await ohSpeichern(id, await ohHolen(id)); toast(`Schuljahr ${sjLabel(id)} hinzugefügt, die Ferien kommen von OpenHolidays.`); } catch { toast(`Schuljahr ${sjLabel(id)} hinzugefügt. Die Ferien gibt es online noch nicht, bitte selbst eintragen.`); } }
+  }, null, [], 'Hinzufügen');
+}
 export async function sjSpeichern(patch) { const s = sjInfo(ui.sj); await put('schuljahre', {id: ui.sj, start: s.start, ende: s.ende, hj: s.hj, ferien: s.ferien, aus: s.aus, ...patch}); }
 
 
@@ -320,7 +337,7 @@ export async function lehrplanSpeichern(ziel, text) {
 }
 const ziele = ziel => `${fachName(ziel.fach)}, Jgst. ${ziel.jgst}${ziel.kurs ? ' (' + kursName(ziel.kurs) + ')' : ''}`;
 export function lehrplanEinfuegen(vorgabe, danach) {
-  const L = listen(), d = {fach: vorgabe?.fach || L.faecher[0].k, jgst: vorgabe?.jgst || 8, kurs: vorgabe?.kurs ?? '', text: '', alle: false};
+  const L = listen(), d = {fach: vorgabe?.fach || L.faecher[0].k, jgst: vorgabe?.jgst || 8, kurs: vorgabe?.kurs ?? '', text: vorgabe?.text || '', alle: false};
   const dialog1 = () => {
     openForm('Lehrplan einfügen', [
       ...(vorgabe ? [] : [{k: 'fach', l: 'Fach', t: 'select', o: L.faecher.map(f => [f.k, f.n]), full: true}, {k: 'jgst', l: 'Jahrgangsstufe', t: 'num', req: true}, {k: 'kurs', l: 'Kursart', t: 'select', o: [['', 'alle Kursarten'], ...L.kurse.map(f => [f.k, f.n])]}]),
@@ -338,6 +355,7 @@ export function lehrplanEinfuegen(vorgabe, danach) {
     }, null, [], 'Weiter');
     const ta = $('f-text'); if (ta) ta.rows = 9;
     const f = $('dlg').querySelector('form');
+    linkKnopf(ta);
     promptKnopf(ta, () => vorgabe ? {fach: vorgabe.fach, jgst: vorgabe.jgst, kurs: vorgabe.kurs || ''} : {fach: f.elements.fach.value, jgst: Number(f.elements.jgst.value) || '', kurs: f.elements.kurs.value});
   };
   const dialog2 = (ziel, lb) => {
@@ -444,6 +462,35 @@ async function promptSchreiben(ziel, nach) {
     ta.value = text; ta.focus(); ta.select(); toast('Kopieren ging nicht automatisch. Der Text ist markiert: bitte mit Strg+C bzw. ⌘C kopieren.');
     return false;
   }
+}
+/* Lehrplan per Link laden (nur Desktop-App, die Seite erlaubt keinen Abruf aus dem Browser): Link-Feld über dem Textfeld.
+   Der geladene Text kommt ins Textfeld, Fach, Jahrgangsstufe und Kursart werden, wenn die Seite sie nennt, im Formular vorgewählt. */
+export function linkKnopf(ta) {
+  if (!ta || ta.closest('div').parentNode.querySelector('[data-lplink]')) return;
+  const wrap = ta.closest('div'), box = document.createElement('div'); box.className = 'full'; box.dataset.lplink = '1';
+  if (platform.name !== 'tauri') {
+    box.innerHTML = '<p class="hint" style="margin:0">Den Lehrplan per Link laden geht in der Mac- und Windows-App. Hier den Text der Seite kopieren und einfügen.</p>';
+    wrap.before(box); return;
+  }
+  box.innerHTML = '<label class="lbl" for="f-lplink">Oder per Link laden (Seite des Fachlehrplans auf lehrplanplus.bayern.de)</label><div class="acts" style="flex-wrap:nowrap"><input id="f-lplink" type="url" placeholder="https://www.lehrplanplus.bayern.de/fachlehrplan/gymnasium/10/informatik" style="flex:1"><button type="button" class="btn sm">Laden</button></div>';
+  wrap.before(box);
+  const inp = box.querySelector('input'), b = box.querySelector('button'), form = ta.closest('form');
+  const fehler = t => { box.querySelector('.fehl')?.remove(); if (t) { inp.classList.add('ungueltig'); inp.insertAdjacentHTML('afterend', `<p class="fehl" role="alert">${esc(t)}</p>`); } else inp.classList.remove('ungueltig'); };
+  const laden = async () => {
+    fehler(''); if (!inp.value.trim()) return fehler('Bitte den Link der Lehrplan-Seite einfügen.');
+    b.disabled = true; const alt = b.textContent; b.textContent = 'Lädt …';
+    try {
+      const r = await lehrplanVonLink(inp.value, (u, o) => platform.abrufen(u, o));
+      ta.value = r.text; ta.dispatchEvent(new Event('input', {bubbles: true}));
+      const k = lehrplanKopf(r.text), L = listen(), el = n => form?.elements?.[n];
+      const nach = (sel, liste, w) => { const o = liste.find(x => String(x.n).toLowerCase() === String(w || '').toLowerCase()); if (sel && o) sel.value = o.k; };
+      if (el('fach')) { nach(el('fach'), L.faecher, k.fach); if (k.jgst) el('jgst').value = k.jgst; nach(el('kurs'), L.kurse, k.kurs); }
+      toast(`${r.lb.length} ${r.lb.length === 1 ? 'Lernbereich' : 'Lernbereiche'} geladen. Mit „Weiter“ prüfen.`);
+    } catch (e) { fehler(e.message); } finally { b.disabled = false; b.textContent = alt; }
+  };
+  b.addEventListener('click', laden);
+  inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); laden(); } });
+  inp.addEventListener('input', () => fehler(''));
 }
 /* Knopf „KI-Prompt kopieren“ hinter einem Eingabefeld für Lehrplantext; holeZiel liefert {fach, jgst, kurs} */
 export function promptKnopf(ta, holeZiel) {
