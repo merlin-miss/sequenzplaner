@@ -239,11 +239,11 @@ pruefe(kopie.format === 'sequenzplaner-lehrplaene' && kopie.themen.some(t => t.f
 const fremd = {...kopie, faecher: [{k: 'ZZZ', n: 'Zeichnen'}], kurse: [], themen: kopie.themen.filter(t => t.fach === 'M' && t.jgst === 9 && t.lehrplan).map(t => ({...t, id: t.id.replace('-M-', '-ZZZ-'), fach: 'ZZZ'}))};
 await p.setInputFiles('#thFile', {name: 'zeichnen.sqlehrplan.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fremd))}); await p.waitForTimeout(700);
 pruefe((await p.locator('#lpListe').innerText()).includes('Zeichnen') && (await p.locator('#lstFaecher').innerText()).includes('Zeichnen'), 'Eingespielte Datei legt unbekanntes Fach und dessen Lehrplan an');
-await p.locator('#lpListe .fl-eintrag', {hasText: 'Zeichnen'}).locator('.fl-cb').click(); await p.waitForTimeout(150);
+await p.locator('#lpListe .fl-fach[data-fach=ZZZ] .fl-eintrag').locator('.fl-cb').click(); await p.waitForTimeout(150);
 pruefe(!(await p.locator('[data-act=lpExp][data-v=datei]').isDisabled()), 'Eingespielter Lehrplan lässt sich wieder auswählen');
 
 /* Gespeicherte Lehrpläne: ansehen, Lernbereiche ändern, löschen (jeweils mit Rückfrage) */
-const lvZ = () => p.locator('#lpListe .fl-eintrag', {hasText: 'Zeichnen'});
+const lvZ = () => p.locator('#lpListe .fl-fach[data-fach=ZZZ] .fl-eintrag');
 const lvLb = () => p.locator('#dlg details.lv-lb');
 pruefe(await p.locator('#lpListe .fl-eintrag').count() >= 2 && await lvZ().count() === 1 && await lvZ().locator('input[type=checkbox]').count() === 1 && await p.locator('#lvListe').count() === 0, 'Ein Bereich „Gespeicherte Lehrpläne“: Häkchen zum Weitergeben und Auge/Mülltonne in derselben Zeile');
 pruefe(await lvZ().locator('[data-lv=auf]').count() === 1 && await lvZ().locator('[data-lv=weg]').count() === 1 && await lvZ().locator('[data-lv=bearb]').count() === 0, 'Zeile hat Auge und Mülltonne, aber keinen Stift');
@@ -283,7 +283,7 @@ await p.click('#dlg [data-lv=nein]'); await p.waitForTimeout(250);
 pruefe(await lvZ().count() === 1, 'Abbrechen lässt den Lehrplan stehen');
 await lvZ().locator('[data-lv=weg]').click(); await p.waitForTimeout(250);
 await p.click('#dlg [data-lv=ja]'); await p.waitForTimeout(500);
-pruefe(await lvZ().count() === 0 && await p.locator('#lpListe .fl-eintrag', {hasText: 'Zeichnen'}).count() === 0, 'Ja, löschen entfernt den Lehrplan überall');
+pruefe(await lvZ().count() === 0 && await p.locator('#lpListe .fl-fach[data-fach=ZZZ] .fl-eintrag').count() === 0, 'Ja, löschen entfernt den Lehrplan überall');
 
 
 /* zweites Fach, das es nicht in der Liste gibt */
