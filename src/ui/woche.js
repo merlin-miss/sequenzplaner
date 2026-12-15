@@ -42,12 +42,11 @@ function ampelBox(k, p) {
 }
 export function standHtml(k, p, Z) {
   const st = istStand(k, p, Z); if (!st.vorbei.length) return an('ampel') ? `<div class="stand">${ampelBox(k, p)}</div>` : '';
-  const gehalten = st.vorbei.length - st.offenL.length;
-  const b1 = `<div class="sb ${st.offenL.length ? 'warnb' : 'ok'}"><span class="lbl" style="margin:0">Abgehakt bis heute</span><b>${gehalten} / ${st.vorbei.length}</b>${st.offenL.length ? `<span class="hint">${st.offenL.length} vergangene ${st.offenL.length === 1 ? 'Einheit ist' : 'Einheiten sind'} noch offen.</span><button class="btn sm" data-act="alleAb" data-v="${esc(k.id)}">Alle bis heute abhaken</button>` : '<span class="hint">Alles bestätigt.</span>'}</div>`;
+  /* Die Karte „Abgehakt bis heute“ entfällt in der Planung, es bleiben Ampel und nächster Leistungsnachweis */
   const b2 = an('ampel') ? ampelBox(k, p) : st.verzug ? `<div class="sb bad"><span class="lbl" style="margin:0">Hinter dem Plan</span><b>${st.verzug} ${st.verzug === 1 ? 'Einheit' : 'Einheiten'}</b>${st.puffer.length ? `<span class="hint">Noch ${st.puffer.length} Puffer bis Schuljahresende.</span><button class="btn sm" data-act="pufNutz" data-v="${esc(k.id)}">Puffer am ${esc(kurzD(st.puffer[0].d))} dafür nutzen</button>` : '<span class="hint">Kein Puffer mehr. Kürze ein Thema oder verschiebe einen Leistungsnachweis.</span>'}</div>`
     : `<div class="sb ok"><span class="lbl" style="margin:0">Zeitplan</span><b>Im Plan</b><span class="hint">Noch ${st.puffer.length} Puffer bis Schuljahresende.</span></div>`;
   const b3 = st.nLn ? `<div class="sb${st.verzug > st.pufVorLn.length ? ' bad' : ''}"><span class="lbl" style="margin:0">Nächster Leistungsnachweis</span><b style="font-size:20px">${esc(kurzD(st.nLn.d))}</b><span class="hint">${esc(st.nLn.it.titel.replace(/ \(.*$/, ''))} · davor ${st.pufVorLn.length} Puffer${st.verzug > st.pufVorLn.length ? '. Der Prüfungsstoff passt so nicht mehr ganz davor.' : ''}</span></div>` : '';
-  return `<div class="stand">${b1}${b2}${b3}</div>`;
+  return `<div class="stand">${b2}${b3}</div>`;
 }
 export async function ist(kid, kk, art) {
   const k = S.klassen.find(x => x.id === kid), p = plan(kid); if (!k || !p) return;

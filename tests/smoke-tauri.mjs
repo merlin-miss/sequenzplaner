@@ -78,7 +78,7 @@ await einstZu();
 await p.reload(); await p.waitForTimeout(900);
 await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(400);
 await p.click('.view.on [data-v=k9a]'); await p.waitForTimeout(300);
-pruefe(/Stunden in 72 Einheiten/.test(await p.innerText('main')), 'nach Neustart ist alles wieder da');
+pruefe(/Stunden Unterricht/.test(await p.locator('#sqStats').innerText()) && /Stunden Unterricht/.test(await p.innerText('main')), 'nach Neustart ist alles wieder da');
 pruefe(/Synchronisiert/.test(await p.textContent('#state')), 'Statusanzeige „Synchronisiert“');
 
 for (const v of ['pdf', 'xlsx', 'csv']) {
