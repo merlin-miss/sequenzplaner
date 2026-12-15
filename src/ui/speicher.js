@@ -3,7 +3,7 @@ import {GRAB_ID, grabMit, stempeln} from '../core/abgleich.js';
 import {angleichen, partner} from '../core/alltag.js';
 import {key} from '../core/datum.js';
 import {sjInfo, tage} from '../core/schuljahr.js';
-import {stunden} from '../core/stunden.js';
+import {stundenPlan} from '../core/stunden.js';
 import {COLL, S, plan} from '../core/zustand.js';
 import {an, app, loaded, toast} from './helfer.js';
 
@@ -22,7 +22,7 @@ export function memStore(onChange) {
 /* Gekoppelte Parallelklassen: nach jedem Speichern eines Plans die Partner angleichen (Inhalte und Reihenfolge, nicht Ist-Stand und Termine) */
 let syncLauf = false;
 export function fixAbbild(k, p) {
-  const sj = sjInfo(k.sj), L = stunden(k, sj, tage(sj)).filter(s => !s.grund), belegt = new Set(p.items.filter(x => x.fix).map(x => x.fix));
+  const sj = sjInfo(k.sj), L = stundenPlan(k, sj, tage(sj), p).filter(s => !s.grund), belegt = new Set(p.items.filter(x => x.fix).map(x => x.fix));
   return kk => { const s = L.find(x => key(x) >= kk && !belegt.has(key(x))); if (!s) return kk; belegt.add(key(s)); return key(s); };
 }
 async function syncPartner(o) {
