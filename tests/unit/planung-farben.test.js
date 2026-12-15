@@ -3,26 +3,31 @@ import {describe, it, expect} from 'vitest';
 import {FEST, PALETTE, aufhellen, farbZuordnung, farbeCss, themenFarbe, themenReihenfolge} from '../../src/core/planung-farben.js';
 
 describe('feste Farben', () => {
-  it('Kurzarbeit/Stegreif und Übung amber, Schulaufgabe violett (Entwurf: Hell- und Dunkel-Werte)', () => {
-    expect(FEST.ka.hell).toBe('#fff3d6');
-    expect(FEST.ka.dunkel).toBe('#3a3018');
+  it('Kurzarbeit/Stegreif Orange, Schulaufgabe Violett, Übung kräftiges Gelb (Balken und Tags nach Profil)', () => {
+    expect(FEST.ka.hell).toBe('#f08c2e');
     expect(FEST.ka.tag).toEqual({bg: '#fff3d6', text: '#8a5a00', bgD: '#3a3018', textD: '#f2c46b'});
-    expect(FEST.sa.hell).toBe('#7c5cd6');
-    expect(FEST.sa.tag).toEqual({bg: '#efeafc', text: '#7c5cd6', bgD: '#2b2440', textD: '#a992f0'});
-    expect(FEST.ueb.tag).toEqual(FEST.ka.tag);
+    expect(FEST.sa.hell).toBe('#5b4fd6');
+    expect(FEST.sa.tag.bg).toBe('#efeafc');
+    expect(FEST.sa.tag.text).toBe('#5b4fd6');
+    expect(FEST.ueb.hell).toBe('#f6d24a');
+    expect(FEST.ueb.tag.bg).toBe('#f6d24a');
+    expect(FEST.ueb.tag.text).toBe('#3d3300');
   });
-  it('Puffer, Ferien und Feiertag: Schraffur-Muster; Ausfall lila; Leistungsnachweis-Zeile Akzent-Soft', () => {
+  it('Puffer schraffiert, Ferien flach ohne Schraffur, Feiertag lila schraffiert; Ausfall lila; Leistungsnachweis-Zeile Akzent-Soft', () => {
     expect(FEST.puffer.muster).toEqual(['#e8dfe1', '#f3f1f1']);
     expect(FEST.puffer.rahmen).toBe('#e8dfe1');
-    expect(FEST.ferien.muster).toEqual(['#e8dfe1', '#f3f1f1']);
-    expect(FEST.feiertag.muster).toEqual(['#c9b8ea', '#ece5f8']);
+    expect(FEST.ferien.flach).toBe('#f3efed');
+    expect(FEST.ferien.text).toBe('#6b5f63');
+    expect(FEST.feiertag.muster).toEqual(['#e4dcf7', '#f3effc']);
+    expect(FEST.feiertag.text).toBe('#5b4fd6');
     expect(FEST.ausfall.hell).toBe('#c9b8ea');
     expect(FEST.lnZeile).toBe('#fdeef0');
   });
-  it('die Themenpalette enthält keine festen Farben und kein Grau', () => {
-    const fest = [FEST.ka.hell, FEST.sa.hell, FEST.ueb.hell, FEST.ausfall.hell, FEST.ka.tag.bg, FEST.sa.tag.bg];
+  it('die Themenpalette enthält keine festen Farben und kein Grau; Flieder ist durch Himmelblau ersetzt', () => {
+    const fest = [FEST.ka.hell, FEST.sa.hell, FEST.ueb.hell, FEST.ausfall.hell, FEST.ka.tag.bg, FEST.sa.tag.bg, FEST.ueb.tag.bg, ...FEST.puffer.muster, ...FEST.feiertag.muster, FEST.ferien.flach];
     for (const c of PALETTE) expect(fest).not.toContain(c);
-    expect(PALETTE).toEqual(['#e0475b', '#2a9d8f', '#4a6fa5', '#8e5ea2', '#6f9e3d', '#b07d4f']);
+    expect(PALETTE).toEqual(['#e0475b', '#2a9d8f', '#2f5f8f', '#6f9e3d', '#b07d4f', '#5a7d8c', '#c2588e', '#3d8fb5']);
+    expect(PALETTE).not.toContain('#8c6fbf');
   });
 });
 
@@ -39,23 +44,23 @@ describe('Dunkelmodus', () => {
 });
 
 describe('Themenfarbe nach Nummer', () => {
-  it('Nummern 0 bis 5 nutzen die Palette in Reihenfolge, voll deckend', () => {
-    for (let i = 0; i < 6; i++) {
+  it('Nummern 0 bis 7 nutzen die acht Farben in Reihenfolge, voll deckend', () => {
+    for (let i = 0; i < 8; i++) {
       const f = themenFarbe(i);
       expect(f.hex).toBe(PALETTE[i]);
       expect(f.deckkraft).toBe(1);
     }
   });
-  it('ab dem 7. Thema (Nummer 6) wiederholt sich die Palette mit 70 % Deckkraft', () => {
-    expect(themenFarbe(6).hex).toBe(PALETTE[0]);
-    expect(themenFarbe(6).deckkraft).toBe(0.7);
-    expect(themenFarbe(7).hex).toBe(PALETTE[1]);
-    expect(themenFarbe(7).voll).toBe(farbeCss(PALETTE[1], 0.7));
+  it('ab dem 9. Thema (Nummer 8) wiederholt sich die Palette mit 70 % Deckkraft', () => {
+    expect(themenFarbe(8).hex).toBe(PALETTE[0]);
+    expect(themenFarbe(8).deckkraft).toBe(0.7);
+    expect(themenFarbe(9).hex).toBe(PALETTE[1]);
+    expect(themenFarbe(9).voll).toBe(farbeCss(PALETTE[1], 0.7));
   });
-  it('Unterrichts-Tag: Hintergrund mit 15 % Deckkraft, Text voll', () => {
+  it('Unterrichts-Tag: Hintergrund aus der Tabelle, im Dunkelmodus 20 % Themenfarbe, Schrift heller', () => {
     const f = themenFarbe(2);
-    expect(f.tag.bg).toBe(farbeCss(PALETTE[2], 0.15));
-    expect(f.tag.text).toBe(farbeCss(PALETTE[2]));
+    expect(f.tag.bg).toBe('light-dark(#e4ecf6, color-mix(in srgb, #2f5f8f 20%, #221a1f))');
+    expect(f.tag.text).toBe(`light-dark(#2f5f8f, ${aufhellen('#2f5f8f', 0.35)})`);
   });
 });
 

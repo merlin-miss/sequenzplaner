@@ -4,18 +4,19 @@
 /* Feste Farben: app-weit gleich, nie an eine Klasse oder ein Thema gebunden. Hell-Werte stehen hier,
    Dunkel-Werte entstehen über aufhellen() (ca. 10 % heller). */
 export const FEST = {
-  ka: {hell: '#fff3d6', dunkel: '#3a3018', tag: {bg: '#fff3d6', text: '#8a5a00', bgD: '#3a3018', textD: '#f2c46b'}},   /* Kurzarbeit und Stegreif */
-  sa: {hell: '#7c5cd6', dunkel: '#a992f0', tag: {bg: '#efeafc', text: '#7c5cd6', bgD: '#2b2440', textD: '#a992f0'}},   /* Schulaufgabe */
-  ueb: {hell: '#fff3d6', dunkel: '#3a3018', tag: {bg: '#fff3d6', text: '#8a5a00', bgD: '#3a3018', textD: '#f2c46b'}},  /* Übung / Wiederholung */
-  puffer: {muster: ['#e8dfe1', '#f3f1f1'], dunkel: ['#382d33', '#2a2226'], rahmen: '#e8dfe1', text: '#6b5f63'}, /* Dunkel: Linien- und Flächenton der App */
-  ferien: {muster: ['#e8dfe1', '#f3f1f1']},
-  feiertag: {muster: ['#c9b8ea', '#ece5f8']},
+  ka: {hell: '#f08c2e', tag: {bg: '#fff3d6', text: '#8a5a00', bgD: '#3a3018', textD: '#f2c46b'}},   /* Kurzarbeit und Stegreif */
+  sa: {hell: '#5b4fd6', tag: {bg: '#efeafc', text: '#5b4fd6', bgD: '#2b2440', textD: '#a992f0'}},   /* Schulaufgabe */
+  ueb: {hell: '#f6d24a', tag: {bg: '#f6d24a', text: '#3d3300', bgD: '#4a4212', textD: '#f6d24a'}},  /* Übung / Wiederholung: kräftiges Gelb, klar von Kurzarbeit abgesetzt */
+  puffer: {muster: ['#e8dfe1', '#f3f1f1'], dunkel: ['#382d33', '#2a2226'], rahmen: '#e8dfe1', text: '#6b5f63'}, /* schraffiert; Dunkel: Linien- und Flächenton der App */
+  ferien: {flach: '#f3efed', dunkel: '#2a2226', text: '#6b5f63'}, /* Ferien: flache Fläche, ohne Schraffur */
+  feiertag: {muster: ['#e4dcf7', '#f3effc'], text: '#5b4fd6'},
   ausfall: {hell: '#c9b8ea'},
   lnZeile: '#fdeef0', /* Akzent-Soft: Zeilenhintergrund der Leistungsnachweise */
 };
 
-/* Themenpalette in fester Reihenfolge (Farben 1 bis 6). Orange, Gelb, Violett und Grau kommen hier nie vor. */
-export const PALETTE = ['#e0475b', '#2a9d8f', '#4a6fa5', '#8e5ea2', '#6f9e3d', '#b07d4f'];
+/* Themenpalette in fester Reihenfolge (Farben 1 bis 8) mit Tag-Hintergrund je Thema. Orange, Gelb, Violett und Grau kommen hier nie vor. */
+export const PALETTE = ['#e0475b', '#2a9d8f', '#2f5f8f', '#6f9e3d', '#b07d4f', '#5a7d8c', '#c2588e', '#3d8fb5'];
+export const PALETTE_TAG = ['#fdeef0', '#e3f4f1', '#e4ecf6', '#eaf3e0', '#f5ece4', '#e6eef1', '#f8e8f1', '#e2f1f8'];
 
 /* Mischt eine Hex-Farbe mit Weiß, Anteil 0–1 (Standard 10 % für den Dunkelmodus). */
 export function aufhellen(hex, anteil = 0.1) {
@@ -29,10 +30,14 @@ export function farbeCss(hex, deckkraft = 1) {
   return `light-dark(${hex}${a}, ${aufhellen(hex)}${a})`;
 }
 
-/* Farbe eines Themas nach seiner Zuordnungsnummer (0-basiert). Ab dem 7. Thema wiederholt sich die Palette mit 70 % Deckkraft. */
+/* Farbe eines Themas nach seiner Zuordnungsnummer (0-basiert). Ab dem 9. Thema wiederholt sich die Palette mit 70 % Deckkraft.
+   Tag: heller Hintergrund aus der Tabelle; im Dunkelmodus 20 % der Themenfarbe auf dunklem Grund, Schrift heller. */
 export function themenFarbe(nr) {
-  const hex = PALETTE[nr % PALETTE.length], deckkraft = nr >= PALETTE.length ? 0.7 : 1;
-  return {hex, deckkraft, voll: farbeCss(hex, deckkraft), tag: {bg: farbeCss(hex, 0.15), text: farbeCss(hex)}};
+  const i = nr % PALETTE.length, hex = PALETTE[i], deckkraft = nr >= PALETTE.length ? 0.7 : 1;
+  return {
+    hex, deckkraft, voll: farbeCss(hex, deckkraft),
+    tag: {bg: `light-dark(${PALETTE_TAG[i]}, color-mix(in srgb, ${hex} 20%, #221a1f))`, text: `light-dark(${hex}, ${aufhellen(hex, 0.35)})`},
+  };
 }
 
 /* Stabile Zuordnung: Themen in der Reihenfolge ihres ersten Vorkommens bekommen die nächste freie Nummer.
