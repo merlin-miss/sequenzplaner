@@ -57,6 +57,56 @@ for (const kid of ['k9a', 'k10b']) {
   await p.locator('main [data-act=sqGen]').first().click(); await p.waitForTimeout(800);
   pruefe(/Stunden in \d+ Einheiten|Stunden Unterricht/.test(await p.innerText('main')), `Sequenz erzeugt (${kid})`);
 }
+/* Planung: Stunden verteilen, Art der Stunde, Stift, Leistungsnachweise (Klasse 9a; am Ende alles mit Rückgängig zurücknehmen) */
+{
+  await p.click('.view.on [data-v=k9a]'); await p.waitForTimeout(300);
+  const offenN = () => p.locator('.seq tr.offen-v').count();
+  const n0 = await offenN();
+  pruefe(n0 > 0 && await p.locator('.seq tr.offen-v .it').first().evaluate(e => /^Lernbereich \d: /.test(e.textContent)), 'Neue Sequenz: Stunden tragen nur den Lernbereich, „noch nicht verteilt“');
+  pruefe(/noch nichts verteilt/.test(await p.innerText('.abd')), 'Abdeckung: noch nichts verteilt, keine Lücken gemeldet');
+  const pille = p.locator('.seq .vt:visible').first(); await pille.scrollIntoViewIfNeeded(); await pille.click(); await p.waitForTimeout(300);
+  pruefe(await p.locator('dialog.vtdlg[open]').count() === 1 && await p.locator('.vt-c').count() > 0, 'Fenster „Stunden verteilen“ öffnet mit den Inhalten des Lernbereichs');
+  await p.locator('.vt-c').first().click(); await p.locator('.vt-s').nth(1).click(); await p.waitForTimeout(100);
+  pruefe(await p.locator('.vt-s').nth(1).locator('.vt-x').count() === 1, 'Inhalt antippen, dann Stunde antippen legt ihn in die Stunde');
+  pruefe(await p.locator('.vt-s').nth(1).locator('input').inputValue() !== '', 'Das Stundenthema folgt den Inhalten');
+  await p.click('[data-sw=vtGleich]'); await p.waitForTimeout(100);
+  pruefe(/Alle Inhalte sind verteilt/.test(await p.innerText('.vt-f')), '„Gleichmäßig verteilen“ verteilt alle Inhalte');
+  await p.click('[data-sw=vtOk]'); await p.waitForTimeout(900);
+  pruefe(await offenN() < n0, 'Fertig: verteilte Stunden verlieren die Markierung „noch nicht verteilt“');
+  /* Art der Stunde: Menü am Etikett, Standardart nach Lage, Wahl gilt nur dort */
+  const tag = p.locator('.seq button.tag[data-sw=art]:visible').first(); await tag.scrollIntoViewIfNeeded();
+  const vorher = await tag.textContent(); await tag.click(); await p.waitForTimeout(200);
+  pruefe(await p.locator('.vp button[data-sw=artWahl]').count() === 6 && await p.locator('.vp [data-sw=artenDlg]').count() === 1, 'Etikett öffnet ein Menü mit sechs Arten und „Arten anpassen“');
+  await p.locator('.vp button[data-sw=artWahl]', {hasText: 'Projekt'}).click(); await p.waitForTimeout(600);
+  pruefe((await p.locator('.seq button.tag[data-sw=art]:visible').first().textContent()) === 'Projekt' && vorher !== 'Projekt', `Art „Projekt“ gewählt (vorher ${vorher})`);
+  await p.locator('.seq button.tag[data-sw=art]:visible').first().click(); await p.click('.vp [data-sw=artenDlg]'); await p.waitForTimeout(250);
+  await p.locator('#dlg input[data-swn]').first().fill('Einstieg'); await p.click('#dlg [data-sw=arOk]'); await p.waitForTimeout(600);
+  pruefe(await p.locator('.seq button.tag[data-sw=art]', {hasText: 'Einstieg'}).count() > 0, 'Arten anpassen: umbenannte Art erscheint im Etikett');
+  /* Stift: Titel in der Zeile ändern, ohne Fenster */
+  await p.locator('.seq [data-sw=titel]:visible').first().click(); await p.waitForTimeout(150);
+  pruefe(await p.locator('.seq input.ti').count() === 1 && await p.locator('dialog[open]').count() === 0, 'Stift öffnet ein Eingabefeld in der Zeile, kein Fenster');
+  await p.fill('.seq input.ti', 'Mein eigenes Stundenthema'); await p.keyboard.press('Enter'); await p.waitForTimeout(600);
+  pruefe((await p.locator('.seq .it', {hasText: 'Mein eigenes Stundenthema'}).count()) === 1, 'Enter speichert das neue Stundenthema');
+  /* Leistungsnachweise */
+  const lnN = () => p.locator('.seq tr.lk').count();
+  const l0 = await lnN();
+  await p.locator('[data-sw=lnPop]').scrollIntoViewIfNeeded(); await p.click('[data-sw=lnPop]'); await p.waitForTimeout(250);
+  pruefe(await p.locator('.vp .ol label').count() > 5 && await p.locator('.vp [data-sw=lnOk]').isDisabled(), 'Leistungsnachweis hinzufügen: Terminliste, Knopf erst nach Wahl aktiv');
+  await p.click('.vp [data-v=ka]');
+  pruefe(await p.locator('.vp [data-wh]').isHidden(), 'Kurzarbeit hat keine Wiederholungsstunde davor');
+  await p.locator('.vp .ol label:not(.w) input').nth(8).check(); await p.click('.vp [data-sw=lnOk]'); await p.waitForTimeout(800);
+  pruefe(await lnN() === l0 + 1 && await p.locator('.seq tr.lk', {hasText: 'Kurzarbeit'}).count() === 1, 'Kurzarbeit eingefügt');
+  await p.locator('.seq tr.lk', {hasText: 'Kurzarbeit'}).locator('[data-sw=lnWeg]').click(); await p.waitForTimeout(200);
+  pruefe(/entfernen\?/.test(await p.innerText('.vp')), 'Tonne fragt nach');
+  await p.click('.vp [data-sw=lnWegJa]'); await p.waitForTimeout(800);
+  pruefe(await lnN() === l0, 'Kurzarbeit entfernt');
+  /* alles zurücknehmen, damit die folgenden Prüfungen den ursprünglichen Plan sehen */
+  for (let i = 0; i < 5; i++) { await p.keyboard.press('Control+z'); await p.waitForTimeout(450); }
+  pruefe(await offenN() === n0 && await p.locator('.seq tr.lk').count() === l0, 'Rückgängig stellt die Planung wieder her');
+  await p.locator('.seq button.tag[data-sw=art]:visible').first().click(); await p.click('.vp [data-sw=artenDlg]'); await p.waitForTimeout(250);
+  await p.click('#dlg [data-sw=arStd]'); await p.click('#dlg [data-sw=arOk]'); await p.waitForTimeout(500);
+  pruefe(await p.locator('.seq button.tag[data-sw=art]', {hasText: 'Einstieg'}).count() === 0, 'Standard wiederherstellen setzt die Namen der Arten zurück');
+}
 for (const v of ['woche', 'kalender', 'einrichtung']) {
   await p.evaluate(v => location.hash = '#' + v, v); await p.waitForTimeout(400);
   pruefe((await p.innerText('main')).length > 200, `Ansicht ${v}`);
