@@ -135,17 +135,32 @@
 
   <div class="sub" data-sub="lehrplan">
     <div class="row first"><h2>Fächer und Lehrplan</h2></div>
-    <div class="cols" style="margin-top:0">
-      <div class="panel" style="grid-column:1/-1"><h3>Lehrplan einfügen</h3><p class="hint" style="margin-top:-4px">Text der Lernbereiche von lehrplanplus.bayern.de kopieren und einfügen. Er wird für das Fach und die Jahrgangsstufe gespeichert und gilt für alle Klassen, auch in späteren Schuljahren.</p><div class="acts"><button class="btn pri" data-act="lpNeu">Lehrplan einfügen …</button><button class="btn" data-act="lpPrompt" data-v="leer" title="Fertige Anweisung für eine KI, die den Lehrplan recherchiert und im passenden Format ausgibt">KI-Prompt kopieren</button></div><p class="hint" id="thInfo" style="margin:10px 0 0"></p></div>
-      <div class="panel" style="grid-column:1/-1"><h3>Gespeicherte Lehrpläne</h3><p class="hint" style="margin-top:-4px">Auge: ansehen und bearbeiten. Häkchen: zum Weitergeben an Kolleginnen und Kollegen auswählen.</p><div id="lpListe" class="lpl"></div><div class="acts" id="lpAkt" style="margin-top:10px"></div></div>
-      <div class="panel" style="grid-column:1/-1"><h3>Themen und Material aus Datei</h3>
-        <label class="drop" id="drop"><input type="file" id="thFile" accept=".json,application/json" hidden><b>Datei hierher ziehen</b><span class="hint">oder tippen, um sie auszuwählen. Von Kollegen erhaltene Lehrpläne (.sqlehrplan.json) werden ergänzt bzw. aktualisiert.</span></label>
-        <p class="hint" style="margin:10px 0 6px">Für fertige Themen- und Materialdateien (JSON). Alternativ den Inhalt kopieren und unten einfügen, das Einspielen startet sofort.</p>
-        <textarea id="thJson" rows="2" placeholder="Hier einfügen (Strg+V)" aria-label="Themen- oder Materialdatei einfügen"></textarea></div>
-    </div>
-    <div class="cols">
-      <div class="panel"><div class="row first" style="margin-bottom:8px"><h3 style="margin:0;margin-right:auto">Fächer</h3><button class="btn sm" data-act="lstNeu" data-v="faecher">Hinzufügen</button></div><div id="lstFaecher"></div></div>
-      <div class="panel"><div class="row first" style="margin-bottom:8px"><h3 style="margin:0;margin-right:auto">Kursarten</h3><button class="btn sm" data-act="lstNeu" data-v="kurse">Hinzufügen</button></div><div id="lstKurse"></div></div>
+    <div class="fl">
+      <section class="panel fl-karte" aria-labelledby="flImpT">
+        <h3 id="flImpT">Lehrplan importieren</h3>
+        <p class="hint">Lernbereiche von lehrplanplus.bayern.de kopieren und einfügen. Der Lehrplan wird für Fach und Jahrgangsstufe gespeichert und gilt für alle Klassen, auch in späteren Schuljahren.</p>
+        <div class="acts"><button class="btn pri" data-act="lpNeu">Lehrplan einfügen</button><button class="btn" data-act="lpPrompt" data-v="leer" title="Fertige Anweisung für eine KI, die den Lehrplan recherchiert und im passenden Format ausgibt">KI-Prompt kopieren</button></div>
+        <div class="fl-oder">oder aus Datei</div>
+        <label class="drop fl-drop" id="drop"><input type="file" id="thFile" accept=".json,application/json" hidden><b>Datei hierher ziehen</b><span>oder auswählen · Lehrpläne (.sqlehrplan.json) werden ergänzt bzw. aktualisiert</span></label>
+      </section>
+
+      <section class="panel fl-karte" aria-labelledby="flGesT">
+        <div class="fl-kopf fl-kopf-gross"><h3 id="flGesT">Gespeicherte Lehrpläne</h3><span class="fl-anz" id="lpAnz"></span></div>
+        <p class="hint">Ansehen und bearbeiten über das Auge, löschen über den Papierkorb. Markierte Lehrpläne lassen sich weitergeben.</p>
+        <div id="lpListe" class="fl-liste"></div>
+        <div id="lpAkt" class="fl-fuss"></div>
+      </section>
+
+      <div class="fl-zwei">
+        <section class="panel fl-karte" aria-labelledby="flFaecherT">
+          <div class="fl-kopf"><h3 id="flFaecherT">Fächer</h3><button class="btn sm" data-act="lstNeu" data-v="faecher">Hinzufügen</button></div>
+          <div id="lstFaecher"></div>
+        </section>
+        <section class="panel fl-karte" aria-labelledby="flKurseT">
+          <div class="fl-kopf"><h3 id="flKurseT">Kursarten</h3><button class="btn sm" data-act="lstNeu" data-v="kurse">Hinzufügen</button></div>
+          <div id="lstKurse"></div>
+        </section>
+      </div>
     </div>
   </div>
 </div></section>
