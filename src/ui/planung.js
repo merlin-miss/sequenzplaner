@@ -1,7 +1,7 @@
 /* Sequenzplaner – Sequenzplanung, Lehrplan-Abdeckung (aus app.js ausgelagert) */
 import {partner} from '../core/alltag.js';
 import {MONLANG, P, add, heute, key, kurzD, kurzT, langD, stdLabel, sumL} from '../core/datum.js';
-import {FEST, aufhellen, farbZuordnung, farbeCss, themenFarbe, themenReihenfolge} from '../core/planung-farben.js';
+import {FEST, PALETTE_NAMEN, aufhellen, farbZuordnung, farbeCss, themenFarbe, themenReihenfolge} from '../core/planung-farben.js';
 import {kennzahlen, monatOffen, naechsteStunde, segmentArt, verschiebbar} from '../core/planung-ansicht.js';
 import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
 import {hjsVon, lnStandard, pruef, regelFuer, stdVorschlag, themenFuer, zuordnen} from '../core/sequenz.js';
@@ -41,8 +41,12 @@ export function cfgFuer(k) {
 const schreibt = new Set();
 export function farbNr(k, p) {
   if (!p) return {};
-  const alt = p.farben || {}, neu = farbZuordnung(alt, themenReihenfolge(zuordnen(k, p).rows));
-  if (Object.keys(neu).length !== Object.keys(alt).length && !schreibt.has(p.id)) { schreibt.add(p.id); put('plaene', {...plan(p.id), farben: neu}).finally(() => schreibt.delete(p.id)); }
+  const alt = p.farben || {}, reihe = themenReihenfolge(zuordnen(k, p).rows);
+  /* eine in der Themenverwaltung gewählte Farbe hat Vorrang vor der automatischen Zuordnung */
+  const fest = {};
+  for (const id of reihe) { const f = thema(id)?.farbe; if (Number.isInteger(f)) fest[id] = f; }
+  const neu = farbZuordnung({...alt, ...fest}, reihe);
+  if (JSON.stringify(neu) !== JSON.stringify(alt) && !schreibt.has(p.id)) { schreibt.add(p.id); put('plaene', {...plan(p.id), farben: neu}).finally(() => schreibt.delete(p.id)); }
   return neu;
 }
 export const farbe = (k, id) => themenFarbe(farbNr(k, plan(k.id))[id] ?? 0).voll;
@@ -87,7 +91,7 @@ export function cfgInner(k) {
   const cfg = cfgFuer(k), th = themenFuer(k), sj = sjInfo(k.sj);
   const verf = sumL(stunden(k, sj, tage(sj)).filter(s => !s.grund)), lp = cfg.themen.filter(x => x.on).reduce((a, x) => a + (Number(x.std) || 0), 0);
   if (!th.length) return `<p class="hint">Für ${esc(fachName(k.fach))}, Jahrgangsstufe ${esc(k.jgst)} gibt es noch keine Lehrplanthemen. Am einfachsten fügst du den Lehrplantext von lehrplanplus.bayern.de ein (Lernbereiche mit Stunden, Kompetenzen und Inhalten, gespeichert für alle künftigen Klassen dieses Fachs). Alternativ trägst du Themen selbst ein oder lädst sie aus einer Datei.</p><div class="acts"><button type="button" class="btn sm pri" data-act="lpKlasse">Lehrplan einfügen</button><button type="button" class="btn sm" data-act="lpPrompt" title="Fertige Anweisung für eine KI, die den Lehrplan recherchiert">KI-Prompt kopieren</button><button type="button" class="btn sm" data-act="thNeu">Themen selbst eintragen</button><button type="button" class="btn sm" data-act="thOpen">Aus Datei laden</button></div>`;
-  return `<div class="scroll"><table class="t cfg"><thead><tr><th></th><th>Thema</th><th class="n">Stunden</th><th></th></tr></thead><tbody>${cfg.themen.map((x, i) => { const t = thema(x.id); if (!t) return ''; return `<tr><td><input type="checkbox" data-cfg="on" data-i="${i}" ${x.on ? 'checked' : ''} aria-label="${esc(t.titel)} einplanen"></td><td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${farbe(k, x.id)};margin-right:6px"></span><strong>${esc(t.titel)}</strong><div class="hint">${esc(t.lernbereich)}</div></td><td class="n"><input type="number" min="1" data-cfg="std" data-i="${i}" value="${esc(x.std)}" aria-label="Stunden für ${esc(t.titel)}"></td><td class="n nw">${t.eigen ? `<button type="button" class="btn sm" data-act="thEdit" data-v="${esc(t.id)}" aria-label="${esc(t.titel)} bearbeiten">✎</button> ` : ''}<button type="button" class="btn sm" data-act="cfgUp" data-i="${i}" aria-label="nach oben" ${i ? '' : 'disabled'}>↑</button> <button type="button" class="btn sm" data-act="cfgDown" data-i="${i}" aria-label="nach unten" ${i < cfg.themen.length - 1 ? '' : 'disabled'}>↓</button></td></tr>`; }).join('')}</tbody></table></div>
+  return `<div class="scroll"><table class="t cfg"><thead><tr><th></th><th>Thema</th><th class="n">Stunden</th><th></th></tr></thead><tbody>${cfg.themen.map((x, i) => { const t = thema(x.id); if (!t) return ''; return `<tr><td><input type="checkbox" data-cfg="on" data-i="${i}" ${x.on ? 'checked' : ''} aria-label="${esc(t.titel)} einplanen"></td><td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${farbe(k, x.id)};margin-right:6px"></span><strong>${esc(t.titel)}</strong><div class="hint">${esc(t.lernbereich)}</div></td><td class="n"><input type="number" min="1" data-cfg="std" data-i="${i}" value="${esc(x.std)}" aria-label="Stunden für ${esc(t.titel)}"></td><td class="nw"><select data-thfarbe="${esc(t.id)}" aria-label="Farbe für ${esc(t.titel)}" title="Farbe in der Planung"><option value="">Automatisch</option>${PALETTE_NAMEN.map((n, j) => `<option value="${j}"${t.farbe === j ? ' selected' : ''}>${n}</option>`).join('')}</select></td><td class="n nw">${t.eigen ? `<button type="button" class="btn sm" data-act="thEdit" data-v="${esc(t.id)}" aria-label="${esc(t.titel)} bearbeiten">✎</button> ` : ''}<button type="button" class="btn sm" data-act="cfgUp" data-i="${i}" aria-label="nach oben" ${i ? '' : 'disabled'}>↑</button> <button type="button" class="btn sm" data-act="cfgDown" data-i="${i}" aria-label="nach unten" ${i < cfg.themen.length - 1 ? '' : 'disabled'}>↓</button></td></tr>`; }).join('')}</tbody></table></div>
     <div class="acts" style="margin:8px 0"><button type="button" class="btn sm" data-act="lpKlasse">Lehrplan einfügen</button> <button type="button" class="btn sm" data-act="lpPrompt" title="Fertige Anweisung für eine KI, die den Lehrplan recherchiert">KI-Prompt kopieren</button> <button type="button" class="btn sm" data-act="thNeu">Eigene Themen hinzufügen</button></div>
     <label class="sw"><input type="checkbox" data-cfg="uebung" ${cfg.uebung ? 'checked' : ''}> Nach jedem Thema eine Übungs- und Sicherungseinheit</label>
     <p class="hint" style="margin:0">Vorschlag aus den Stundenangaben des Lehrplans: ${lp} von ${verf} verfügbaren Stunden. Der Rest wird zu Übung, Puffer und Leistungsnachweisen.${allg().doppel !== false && hatDoppel(k) ? ' Doppelstunden werden als eine Einheit geplant.' : ''}</p>`;

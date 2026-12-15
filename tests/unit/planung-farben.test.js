@@ -72,6 +72,9 @@ describe('stabile Zuordnung der Themen', () => {
     const alt = {oom: 0, datenmod: 1};
     expect(farbZuordnung(alt, ['datenmod', 'db', 'oom'])).toEqual({oom: 0, datenmod: 1, db: 2});
   });
+  it('ein neues Thema bekommt die kleinste freie Farbe, auch wenn eine Lücke entstanden ist', () => {
+    expect(farbZuordnung({a: 0, b: 2}, ['c'])).toEqual({a: 0, b: 2, c: 1});
+  });
   it('die Eingabe wird nicht verändert', () => {
     const alt = {a: 0};
     farbZuordnung(alt, ['b']);

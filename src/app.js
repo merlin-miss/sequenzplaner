@@ -7,7 +7,7 @@ import {sjInfo} from './core/schuljahr.js';
 import {erzeugen} from './core/sequenz.js';
 import {hatDoppel, klassenSj, termineSj} from './core/stunden.js';
 import {stdRegeln} from './core/fachvorlagen.js';
-import {COLL, S, allg, listen, plan} from './core/zustand.js';
+import {COLL, S, allg, listen, plan, thema} from './core/zustand.js';
 import {platform} from './platform/index.js';
 import {updateLeiste, updateWaechter} from './platform/pwa-update.js';
 import {darst_, hoehe, initAnsichten1, render, view} from './ui/ansichten.js';
@@ -174,6 +174,7 @@ document.addEventListener('click', async ev => {
 });initHilfeTasten2();
 
 document.addEventListener('change', async ev => {
+  if (ev.target.dataset?.thfarbe !== undefined) { const t = thema(ev.target.dataset.thfarbe); if (t) await put('themen', {...t, farbe: ev.target.value === '' ? undefined : Number(ev.target.value)}); return; }
   if (ev.target.dataset?.lpw !== undefined) { ev.target.checked ? lpWahl.add(ev.target.dataset.lpw) : lpWahl.delete(ev.target.dataset.lpw); renderLehrplan(); return; }
   if (ev.target.dataset?.todo) { const id = 'todo-' + wocheStart(), d = S.einstellungen.find(x => x.id === id); if (d) await put('einstellungen', {...d, items: d.items.map(x => x.id === ev.target.dataset.todo ? {...x, done: ev.target.checked} : x)}); return; }
   if (ev.target.dataset?.todoAuto) { const d = S.einstellungen.find(x => x.id === 'todoAuto') || {id: 'todoAuto', done: {}}; await put('einstellungen', {...d, done: {...d.done, [ev.target.dataset.todoAuto]: ev.target.checked}}); return; }

@@ -40,12 +40,20 @@ export function themenFarbe(nr) {
   };
 }
 
-/* Stabile Zuordnung: Themen in der Reihenfolge ihres ersten Vorkommens bekommen die nächste freie Nummer.
-   Bestehende Zuordnungen bleiben unverändert, auch wenn Themen später verschoben werden. */
+/* Namen der Palettenfarben, für die Auswahl in der Themenverwaltung (gleiche Reihenfolge wie PALETTE). */
+export const PALETTE_NAMEN = ['Rot', 'Türkis', 'Blau', 'Grün', 'Braun', 'Schiefer', 'Magenta', 'Himmelblau'];
+
+/* Stabile Zuordnung: bestehende Farben bleiben. Ein neues Thema bekommt die kleinste freie Palettenfarbe,
+   ist die Palette belegt, die nächste Nummer dahinter. Die Eingabe wird nicht verändert. */
 export function farbZuordnung(bestehend = {}, reihenfolge = []) {
   const map = {...bestehend};
-  let naechst = Math.max(-1, ...Object.values(map)) + 1;
-  for (const id of reihenfolge) if (!(id in map)) map[id] = naechst++;
+  for (const id of reihenfolge) {
+    if (id in map) continue;
+    const belegt = new Set(Object.values(map));
+    let frei = 0;
+    while (frei < PALETTE.length && belegt.has(frei)) frei++;
+    map[id] = frei < PALETTE.length ? frei : Math.max(-1, ...belegt) + 1;
+  }
   return map;
 }
 /* Reihenfolge des ersten Vorkommens: Themen-IDs aus den Stunden, in Datumsreihenfolge, ohne Wiederholung */
