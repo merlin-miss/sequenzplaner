@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "lint": "eslint src --max-warnings 0",
     "check": "npm run lint && npm test && npm run build:artifact && npm run test:smoke",
+    "icons": "node scripts/symbole-erzeugen.mjs && tauri icon assets/app-icon.png && rm -rf src-tauri/icons/android src-tauri/icons/ios",
     "test:smoke": "npm run build && npm run build:pwa && node tests/run-smoke.mjs",
     "test": "vitest run",
     "tauri": "tauri",
