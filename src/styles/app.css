@@ -157,7 +157,7 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}
 .vorwort:has(input:focus){box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent);border-radius:12px}
 .vorwort:has(input:focus) .vor,.vorwort:has(input:focus) input{border-color:var(--accent)}
 .vorwort .fehl{flex-basis:100%}
-dialog.wizard{border-radius:16px;overflow:clip}
+dialog.wizard{border-radius:16px;max-height:calc(100dvh - 32px);overflow:auto}
 .wzform{display:flex;flex-direction:column;gap:0;padding:24px 24px 20px;outline:none}
 .wzkopf{position:relative;padding-top:4px}
 .wzz{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}

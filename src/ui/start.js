@@ -263,6 +263,7 @@ export function startAssistent() {
     baue(n); groesse(); kopfSetzen(n);
     dlg.querySelectorAll('.wzschritt').forEach(s => { s.inert = Number(s.dataset.n) !== n; });
     setzePosition(n, true);
+    dlg.scrollTop = 0; /* Kopf bleibt sichtbar, auch wenn der Dialog kleiner als sein Inhalt ist */
     return true;
   };
   /* Nächster und vorheriger Schritt; Sequenz-Übernahme überspringt Schritt 3 */
