@@ -285,7 +285,6 @@ dialog.wizard{border-radius:16px;max-height:calc(100dvh - 32px);overflow:auto}
 .pl-tab tr.fr td{padding:6px 12px;font-size:13px;font-weight:600;color:var(--mut);border-bottom:0;background:repeating-linear-gradient(45deg,var(--line) 0 3px,var(--pan) 3px 7px)}
 .pl-tab tr.fr.ferien td{background:light-dark(#f3efed,#2a2226);color:var(--mut)}
 .pl-tab tr.aus td{color:var(--mut)}
-.pl-tab tr.aus .pl-th .it{text-decoration:line-through}
 .pl-tab tr.lk td{background:var(--soft);border-bottom-color:transparent}
 .pl-tab tr.lk td:first-child{border-radius:10px 0 0 10px}
 .pl-tab tr.lk td:last-child{border-radius:0 10px 10px 0}
