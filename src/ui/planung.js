@@ -177,7 +177,7 @@ export function renderSequenz() {
   const grundTage = new Set(Z.aus.map(s => s.d));
   /* Jahresverlauf: ein Segment je Einheit, Breite = Stundenzahl */
   /* Jahresverlauf: Breite = Stundenzahl. Übung trägt die Farbe des Themenblocks davor und ein Ü; sie bleibt je Einheit.
-     Unterricht, Puffer, fällt aus und frei laufen über gleiche Farbe zusammen. Gleiche Farbe ohne Abstand, sonst 2 px. */
+     Unterricht, Puffer, fällt aus und frei laufen je Tag zusammen (Doppelstunde = ein Teil). Jeder neue Tag und jede andere Farbe bekommt 2 px Abstand. */
   const tids = themaFuerSegmente(rows);
   const einheiten = rows.map((x, i) => {
     const art = segmentArt(x.it), tid = tids[i];
@@ -186,13 +186,13 @@ export function renderSequenz() {
   const laeufe = [];
   for (const e of einheiten) {
     const schl = e.art === 'uebung' ? null : e.art + '|' + (e.art === 'stoff' ? e.tid : ''), letzter = laeufe[laeufe.length - 1];
-    if (schl && letzter && letzter.schl === schl && !e.hj) { letzter.len += e.x.len || 1; letzter.ende = e.x.d; letzter.n++; }
+    if (schl && letzter && letzter.schl === schl && !e.hj && letzter.ende === e.x.d) { letzter.len += e.x.len || 1; letzter.n++; }
     else laeufe.push({...e, schl, len: e.x.len || 1, start: e.x.d, ende: e.x.d, n: 1});
   }
   const farbSchl = l => (l.art === 'stoff' || l.art === 'uebung') ? 'c' + (l.nr ?? 'n') : l.art;
   const band = laeufe.map((l, i) => {
     const klick = l.art === 'stoff' ? ` data-act="fTh" data-v="${esc(l.tid)}"` : '', name = l.x.it ? l.x.it.titel : 'nicht verplant';
-    const sep = i > 0 && farbSchl(laeufe[i - 1]) !== farbSchl(l);
+    const sep = i > 0 && (farbSchl(laeufe[i - 1]) !== farbSchl(l) || laeufe[i - 1].ende !== l.start);
     const titel = l.n === 1 ? kurzD(l.start) + ' ' + stdLabel(l.x) + ': ' + name : name + ': ' + kurzD(l.start) + ' bis ' + kurzD(l.ende) + ' (' + l.n + ' Einheiten)';
     return `<i class="${l.art}${l.art === 'uebung' ? ' ue' : ''}${l.hj ? ' hjg' : ''}${sep ? ' sep' : ''}${fTh && l.tid !== fTh ? ' dim' : ''}"${klick} style="flex-grow:${l.len};${segStil(l.art, l.nr)}" title="${esc(titel)}"></i>`; }).join('');
   const stoffR = rows.filter(y => y.it?.typ === 'stoff' || y.it?.typ === 'uebung'), gehG = sumL(stoffR.filter(y => y.it.gehalten && y.it.ist !== 'weg')), plG = sumL(stoffR);
