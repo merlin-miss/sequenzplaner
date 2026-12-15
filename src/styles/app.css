@@ -150,48 +150,58 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}
 .gen .full{grid-column:1/-1}
 @media(max-width:480px){.gen{grid-template-columns:minmax(0,1fr)}}
 /* fester Vorsatz vor einem Eingabefeld (Jahrgangsstufe vor dem Klassennamen); die Fehlermeldung bricht in eine eigene Zeile */
-.vorwort{display:flex;flex-wrap:wrap;align-items:stretch;width:fit-content;max-width:100%}
-.vorwort .vor{display:flex;align-items:center;padding:0 2px 0 12px;min-height:44px;background:var(--pan);border:1px solid var(--line);border-right:0;border-radius:12px 0 0 12px;font-size:16px;font-weight:700;white-space:pre}
-.vorwort input{flex:none;width:9em;border-radius:0 12px 12px 0}
+/* Assistent „Klasse anlegen und planen“ (Entwurf): Kopf, Fenster mit vier Schritten, Fuß; Farben aus den Designvariablen */
+.vorwort{display:flex;flex-wrap:wrap;align-items:stretch;width:fit-content;max-width:100%;border-radius:12px}
+.vorwort .vor{display:flex;align-items:center;padding:0 12px;min-height:44px;background:color-mix(in srgb,var(--ink) 5%,var(--card));border:1px solid var(--line);border-right:1px solid var(--line);border-radius:12px 0 0 12px;font-size:15px;font-weight:700;white-space:pre}
+.vorwort input{flex:none;width:9em;border-left:0;border-radius:0 12px 12px 0}
+.vorwort:has(input:focus){box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent);border-radius:12px}
+.vorwort:has(input:focus) .vor,.vorwort:has(input:focus) input{border-color:var(--accent)}
 .vorwort .fehl{flex-basis:100%}
-/* Assistent „Klasse anlegen und planen“: Kopf mit Fortschritt, Fuß, Karten, Trenner, Gleiten zwischen den Schritten */
+dialog.wizard{border-radius:16px;overflow:clip}
+.wzform{display:flex;flex-direction:column;gap:0;padding:24px 24px 20px;outline:none}
+.wzkopf{position:relative;padding-top:4px}
 .wzz{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
-.wzkopf{position:relative;padding-top:12px}
-.wzkopf h3{margin:18px 0 0}
-.wzabbr{position:absolute;top:0;right:0;border:0;background:none;padding:4px;color:var(--mut);font-size:13px;text-decoration:underline;cursor:pointer;min-height:0}
-.wzbal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0 0}
+.wzbal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 0}
 .wzbal span{height:4px;border-radius:4px;background:var(--line)}
 .wzbal span.an{background:var(--accent)}
-.wzuntertitel{margin:4px 0 0}
+.wzkopf h3{font-size:20px;font-weight:600;margin:20px 0 0;outline:none}
+.wzuntertitel{font-size:13px;margin:4px 0 0}
+.wzabbr{position:absolute;top:0;right:0;border:0;background:none;padding:4px;color:var(--mut);font-size:13px;text-decoration:underline;cursor:pointer;min-height:0}
+/* Fenster: nur so hoch wie der höchste Schritt; die Schritte stehen nebeneinander und gleiten über transform */
+.wzfenster{overflow:clip;position:relative;margin-top:16px;touch-action:pan-y}
+.wzfenster.zieht{user-select:none;-webkit-user-select:none;cursor:grabbing}
+.wzstreifen{display:flex;height:100%;width:100%;will-change:transform}
+.wzschritt{flex:0 0 100%;min-width:0;height:100%;overflow:visible;outline:none}
+.wzschritt.blende{animation:wzblende .15s ease-out}
+@keyframes wzblende{from{opacity:0}to{opacity:1}}
+.wzform .gen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start}
+.wzform .gen .full{grid-column:1/-1}
 .wzform .lbl{font-size:15px;font-weight:500}
+.wzform input,.wzform select,.wzform textarea{font-size:15px}
+.wzform select[name=von]{font-size:13px}
 .wzform .hint{font-size:12px}
 .wzeinl{margin:0}
 .wzform .plan{gap:3px}
 .wzform .plan label{height:30px}
-/* feste Höhe: der freie Platz liegt unter dem Inhalt, der Fuß bleibt unten */
-.wzform{display:flex;flex-direction:column}
-.wzform .gen{flex:1 1 auto;align-content:start}
-.wzfuss{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:8px}
+.wzform .plan label::after{display:none}
+.wzform .plan label:has(input:checked){background:var(--accent);border-color:var(--accent)}
+.wzfuss{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:16px;border-top:1px solid var(--line)}
 .wzluft{flex:1}
-.wzvor{animation:wzvor .38s cubic-bezier(.2,.7,.2,1)}
-.wzzurueck{animation:wzzur .38s cubic-bezier(.2,.7,.2,1)}
-@keyframes wzvor{from{transform:translateX(56px);opacity:0}}
-@keyframes wzzur{from{transform:translateX(-56px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.wzvor,.wzzurueck{animation:none}}
 .wztrenn{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:13px}
+.wztrenn.zweit{margin:20px 0}
 .wztrenn::before,.wztrenn::after{content:"";flex:1;height:1px;background:var(--line)}
-.lpkarte{position:relative;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--soft)}
+.lpkarte{position:relative;border:1px solid var(--line);border-radius:14px;padding:16px;background:color-mix(in srgb,var(--ink) 4%,var(--card))}
 .lpkarte h4{margin:0 0 4px;font-size:15px;font-weight:700}
 .lpkarte p{margin:0}
 .lpkarte .lpok b{color:var(--ok-ink,inherit)}
-.lpkarte .hint{margin-top:4px}
-.lpkarte .infol{max-height:130px;overflow:auto;margin-top:6px}
-.wzkarte-kopf{padding-right:44px}
-.wzknopfe{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.wzstift{position:absolute;top:10px;right:10px;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.lpkarte .hint{margin-top:4px;font-size:13px}
+.lpkarte .infol{max-height:130px;overflow:auto;margin-top:8px}
+.wzkarte-kopf{padding-right:48px}
+.wzknopfe{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.wzstift{position:absolute;bottom:12px;right:12px;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .wzstift:hover{border-color:var(--accent)}
 .wzhinweis{margin:0}
-.wzmittig{display:flex;width:fit-content;margin:6px auto 0}
+.wzmittig{display:flex;width:fit-content;margin:8px auto 0}
 .sw{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 .checks{display:flex;flex-wrap:wrap;gap:4px 16px}
 .checks label{display:flex;gap:8px;align-items:center;min-height:36px}
