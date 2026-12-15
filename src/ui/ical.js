@@ -87,22 +87,24 @@ export async function macGo() {
   if (app.downloads) toast(files.length > 1 ? `${files.length} Kalenderdateien gespeichert. Jede doppelklicken und als neuen Kalender importieren.` : 'Kalenderdatei gespeichert. Doppelklicken und als neuen Kalender importieren.');
 }
 export function closeDlg() { const d = $('dlg'); if (d.open) d.close(); }
+/* Ein Feld als HTML (ein Feld je Eintrag von fields; val liefert die Werte). Auch der Assistent nutzt das. */
+export function feldHtml(f, val) {
+  const v = val[f.k] ?? '', id = 'f-' + f.k, cls = f.full || ['area', 'plan', 'multi'].includes(f.t) ? 'full' : '';
+  if (f.t === 'mat') return matPickHtml(f, v);
+  if (f.t === 'foto') return app.ki ? `<div class="full fotoz"><label class="btn sm"><input type="file" accept="image/*" data-foto="${f.ziel}" hidden>Stundenplan-Foto auswählen</label><span class="hint" data-fotoinfo>${esc(f.l)}</span></div>` : '';
+  if (f.t === 'info') return `<div class="full"><span class="lbl">${esc(f.l)}</span><ul class="infol">${(v || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  if (f.t === 'select') return `<div class="${cls}"><label class="lbl" for="${id}">${esc(f.l)}</label><select id="${id}" name="${f.k}">${opts(f.o, v)}</select></div>`;
+  if (f.t === 'check') return `<div class="${cls}"><label class="sw"><input type="checkbox" id="${id}" name="${f.k}" ${v !== false && v ? 'checked' : ''}> ${esc(f.l)}</label></div>`;
+  if (f.t === 'area') return `<div class="full"><label class="lbl" for="${id}">${esc(f.l)}</label><textarea id="${id}" name="${f.k}" rows="3">${esc(v)}</textarea></div>`;
+  if (f.t === 'multi') return `<fieldset class="full" style="border:0;padding:0;margin:0"><legend class="lbl">${esc(f.l)}</legend><div class="checks">${f.o.map(([ov, ot]) => `<label><input type="checkbox" name="${f.k}" value="${esc(ov)}" ${(v || []).includes(ov) ? 'checked' : ''}> ${esc(ot)}</label>`).join('') || '<span class="hint">Noch keine Klassen angelegt.</span>'}</div></fieldset>`;
+  if (f.t === 'plan') { let h = '<b></b>' + [1, 2, 3, 4, 5].map(t => `<b>${TAGE[t]}</b>`).join(''); for (let s = 1; s <= STD; s++) h += `<b>${f.ohnePunkt ? s : s + '.'}</b>` + [1, 2, 3, 4, 5].map(t => `<label title="${TAGE[t]} ${s}. Stunde"><input type="checkbox" name="${f.k}" data-plan="1" value="${t}-${s}" ${(v || []).some(x => x.tag === t && x.std === s) ? 'checked' : ''} aria-label="${TAGE[t]} ${s}. Stunde"></label>`).join(''); return `<fieldset class="full" data-k="${f.k}" ${f.hide ? 'hidden' : ''} style="border:0;padding:0;margin:0"><legend class="lbl">${esc(f.l)} <span class="planN" data-for="${f.k}"></span></legend><div class="plan">${h}</div></fieldset>`; }
+  /* vor: Feld, dessen Wert als fester Vorsatz vor dem Eingabefeld steht (z. B. Jahrgangsstufe vor dem Klassennamen) */
+  if (f.vor) return `<div class="${cls}"><label class="lbl" for="${id}">${esc(f.l)}</label><div class="vorwort"><span class="vor" data-vor="${f.k}">${esc(val[f.vor] ?? '')}</span><input id="${id}" name="${f.k}" type="text" value="${esc(v)}"></div></div>`;
+  return `<div class="${cls}"><label class="lbl" for="${id}">${esc(f.l)}</label><input id="${id}" name="${f.k}" type="${f.t === 'num' ? 'number' : f.t === 'date' ? 'date' : 'text'}" value="${esc(v)}"></div>`;
+}
 export function openForm(title, fields, val, onSave, onDelete, extras = [], saveL = 'Speichern') {
   const d = $('dlg'); d.className = '';
-  const feld = f => {
-    const v = val[f.k] ?? '', id = 'f-' + f.k, cls = f.full || ['area', 'plan', 'multi'].includes(f.t) ? 'full' : '';
-    if (f.t === 'mat') return matPickHtml(f, v);
-    if (f.t === 'foto') return app.ki ? `<div class="full fotoz"><label class="btn sm"><input type="file" accept="image/*" data-foto="${f.ziel}" hidden>Stundenplan-Foto auswählen</label><span class="hint" data-fotoinfo>${esc(f.l)}</span></div>` : '';
-    if (f.t === 'info') return `<div class="full"><span class="lbl">${esc(f.l)}</span><ul class="infol">${(v || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
-    if (f.t === 'select') return `<div class="${cls}"><label class="lbl" for="${id}">${esc(f.l)}</label><select id="${id}" name="${f.k}">${opts(f.o, v)}</select></div>`;
-    if (f.t === 'check') return `<div class="${cls}"><label class="sw"><input type="checkbox" id="${id}" name="${f.k}" ${v !== false && v ? 'checked' : ''}> ${esc(f.l)}</label></div>`;
-    if (f.t === 'area') return `<div class="full"><label class="lbl" for="${id}">${esc(f.l)}</label><textarea id="${id}" name="${f.k}" rows="3">${esc(v)}</textarea></div>`;
-    if (f.t === 'multi') return `<fieldset class="full" style="border:0;padding:0;margin:0"><legend class="lbl">${esc(f.l)}</legend><div class="checks">${f.o.map(([ov, ot]) => `<label><input type="checkbox" name="${f.k}" value="${esc(ov)}" ${(v || []).includes(ov) ? 'checked' : ''}> ${esc(ot)}</label>`).join('') || '<span class="hint">Noch keine Klassen angelegt.</span>'}</div></fieldset>`;
-    if (f.t === 'plan') { let h = '<b></b>' + [1, 2, 3, 4, 5].map(t => `<b>${TAGE[t]}</b>`).join(''); for (let s = 1; s <= STD; s++) h += `<b>${s}.</b>` + [1, 2, 3, 4, 5].map(t => `<label title="${TAGE[t]} ${s}. Stunde"><input type="checkbox" name="${f.k}" data-plan="1" value="${t}-${s}" ${(v || []).some(x => x.tag === t && x.std === s) ? 'checked' : ''} aria-label="${TAGE[t]} ${s}. Stunde"></label>`).join(''); return `<fieldset class="full" data-k="${f.k}" ${f.hide ? 'hidden' : ''} style="border:0;padding:0;margin:0"><legend class="lbl">${esc(f.l)} <span class="planN" data-for="${f.k}"></span></legend><div class="plan">${h}</div></fieldset>`; }
-    /* vor: Feld, dessen Wert als fester Vorsatz vor dem Eingabefeld steht (z. B. Jahrgangsstufe vor dem Klassennamen) */
-    if (f.vor) return `<div class="${cls}"><label class="lbl" for="${id}">${esc(f.l)}</label><div class="vorwort"><span class="vor" data-vor="${f.k}">${esc(val[f.vor] ?? '')}</span><input id="${id}" name="${f.k}" type="text" value="${esc(v)}"></div></div>`;
-    return `<div class="${cls}"><label class="lbl" for="${id}">${esc(f.l)}</label><input id="${id}" name="${f.k}" type="${f.t === 'num' ? 'number' : f.t === 'date' ? 'date' : 'text'}" value="${esc(v)}"></div>`;
-  };
+  const feld = f => feldHtml(f, val);
   d.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3><div class="gen">${fields.map(feld).join('')}</div><div class="acts"><button class="btn pri" value="save">${esc(saveL)}</button><button class="btn" value="x">Abbrechen</button>${extras.map(([l], i) => `<button class="btn" value="extra${i}">${esc(l)}</button>`).join('')}${onDelete ? '<button class="btn red" value="del" style="margin-left:auto">Löschen</button>' : ''}</div></form>`;
   const form = d.querySelector('form');
   /* Pflichtfelder (req) mit Stern kennzeichnen; Fehler erscheinen am Feld selbst und verschwinden bei Eingabe */
