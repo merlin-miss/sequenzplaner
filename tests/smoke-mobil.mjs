@@ -329,6 +329,13 @@ pruefe(await p.locator('#dlg').evaluate(d => d.open) && await p.locator('#selSj 
 await p.click('#dlg button[value=x]'); await p.waitForTimeout(200);
 await p.locator('#einTabs [data-v=ln]').click(); await p.waitForTimeout(300);
 pruefe((await p.locator('#lnRegeln').innerText()).includes('Deutsch'), 'Regeln für Deutsch wurden mit der Klasse angelegt');
+/* Reiterleiste und Seite Leistungsnachweise (Entwurf) */
+pruefe(await p.locator('#einTabs [role=tab]').count() === 4 && await p.locator('#einTabs [aria-selected=true]').innerText() === 'Leistungsnachweise', 'Reiterleiste: vier Reiter, „Leistungsnachweise“ aktiv');
+pruefe(await p.locator('.lnfach').first().evaluate(e => getComputedStyle(e).fontSize) === '18px', 'Fach-Überschrift in 18 px');
+await p.evaluate(() => document.querySelector('#einTabs [data-v=klassen]').click()); await p.waitForTimeout(300);
+pruefe(await p.locator('#einTabs [data-v=ln]').getAttribute('aria-selected') === 'false' && await p.locator('#lnRegeln').isHidden(), 'Reiterwechsel: Ansicht wechselt, „Leistungsnachweise“ ist inaktiv');
+await p.evaluate(() => document.querySelector('#einTabs [data-v=ln]').click()); await p.waitForTimeout(300);
+pruefe(await p.locator('#lnRegeln').isVisible(), 'Zurück auf „Leistungsnachweise“ zeigt die Regeln');
 
 /* Schritt 3 bestimmt die Leistungsnachweise der erzeugten Sequenz (Musik 5: Regel 0 SA, 1 KA, 1 Ex je Halbjahr) */
 const lnKlasse = async (name, fach, jgst, {zeitraum, aendern = {}, hinweis} = {}) => {
