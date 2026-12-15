@@ -4,6 +4,11 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 
 ## 0.5.0 (in Vorbereitung)
 
+### App-Symbol
+- Neues Standard-Symbol „Pillen“: die Formen des alten Symbols in der Farbwelt des neuen (rote Kachel, Creme, Weinrot).
+- Unter Einstellungen › Darstellung lassen sich „Straße“ (das Symbol vom 15.12.) und „Verlauf“ (das alte) wählen. Die Wahl gilt je Gerät und ändert Browser-Tab, Logo in der Kopfzeile, auf dem Mac das Dock und in der Windows-App Fenster und Taskleiste.
+- Grenze: In der Desktop-App gilt die Wahl, solange die App läuft; Finder, Launchpad und das Dock bei beendeter App zeigen „Pillen“. Eine installierte Web-App behält das Symbol vom Installieren.
+
 ### Stundenplan
 - Neue Ansicht „Stundenplan“ zwischen Woche und Planung: Wochenraster Montag bis Freitag mit den Stunden samt Uhrzeit. Oben wählst du eine Klasse oder „Alle Klassen“; bei allen stehen die Klassen übereinander, bei einer Klasse nur ihre Stunden. Ab dem 2. Halbjahr gilt ein anderer Stundenplan, dann schaltest du zwischen 1. und 2. Halbjahr um. Der Knopf „Stundenplan ändern“ öffnet die Klasse.
 
