@@ -34,6 +34,16 @@ button.tag{cursor:pointer}button.tag:hover{filter:brightness(.95)}
 .lbk .k{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lbk .k b{font-size:14.5px}.lbk .k .sp{flex:1}
 .offen{color:var(--mut)}.offen .it{font-style:normal}.vt{display:inline-block;margin-left:8px;font-size:11.5px;font-weight:600;color:var(--mut);border:1px dashed color-mix(in srgb,var(--ink) 35%,transparent);border-radius:999px;padding:1px 8px;white-space:nowrap}
 .sm{font-size:12.5px;color:var(--mut);margin-top:2px}
+.lnbar{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:13.5px;color:var(--mut);flex-wrap:wrap}.lnbar b{color:var(--ink)}.lnbar .sp{flex:1}
+.fr td{background:repeating-linear-gradient(135deg,#f4eef0 0 6px,#fbf7f8 6px 12px);color:var(--mut);font-size:12.5px;text-align:center;padding:5px}
+.pop{width:min(400px,calc(100vw - 24px));padding:14px 16px}.pop h4{margin:0 0 10px;font:600 15px Sora,Inter,sans-serif}.pop .lbl{font-size:12px;font-weight:600;color:var(--mut);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.seg{display:flex;gap:4px;background:var(--pan);border-radius:12px;padding:3px}.pop .seg button{justify-content:center;padding:7px 6px;font-size:13px;font-weight:600;border-radius:9px;text-align:center}.pop .seg button.on{background:var(--card);box-shadow:0 1px 3px rgb(0 0 0/.12);color:var(--blue)}
+.ol{max-height:236px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.ol label{display:flex;gap:8px;align-items:flex-start;padding:7px 10px;border-top:1px solid var(--line);font-size:13.5px;cursor:pointer}.ol label:first-child{border-top:0}.ol label:hover{background:var(--pan)}.ol label.w{background:#fffaf0}
+.ol input{margin-top:3px;accent-color:var(--blue)}.ol .t{display:block;color:var(--mut);font-size:12.5px}.ol .wn{display:block;color:#8a5a00;font-size:12px;font-weight:600}
+.pop .cb{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13.5px}.pop .hint{margin:8px 0 0}
+.pop .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}.pop .acts button{width:auto;display:inline-flex;justify-content:center;border:1px solid var(--line);background:var(--card);font-weight:600;padding:7px 14px;min-height:36px}.pop .acts button.pri{background:var(--grad);color:#fff;border-color:transparent}.pop .acts button.red{background:var(--blue);color:#fff;border-color:transparent}.pop .acts button:disabled{opacity:.45;cursor:default}
+.exc{display:inline-flex;align-items:center;gap:2px;margin-left:8px;font-size:11.5px;font-weight:600;color:#8a5a00;background:#fff1cf;border-radius:999px;padding:0 3px 0 9px;white-space:nowrap}.exc .ib{width:22px;height:22px;border-radius:50%;color:#8a5a00}.exc .ib svg{width:13px;height:13px}.exc .ib:hover{background:#ffe2a0;border-color:transparent}
 .fade{animation:fl 1.6s ease-out}@keyframes fl{from{background:#fff1c9}to{background:transparent}}
 /* Dialog */
 .ov{position:fixed;inset:0;background:rgb(34 16 26/.45);display:none;place-items:center;padding:14px;z-index:5}.ov.on{display:grid}
@@ -58,11 +68,12 @@ button.tag{cursor:pointer}button.tag:hover{filter:brightness(.95)}
 .leer{color:var(--mut);font-size:12.5px}
 .box{border-radius:12px;padding:8px 12px;border:1px solid var(--warn-line);background:var(--warn-bg);font-size:13px;margin-top:8px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;display:none;z-index:9}.toast.on{display:block}
-@media(max-width:700px){.seq td[style*='128px']{width:auto!important}.df{flex-wrap:wrap}.df .w{flex-basis:100%}.db{grid-template-columns:1fr;overflow:auto}.col{max-height:none;overflow:visible;padding:12px 16px}.col+.col{border-left:0;border-top:1px solid var(--line)}.dh,.tb,.df{padding-left:16px;padding-right:16px}.seq .d{width:92px}}
+@media(max-width:700px){.exc{margin-left:0;margin-top:4px}.seq td[style*='128px']{width:auto!important}.df{flex-wrap:wrap}.df .w{flex-basis:100%}.db{grid-template-columns:1fr;overflow:auto}.col{max-height:none;overflow:visible;padding:12px 16px}.col+.col{border-left:0;border-top:1px solid var(--line)}.dh,.tb,.df{padding-left:16px;padding-right:16px}.seq .d{width:92px}}
 </style></head><body>
-<div class="note"><b>Mockup: Stunden verteilen.</b> Probiere: Stift = Titel direkt ändern · Etikett antippen = Art wählen (unten „Arten anpassen“) · „Stunden verteilen“ beim Lernbereich 2. <button class="btn sm" id="reset">Zurück zum Zustand nach dem Anlegen</button></div>
+<div class="note"><b>Mockup: Stunden verteilen.</b> Probiere: Stift = Titel direkt ändern · Etikett = Art wählen · „+ Leistungsnachweis“ hinzufügen · Kalender-Symbol = verschieben · Mülltonne = entfernen · „Stunden verteilen“ beim Lernbereich 2. <button class="btn sm" id="reset">Zurück zum Zustand nach dem Anlegen</button></div>
 <div class="page">
  <div class="panel abd" id="abd"></div>
+ <div class="lnbar"><span id="lnz"></span><span class="sp"></span><button class="btn sm" id="lnadd">+ Leistungsnachweis</button></div>
  <div class="panel" style="padding:6px 8px"><table class="seq" id="seq"></table></div>
 </div>
 <div class="ov" id="ov"></div><div class="toast" id="toast"></div>
@@ -75,14 +86,14 @@ const LB = {
 };
 /* Arten: Vorschlagsliste, frei änderbar; Schulaufgabe und Kurzarbeit sind feste Arten des Planers */
 let TAGS = [{id: 'ein', n: 'Einführung', c: 0}, {id: 'erarb', n: 'Erarbeitung', c: 1}, {id: 'ue', n: 'Übung', c: 2}, {id: 'wh', n: 'Wiederholung', c: 3}, {id: 'vt', n: 'Vertiefung', c: 4}, {id: 'pro', n: 'Projekt', c: 5}];
-const SYS = {sa: {n: 'Schulaufgabe', c: 0}};
+const SYS = {sa: {n: 'Schulaufgabe', c: 0}, ka: {n: 'Kurzarbeit', c: 3}};
 const tagVon = x => SYS[x.tag] || TAGS.find(t => t.id === x.tag) || TAGS[1];
 const kopf = x => x.split(':')[0].trim();
 /* Zustand nach dem Anlegen: Lernbereich 1 ist schon verteilt, Lernbereich 2 trägt in jeder Stunde nur den Lernbereich */
 const start = () => [
   {id: 1, d: 'Mo 14.09.', s: '3', lb: 1, titel: 'ER-Modell, Kardinalitäten', inh: ['ER-Modell, Kardinalitäten']},
   {id: 2, d: 'Mi 16.09.', s: '5–6', lb: 1, titel: 'Relationenschema, Schlüssel', inh: ['Relationenschema, Schlüssel']},
-  {id: 3, d: 'Mo 21.09.', s: '3', lb: 1, titel: 'SQL: SELECT, WHERE, JOIN', inh: ['SQL: SELECT, WHERE, JOIN']},
+  {id: 3, d: 'Mo 21.09.', s: '3', lb: 1, titel: 'SQL: SELECT, WHERE, JOIN', inh: ['SQL: SELECT, WHERE, JOIN'], ex: true},
   {id: 4, d: 'Mi 23.09.', s: '5–6', tag: 'ue', titel: 'Übung und Sicherung: Datenbanken'},
   {id: 5, d: 'Mo 28.09.', s: '3', lb: 2, titel: '', inh: [], hand: false},
   {id: 6, d: 'Mi 30.09.', s: '5–6', lb: 2, titel: '', inh: [], hand: false},
@@ -90,13 +101,23 @@ const start = () => [
   {id: 8, d: 'Mi 07.10.', s: '5–6', lb: 2, titel: '', inh: [], hand: false},
   {id: 9, d: 'Mo 12.10.', s: '3', lb: 2, titel: '', inh: [], hand: false},
   {id: 10, d: 'Mi 14.10.', s: '5–6', lb: 2, titel: '', inh: [], hand: false},
-  {id: 11, d: 'Mo 19.10.', s: '3', tag: 'ue', titel: 'Übung und Sicherung: Objektorientierung'},
-  {id: 12, d: 'Mi 21.10.', s: '5–6', tag: 'sa', titel: '1. Schulaufgabe (45 min)'}
+  {id: 11, d: 'Mo 19.10.', s: '3', tag: 'wh', pin: true, zu: 12, titel: 'Wiederholung und Übung zur 1. Schulaufgabe'},
+  {id: 12, d: 'Mi 21.10.', s: '5–6', tag: 'sa', pin: true, paar: 11, titel: '1. Schulaufgabe (45 min)'},
+  {id: 13, d: 'Mo 26.10.', s: '3', tag: 'ein', titel: 'Suchen und Sortieren'},
+  {id: 14, d: 'Mi 28.10.', s: '5–6', tag: 'erarb', titel: 'Rekursion'},
+  {id: 15, d: 'Mo 09.11.', s: '3', tag: 'erarb', titel: 'Laufzeit von Algorithmen'},
+  {id: 16, d: 'Mi 11.11.', s: '5–6', tag: 'vt', titel: 'Puffer / Vertiefung', puffer: true},
+  {id: 17, d: 'Mo 16.11.', s: '3', tag: 'vt', titel: 'Puffer / Vertiefung', puffer: true}
 ].map((x, i, a) => x.lb ? {...x, tag: a[i - 1]?.lb === x.lb ? 'erarb' : 'ein'} : x);
 let P = start(), arm = null, W = [];
 const $ = id => document.getElementById(id), ov = $('ov');
 const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2200); };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const IC = {
+  stift: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
+  tonne: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  kal: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>',
+  x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
 const lbRows = n => P.filter(x => x.lb === n);
 const verteilt = n => lbRows(n).some(x => x.inh.length || x.hand);
 function plan(flash) {
@@ -111,16 +132,25 @@ function plan(flash) {
     }
     const off = x.lb && !x.inh.length && !x.hand && x.lb === 2;
     const t = x.titel || (x.lb ? `Lernbereich ${LB[x.lb].nr}: ${LB[x.lb].t}` : '');
-    const tg = tagVon(x), sys = !!SYS[x.tag];
+    const tg = tagVon(x), sys = !!SYS[x.tag], ln = x.tag === 'sa' || x.tag === 'ka';
+    if (x.d === 'Mo 09.11.') h += '<tr class="fr"><td colspan="4">Herbstferien · 02.11. – 06.11.</td></tr>';
     h += `<tr class="${off ? 'offen' : ''} ${flash === x.id ? 'fade' : ''}" data-id="${x.id}"><td class="d"><b>${x.d}</b><div class="sm">Std. ${x.s}</div></td>
      <td style="width:128px">${sys ? `<span class="tag c${tg.c}">${esc(tg.n)}</span>` : `<button class="tag c${tg.c}" data-tag="${x.id}" title="Art der Stunde ändern">${esc(tg.n)}</button>`}</td>
-     <td class="tc"><span class="it">${esc(t)}</span>${off ? '<span class="vt">noch nicht verteilt</span>' : ''}</td>
-     <td style="width:44px;text-align:right"><button class="ib" data-ed="${x.id}" title="Titel ändern" aria-label="Titel ändern"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button></td></tr>`;
+     <td class="tc"><span class="it">${esc(t)}</span>${off ? '<span class="vt">noch nicht verteilt</span>' : ''}${x.ex ? `<span class="exc">Stegreifaufgabe möglich<button class="ib" data-exm="${x.id}" title="Auf eine andere Stunde verlegen" aria-label="Stegreifaufgabe verlegen">${IC.kal}</button><button class="ib" data-exx="${x.id}" title="Markierung entfernen" aria-label="Stegreifaufgabe entfernen">${IC.x}</button></span>` : ''}</td>
+     <td style="width:1%"><div style="display:flex;justify-content:flex-end">${ln ? `<button class="ib" data-lnm="${x.id}" title="Termin verschieben" aria-label="Termin verschieben">${IC.kal}</button>` : ''}<button class="ib" data-ed="${x.id}" title="Titel ändern" aria-label="Titel ändern">${IC.stift}</button>${ln ? `<button class="ib" data-lnx="${x.id}" title="Entfernen" aria-label="Entfernen">${IC.tonne}</button>` : ''}</div></td></tr>`;
   }
   $('seq').innerHTML = h;
   const b = document.querySelector('[data-v=verteilen]'); if (b) b.onclick = verteilen;
   document.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => titelEdit(Number(b.dataset.ed)));
   document.querySelectorAll('[data-tag]').forEach(b => b.onclick = e => { e.stopPropagation(); artMenue(b, Number(b.dataset.tag)); });
+  document.querySelectorAll('[data-lnm]').forEach(b => b.onclick = () => lnPop(b, {id: Number(b.dataset.lnm)}));
+  document.querySelectorAll('[data-exm]').forEach(b => b.onclick = () => lnPop(b, {id: Number(b.dataset.exm), ex: true}));
+  document.querySelectorAll('[data-lnx]').forEach(b => b.onclick = () => lnWeg(b, Number(b.dataset.lnx)));
+  document.querySelectorAll('[data-exx]').forEach(b => b.onclick = () => lnWeg(b, Number(b.dataset.exx), true));
+  const z = (a, n) => P.filter(x => x.tag === a).length;
+  const ne = P.filter(x => x.ex).length, ns = z('sa'), nk = z('ka');
+  $('lnz').innerHTML = `<b>Leistungsnachweise:</b> ${ns} Schulaufgabe${ns === 1 ? '' : 'n'} · ${nk} Kurzarbeit${nk === 1 ? '' : 'en'} · ${ne} Stegreifaufgabe${ne === 1 ? '' : 'n'}`;
+  $('lnadd').onclick = () => lnPop($('lnadd'), {});
 }
 /* Titel direkt in der Zeile ändern: Enter oder Wegklicken speichert, Esc verwirft */
 function titelEdit(id) {
@@ -135,12 +165,97 @@ function titelEdit(id) {
 function artMenue(btn, id) {
   zuMenue(); const x = P.find(r => r.id === id), m = document.createElement('div'); m.className = 'menu'; m.id = 'menu';
   m.innerHTML = TAGS.map(t => `<button data-w="${t.id}"><span class="dot c${t.c}"></span>${esc(t.n)}${t.id === x.tag ? '<span class="ck">✓</span>' : ''}</button>`).join('') + '<hr><button data-w="*" class="mut">Arten anpassen …</button>';
-  document.body.appendChild(m); const r = btn.getBoundingClientRect(); m.style.left = r.left + scrollX + 'px'; m.style.top = r.bottom + scrollY + 4 + 'px';
+  stellen(m, btn);
   m.onclick = e => { const b = e.target.closest('button'); if (!b) return; const w = b.dataset.w; zuMenue(); if (w === '*') return artenDlg(); x.tag = w; plan(id); };
-  setTimeout(() => document.addEventListener('click', zuMenue, {once: true}), 0);
+}
+function stellen(m, anker) {
+  document.body.appendChild(m); const r = anker.getBoundingClientRect(), w = m.offsetWidth;
+  m.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + scrollX + 'px';
+  const h = m.offsetHeight; m.style.top = (r.bottom + h + 8 > innerHeight && r.top - h - 8 > 0 ? r.top - h - 4 : r.bottom + 4) + scrollY + 'px';
 }
 const zuMenue = () => { const m = $('menu'); if (m) m.remove(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') zuMenue(); });
+document.addEventListener('mousedown', e => { const m = $('menu'); if (m && !m.contains(e.target)) zuMenue(); });
+
+/* ---------- Leistungsnachweise: Inhalt wandert, Termine (Plätze) bleiben ---------- */
+const SLOT = ['id', 'd', 's'];
+const inhaltVon = x => { const c = {}; for (const k of Object.keys(x)) if (!SLOT.includes(k)) c[k] = x[k]; return c; };
+const setzen = (x, c) => { for (const k of Object.keys(x)) if (!SLOT.includes(k)) delete x[k]; Object.assign(x, c); };
+const neuerPuffer = () => ({tag: 'vt', titel: 'Puffer / Vertiefung', puffer: true});
+const tagN = d => { const [t, m] = d.match(/(\d\d)\.(\d\d)\./).slice(1).map(Number); return Date.UTC(2026, m - 1, t) / 864e5; };
+const kurzT = x => x.titel || (x.lb ? 'Lernbereich ' + LB[x.lb].nr : '');
+const NAME = {sa: 'Schulaufgabe', ka: 'Kurzarbeit', ex: 'Stegreifaufgabe'};
+function renum() {
+  const n = {sa: 0, ka: 0};
+  for (const x of P) if ((x.tag === 'sa' || x.tag === 'ka') && x.pin) { x.nr = ++n[x.tag]; if (!x.hand) x.titel = x.tag === 'sa' ? `${x.nr}. Schulaufgabe (45 min)` : `${x.nr}. Kurzarbeit (ca. 30 min)`; }
+  for (const x of P) if (x.zu) { const sa = P.find(y => y.id === x.zu); if (sa && !x.hand) x.titel = `Wiederholung und Übung zur ${sa.nr}. Schulaufgabe`; }
+}
+/* Leistungsnachweis auf Platz i legen; die Stunden ab dort rücken nach hinten, ein Puffer wird aufgebraucht */
+function einfuegen(i, art, mitWh) {
+  const sl = mitWh && i > 0 && !P[i - 1].pin ? [i - 1, i] : [i], m = sl.length;
+  const flow = P.map((_, j) => j).filter(j => !P[j].pin), out = flow.map(j => inhaltVon(P[j]));
+  let rem = 0; for (let q = Math.max(0, flow.findIndex(j => j >= sl[0])); q < out.length && rem < m;) { if (out[q].puffer) { out.splice(q, 1); rem++; } else q++; }
+  const frei = flow.filter(j => !sl.includes(j)); frei.forEach((j, q) => setzen(P[j], out[q] || neuerPuffer()));
+  const nb = out.length > frei.length;
+  setzen(P[i], {tag: art, pin: true}); if (m === 2) { setzen(P[i - 1], {tag: 'wh', pin: true, zu: P[i].id}); P[i].paar = P[i - 1].id; }
+  renum(); return {m, nb};
+}
+/* Leistungsnachweis (mit seiner Wiederholungsstunde) herausnehmen; alles Folgende rückt vor, am Ende entsteht ein Puffer */
+function herausnehmen(id) {
+  const r = P.find(x => x.id === id), sl = [r, r.paar && P.find(x => x.id === r.paar)].filter(Boolean).map(x => P.indexOf(x)); const art = r.tag;
+  sl.forEach(j => setzen(P[j], {tag: 'erarb', titel: ''}));
+  const flow = P.map((_, j) => j).filter(j => !P[j].pin), out = flow.filter(j => !sl.includes(j)).map(j => inhaltVon(P[j]));
+  sl.forEach(() => out.push(neuerPuffer())); flow.forEach((j, q) => setzen(P[j], out[q]));
+  renum(); return {art, m: sl.length, mitWh: sl.length === 2};
+}
+function warnung(art, j, ohneId) {
+  const d = tagN(P[j].d), w = [];
+  const ander = P.filter(x => x.id !== ohneId && (x.tag === 'sa' || x.tag === 'ka' || (art === 'ex' && x.ex && x.id !== P[j].id)));
+  const grenze = art === 'ex' ? 7 : 14;
+  for (const x of ander) { const df = tagN(x.d) - d, n = Math.abs(df); if (n < grenze) w.push(`${n} Tage ${df > 0 ? 'vor' : 'nach'} der ${x.tag === 'sa' || x.tag === 'ka' ? x.titel.replace(/ \(.*$/, '') : 'Stegreifaufgabe'}`); }
+  if (['Mo 09.11.', 'Mi 11.11.'].includes(P[j].d)) w.push('erste Woche nach den Herbstferien');
+  return w[0] ? '⚠ ' + w[0] : '';
+}
+/* Hinzufügen und Verschieben: kleines Fenster direkt am Knopf */
+function lnPop(anker, o) {
+  zuMenue(); const alt = o.id ? P.find(x => x.id === o.id) : null;
+  let art = alt ? (o.ex ? 'ex' : alt.tag) : 'sa', sel = null, wh = alt ? !!alt.paar : true; const move = !!alt;
+  const m = document.createElement('div'); m.className = 'menu pop'; m.id = 'menu';
+  const zeichnen = () => {
+    const cand = P.map((x, j) => j).filter(j => art === 'ex' ? !P[j].pin && !P[j].puffer && !P[j].ex : !P[j].pin);
+    m.innerHTML = `<h4>${move ? NAME[art] + ' verschieben' : 'Leistungsnachweis hinzufügen'}</h4>
+     ${move ? `<div class="hint" style="margin:-6px 0 0">${esc(alt.titel ? alt.titel.replace(/ \(.*$/, '') + ' · ' : '')}jetzt ${alt.d}</div>` : `<div class="seg" role="group">${['sa', 'ka', 'ex'].map(a => `<button data-a="${a}" class="${a === art ? 'on' : ''}">${NAME[a]}</button>`).join('')}</div>`}
+     <div class="lbl">${art === 'ex' ? 'In welcher Stunde' : 'Termin'}</div>
+     <div class="ol">${cand.map(j => { const x = P[j], wn = warnung(art, j, o.id); return `<label class="${wn ? 'w' : ''}"><input type="radio" name="slot" value="${j}" ${sel === j ? 'checked' : ''}><span><b>${x.d}</b> · Std. ${x.s}<span class="t">${esc(kurzT(x))}</span>${wn ? `<span class="wn">${esc(wn)}</span>` : ''}</span></label>`; }).join('')}</div>
+     ${art === 'sa' ? (move ? (alt.paar ? '<p class="hint">Die Wiederholungsstunde davor wandert mit.</p>' : '') : `<label class="cb"><input type="checkbox" id="mw" ${wh ? 'checked' : ''}> Wiederholungsstunde davor einfügen</label>`) : ''}
+     ${art === 'ex' ? '<p class="hint">Nur eine Markierung an der Stunde, es wird keine Stunde verbraucht.</p>' : '<p class="hint">Die Stunden ab dem Termin rücken nach hinten, ein Puffer wird aufgebraucht.</p>'}
+     <div class="acts"><button id="nein">Abbrechen</button><button class="pri" id="ja" ${sel === null ? 'disabled' : ''}>${move ? 'Verschieben' : 'Hinzufügen'}</button></div>`;
+    m.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { art = b.dataset.a; sel = null; zeichnen(); });
+    m.querySelectorAll('input[name=slot]').forEach(i => i.onchange = () => { sel = Number(i.value); m.querySelector('#ja').disabled = false; });
+    const cb = m.querySelector('#mw'); if (cb) cb.onchange = () => { wh = cb.checked; };
+    m.querySelector('#nein').onclick = zuMenue; m.querySelector('#ja').onclick = fertig;
+  };
+  const fertig = () => {
+    if (sel === null) return; const zielId = P[sel].id; let txt;
+    if (art === 'ex') { if (move) alt.ex = false; P[sel].ex = true; txt = `Stegreifaufgabe ${move ? 'verlegt auf' : 'eingetragen am'} ${P[sel].d}.`; }
+    else {
+      const mitWh = art === 'sa' && (move ? !!alt.paar : wh), kopie = move ? {...alt} : null;
+      if (move) herausnehmen(alt.id);
+      const {m: mm, nb} = einfuegen(sel, art, mitWh); if (kopie && kopie.hand) { const z = P.find(x => x.id === zielId); z.hand = true; z.titel = kopie.titel; }
+      txt = `${NAME[art]} ${move ? 'verschoben auf' : 'am'} ${P[sel].d}${move ? '' : ' eingefügt'}.${nb ? ' Die letzten Stunden passen nicht mehr ins Schuljahr.' : ''}`;
+    }
+    zuMenue(); plan(zielId); toast(txt);
+  };
+  zeichnen(); stellen(m, anker);
+}
+/* Entfernen mit Nachfrage */
+function lnWeg(anker, id, ex) {
+  zuMenue(); const x = P.find(r => r.id === id), m = document.createElement('div'); m.className = 'menu pop'; m.id = 'menu';
+  const nm = ex ? 'Stegreifaufgabe' : x.titel.replace(/ \(.*$/, '');
+  m.innerHTML = `<h4>${esc(nm)} entfernen?</h4><p class="hint" style="margin:0">${ex ? 'Die Stunde bleibt, nur die Markierung entfällt.' : (x.paar ? 'Die Wiederholungsstunde davor entfällt ebenfalls. ' : '') + 'Alles Folgende rückt vor, am Ende entsteht ein Puffer.'}</p><div class="acts"><button id="nein">Abbrechen</button><button class="red" id="ja">Entfernen</button></div>`;
+  stellen(m, anker); $('nein').onclick = zuMenue;
+  $('ja').onclick = () => { if (ex) x.ex = false; else herausnehmen(id); zuMenue(); plan(); toast(nm + ' entfernt.'); };
+}
 /* Arten anpassen */
 function artenDlg() {
   const n = id => P.filter(x => x.tag === id).length;
