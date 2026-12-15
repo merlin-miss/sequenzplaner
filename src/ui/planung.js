@@ -190,7 +190,7 @@ export function renderSequenz() {
     if (m !== mon) { mon = m; auf = monatOffen(m, hd, monatZu); h += `<tr class="mh"><td colspan="5"><button type="button" class="mhb" data-act="mon" data-v="${m}" aria-expanded="${auf}"><span>${MONLANG[P(x.d).getMonth()]} ${P(x.d).getFullYear()}</span><span class="pf" aria-hidden="true">${auf ? '▾' : '▸'}</span></button></td></tr>`; }
     const hid = auf ? '' : ' hidden';
     if (prev) for (const f of sj.ferien) if (f.von > prev && f.von <= x.d) h += `<tr class="fr ferien"${hid}><td colspan="5">${esc(f.n)} · ${esc(kurzD(f.von))} – ${esc(kurzD(f.bis))}</td></tr>`;
-    if (prev) for (const f of sj.ft || []) if (f.aktiv && f.d > prev && f.d <= x.d && !grundTage.has(f.d)) h += `<tr class="fr feier"${hid}><td colspan="5" style="background:${hatch(FEST.feiertag.muster)};color:${FEST.feiertag.text}">${esc(f.n)} · ${esc(kurzD(f.d))}</td></tr>`;
+    if (prev) for (const f of sj.ft || []) if (f.aktiv && f.d > prev && f.d <= x.d && !grundTage.has(f.d) && !(sj.ferien || []).some(g => f.d >= g.von && f.d <= g.bis)) h += `<tr class="fr feier"${hid}><td colspan="5" style="background:${hatch(FEST.feiertag.muster)};color:${FEST.feiertag.text}">${esc(f.n)} · ${esc(kurzD(f.d))}</td></tr>`;
     if (prev && prev <= sj.hj && x.d > sj.hj) h += `<tr class="fr"${hid}><td colspan="5">Ende des 1. Halbjahres · ${esc(langD(sj.hj))}</td></tr>`;
     prev = x.d;
     const past = x.d < hd, dz = g => `<td class="pl-g">${g}</td><td class="pl-d" data-l="Datum">${esc(kurzD(x.d))}<span class="pl-std">${esc(stdLabel(x))}</span></td>`;
