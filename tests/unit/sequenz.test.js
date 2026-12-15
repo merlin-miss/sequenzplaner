@@ -100,12 +100,6 @@ describe('Sequenz erzeugen', () => {
     expect(ex).toHaveLength(4);
     expect(ex.every(r => r.it.typ === 'stoff')).toBe(true);
   });
-  it('keine Leistungsnachweise in der Schonfrist nach Ferien', () => {
-    const {k, p} = neuerPlan('k9a'), sj = sjInfo('2026-27'), sper = sperrTage(sj, tage(sj), k);
-    expect(sper.has('2026-09-15')).toBe(true);
-    const ln = zuordnen(k, p).rows.filter(r => r.it.typ === 'sa' || r.it.typ === 'ka' || r.it.ex);
-    expect(ln.some(r => sper.has(r.d))).toBe(false);
-  });
   it('Wunschtermin wird gehalten', () => {
     const k = klasse('k9a'), cfg = cfgNeu(k);
     cfg.ln = [{id: 'w1', typ: 'sa', hj: 1, wunsch: '2026-12-01'}];

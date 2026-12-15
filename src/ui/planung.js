@@ -141,7 +141,7 @@ export function renderSequenz() {
     const it = x.it;
     if (!it) { h += `<tr data-k="${key(x)}">${dt}<td data-l="Art"><span class="tag">frei</span></td><td data-l="Inhalt" class="hint">Noch nicht verplant</td></tr>`; continue; }
     const th = thema(it.themaId), pr = pruef(rows, x.i), cls = it.typ === 'sa' ? 'lnr' : it.typ === 'ka' ? 'lnk' : it.typ === 'uebung' ? 'ueb' : '';
-    const ank = (it.typ === 'sa' || it.typ === 'ka') ? `<div class="sm">Spätestens ankündigen: ${esc(kurzD(add(x.d, -a.ankuendigung)))}</div>` : '';
+    const ank = (it.typ === 'sa' || it.typ === 'ka') ? `<div class="sm">Spätestens ankündigen: ${esc(kurzD(add(x.d, -(it.typ === 'ka' ? a.ankuendigungKa : a.ankuendigung))))}</div>` : '';
     const prH = pr && pr.length ? `<div class="pr"><b>${it.ex ? 'Stegreifaufgabe möglich, prüft' : 'Prüfungsstoff'}:</b> ${pr.map(g => `<b>${esc(g.titel)}</b>${g.inhalte.length ? ' – ' + esc(g.inhalte.map(c => c.split(':')[0]).join('; ')) : ''}`).join(' · ')}</div>` : '';
     if (it.ist === 'weg') { h += `<tr class="weg" data-k="${key(x)}">${dt}<td data-l="Art"><span class="tag">ausgefallen</span></td><td data-l="Inhalt"><span class="it">${esc(it.titel)}</span><div class="sm">Der geplante Stoff ist eine Einheit nach hinten gerückt.</div></td></tr>`; continue; }
     const istH = it.ist === 'teil' ? '<div style="margin-top:4px"><span class="tag amber">teilweise</span></div>' : '';

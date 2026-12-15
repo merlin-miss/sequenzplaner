@@ -48,8 +48,7 @@ export function regelAus(regeln, k) {
 export const regelFuer = k => regelAus(S.regeln, k);
 /* Tage, an denen kein Leistungsnachweis liegen soll: Schonfrist nach Ferien, Puffer vor Zeugnissen, Sperrtermine */
 export function sperrTage(sj, T, k) {
-  const a = allg(), sper = new Set(), ds = Object.keys(T).sort(); let n = 0;
-  for (const d of ds) { const t = T[d].t; if (t === 'fe' || t === 'vor') n = 0; else if (t === 'sch') { n++; if (n <= a.schonfrist) sper.add(d); } }
+  const a = allg(), sper = new Set(), ds = Object.keys(T).sort();
   for (const g of [sj.hj, sj.ende]) { let c = 0; for (const d of ds.filter(x => x <= g).reverse()) { if (c >= a.zeugnisPuffer) break; if (T[d].t === 'sch') { sper.add(d); c++; } } }
   for (const t of termineSj(sj.id)) if (t.art === 'sperre' && betrifft(t, k)) for (let d = t.von; d <= (t.bis || t.von); d = add(d, 1)) sper.add(d);
   return sper;

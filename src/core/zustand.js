@@ -16,7 +16,7 @@ export const ARTEN = {
 };
 export const DEF_LISTEN = {faecher: FAECHER_LISTE,
   kurse: [{k: 'regulär', n: 'regulärer Unterricht'}, {k: 'NTG', n: 'NTG'}, {k: 'spätbeginnend', n: 'spätbeginnend'}, {k: 'gA', n: 'grundlegendes Anforderungsniveau (gA)'}, {k: 'eA', n: 'erhöhtes Anforderungsniveau (eA)'}]};
-export const DEF_ALLG = {schonfrist: 3, maxTag: 1, maxWoche: 2, ankuendigung: 7, zeugnisPuffer: 0, doppel: true};
+export const DEF_ALLG = {ankuendigung: 7, ankuendigungKa: 7, zeugnisPuffer: 0, doppel: true};
 export const S = {klassen: [], termine: [], regeln: [], schuljahre: [], einstellungen: [], themen: [], plaene: [], material: []};
 export function listen() { const d = S.einstellungen.find(x => x.id === 'listen') || {}; return {faecher: d.faecher?.length ? d.faecher : DEF_LISTEN.faecher, kurse: d.kurse?.length ? d.kurse : DEF_LISTEN.kurse}; }
 export const allg = () => ({...DEF_ALLG, ...(S.einstellungen.find(x => x.id === 'allg') || {}), id: undefined});

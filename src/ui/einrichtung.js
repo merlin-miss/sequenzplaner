@@ -5,6 +5,7 @@ import {wochentagDatum} from '../core/kalender.js';
 import {sjAktuell, sjId, sjInfo, sjLabel, sjListe, tage} from '../core/schuljahr.js';
 import {parseThemen} from '../core/fachvorlagen.js';
 import {lehrplanKopf, lehrplanLage, lehrplanVonLink, lehrplanPaket, lehrplanPasst, eigeneAlsLehrplan, istLehrplan, lehrplanPrompt, lehrplanThemen, lpSchluessel, lehrplanUebersicht, parseLehrplan} from '../core/lehrplan.js';
+import {faecherDerRegeln, regelDoppelt, regelnFiltern, regelnNachFach} from '../core/lnregeln.js';
 import {themenFuer_, zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {ARTEN, S, allg, listen, plan} from '../core/zustand.js';
@@ -195,19 +196,49 @@ export function editTermin(t, vorgabe) {
 }
 
 /* ----- Regeln ----- */
+const lnF = {fach: '', jgst: 'alle'}, lnOffen = new Set();
+const STIFT = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1-1 4z"/></svg>';
+const lnKarte = r => `<article class="lnregel">
+    <div class="lnzeile">
+      <div class="lngilt"><strong>${r.jgst ? 'Jgst. ' + esc(r.jgst) : 'Alle Jahrgänge'}</strong><span>${r.kurs ? esc(kursName(r.kurs)) : 'Alle Kursarten'}</span></div>
+      <div class="lnwerte">
+        <div class="lnwert"><b>${esc(r.sa)}</b><small>SA / Jahr</small></div>
+        <div class="lnwert"><b>${r.sa ? esc(r.saDauer) + ' min' : '–'}</b><small>Dauer je SA</small></div>
+        <div class="lnwert"><b>${esc(r.ka)}</b><small>KA / Halbjahr</small></div>
+        <div class="lnwert"><b>${esc(r.ex)}</b><small>Stegreif / Halbjahr</small></div>
+      </div>
+      <button type="button" class="lnstift" data-act="rgEdit" data-v="${esc(r.id)}" aria-label="Regel bearbeiten: ${esc(fachName(r.fach))}, ${r.jgst ? 'Jgst. ' + esc(r.jgst) : 'alle Jahrgänge'}">${STIFT}</button>
+    </div>
+    <button type="button" class="lnlink" data-lnhinweis="${esc(r.id)}" aria-expanded="${lnOffen.has(r.id)}" aria-controls="lnh-${esc(r.id)}">${lnOffen.has(r.id) ? 'Hinweis ausblenden' : 'Hinweis anzeigen'}</button>
+    <div class="lnhinweis" id="lnh-${esc(r.id)}"${lnOffen.has(r.id) ? '' : ' hidden'}>${r.notiz ? esc(r.notiz) : 'Kein Hinweis hinterlegt.'}</div>
+  </article>`;
+let lnBunden = false;
 export function renderRegeln() {
-  const rs = [...S.regeln].sort((a, b) => String(a.fach).localeCompare(b.fach) || String(a.jgst).localeCompare(String(b.jgst), 'de', {numeric: true}));
-  $('tRegeln').innerHTML = rs.length ? `<thead><tr><th>Gilt für</th><th class="n">Schulaufg. / Jahr</th><th class="n">Dauer</th><th class="n">Kurzarb. / HJ</th><th class="n">Stegreif / HJ</th><th class="n">Abstand</th><th>Notiz</th><th></th></tr></thead><tbody>` + rs.map(r => `<tr>
-    <td data-l="Gilt für"><strong>${esc(fachName(r.fach))}</strong><br><span class="hint">${r.jgst ? 'Jgst. ' + esc(r.jgst) : 'alle Jgst.'} · ${r.kurs ? esc(kursName(r.kurs)) : 'alle Kursarten'}</span></td>
-    <td class="n" data-l="Schulaufgaben / Jahr">${esc(r.sa)}</td><td class="n" data-l="Dauer">${r.sa ? esc(r.saDauer) + ' min' : '–'}</td><td class="n" data-l="Kurzarbeiten / HJ">${esc(r.ka)}</td><td class="n" data-l="Stegreif / HJ">${esc(r.ex)}</td><td class="n" data-l="Mindestabstand">${esc(r.abstand)} Wo.</td>
-    <td data-l="Notiz" class="hint">${esc(r.notiz)}</td><td><button class="btn sm" data-act="rgEdit" data-v="${esc(r.id)}">Bearbeiten</button></td></tr>`).join('') + '</tbody>'
-    : '<tbody><tr><td><div class="acts"><span class="hint">Noch keine Regeln.</span><button class="btn sm" data-act="rgStd">Vorschläge für meine Fächer anlegen</button></div></td></tr></tbody>';
+  const alle = S.regeln, faecher = faecherDerRegeln(alle, fachName);
+  if (lnF.fach && !faecher.includes(lnF.fach)) lnF.fach = '';
+  $('lnFilter').hidden = !alle.length;
+  $('lnFach').innerHTML = [['', 'Alle'], ...faecher.map(f => [f, fachName(f)])].map(([v, n]) => `<button type="button" class="lnchip" data-lnfach="${esc(v)}" aria-pressed="${lnF.fach === v}">${esc(n)}</button>`).join('');
+  $('lnJgst').value = lnF.jgst;
+  const gruppen = regelnNachFach(regelnFiltern(alle, lnF), fachName);
   const fehlt = listen().faecher.filter(f => S.klassen.some(k => k.fach === f.k) && !S.regeln.some(r => r.fach === f.k));
-  if (rs.length && fehlt.length) $('tRegeln').lastChild.insertAdjacentHTML('beforeend', `<tr><td colspan="8"><div class="acts"><span class="hint">Noch ohne Regel (dann keine Schulaufgaben, Kurzarbeiten oder Stegreifaufgaben): ${esc(fehlt.map(f => f.n).join(', '))}</span><button class="btn sm" data-act="rgStd">Vorschläge für diese Fächer anlegen</button></div></td></tr>`);
+  $('lnRegeln').innerHTML = !alle.length
+    ? `<div class="acts"><span class="hint">Noch keine Regeln.</span><button class="btn sm" data-act="rgStd">Vorschläge für meine Fächer anlegen</button></div>`
+    : (gruppen.length ? gruppen.map(g => `<section class="lngruppe" aria-label="${esc(g.name)}">
+        <h3 class="lnfach">${esc(g.name)} <span class="lnkuerzel">${esc(g.fach)}</span></h3>
+        ${g.regeln.map(lnKarte).join('')}</section>`).join('') : '<p class="hint">Für diese Auswahl gibt es keine Regel.</p>')
+      + (fehlt.length ? `<div class="acts" style="margin-top:14px"><span class="hint">Noch ohne Regel (dann keine Schulaufgaben, Kurzarbeiten oder Stegreifaufgaben): ${esc(fehlt.map(f => f.n).join(', '))}</span><button class="btn sm" data-act="rgStd">Vorschläge für diese Fächer anlegen</button></div>` : '');
+  if (!lnBunden) {
+    lnBunden = true;
+    $('lnFach').addEventListener('click', e => { const b = e.target.closest('[data-lnfach]'); if (!b) return; lnF.fach = b.dataset.lnfach; renderRegeln(); });
+    $('lnJgst').addEventListener('change', e => { lnF.jgst = e.target.value; renderRegeln(); });
+    $('lnRegeln').addEventListener('click', e => {
+      const b = e.target.closest('[data-lnhinweis]'); if (!b) return;
+      const id = b.dataset.lnhinweis; lnOffen.has(id) ? lnOffen.delete(id) : lnOffen.add(id); renderRegeln();
+    });
+  }
   const a = allg();
-  const f = (k, l, h) => `<div><label class="lbl" for="ag-${k}">${esc(l)}</label><input type="number" min="0" id="ag-${k}" data-ag="${k}" value="${esc(a[k])}">${h ? `<p class="hint" style="margin:4px 0 0">${esc(h)}</p>` : ''}</div>`;
-  $('allg').innerHTML = f('ankuendigung', 'Ankündigung großer Nachweise (Tage)', 'GSO: mindestens 7') + f('schonfrist', 'Schonfrist nach Ferien (Schultage)', 'Eigene Vorgabe: so lange kein angekündigter Nachweis') +
-    f('maxTag', 'Große Nachweise pro Tag (Klasse)', 'GSO: höchstens 1') + f('maxWoche', 'Große Nachweise pro Woche (Klasse)', 'GSO: möglichst höchstens 2') + f('zeugnisPuffer', 'Puffer vor Zeugnissen (Schultage)', 'Eigene Vorgabe, 0 = keiner');
+  const f = (k, l, h) => `<div class="lnfeld"><label class="lnlabel" for="ag-${k}">${esc(l)}</label><input type="number" min="0" id="ag-${k}" data-ag="${k}" value="${esc(a[k])}"><p class="lnhint">${esc(h)}</p></div>`;
+  $('allg').innerHTML = f('ankuendigung', 'Ankündigung großer Nachweise (Tage)', 'GSO: mindestens 7') + f('ankuendigungKa', 'Ankündigung Kurzarbeiten (Tage)', 'GSO: eine Woche vorher') + f('zeugnisPuffer', 'Puffer vor Zeugnissen (Schultage)', '0 = kein Puffer');
 }
 export function editRegel(r) {
   const neu = !r, L = listen();
@@ -219,7 +250,9 @@ export function editRegel(r) {
     {k: 'ka', l: 'Kurzarbeiten pro Halbjahr', t: 'num'}, {k: 'ex', l: 'Stegreifaufgaben pro Halbjahr (Planung)', t: 'num'},
     {k: 'abstand', l: 'Mindestabstand zwischen Nachweisen (Wochen)', t: 'num'}, {k: 'notiz', l: 'Notiz, z. B. Fachschaftsbeschluss', t: 'area'}
   ], r, async v => {
-    await put('regeln', {...r, fach: v.fach, jgst: Number(v.jgst) || '', kurs: v.kurs, sa: Number(v.sa) || 0, saDauer: Number(v.saDauer) || 45, ka: Number(v.ka) || 0, ex: Number(v.ex) || 0, abstand: Number(v.abstand) || 0, notiz: v.notiz.trim()});
+    const neu = {...r, fach: v.fach, jgst: Number(v.jgst) || '', kurs: v.kurs, sa: Number(v.sa) || 0, saDauer: Number(v.saDauer) || 45, ka: Number(v.ka) || 0, ex: Number(v.ex) || 0, abstand: Number(v.abstand) || 0, notiz: v.notiz.trim()};
+    if (regelDoppelt(S.regeln, neu)) { toast(`Für ${fachName(neu.fach)}${neu.jgst ? ', Jgst. ' + neu.jgst : ', alle Jahrgänge'}${neu.kurs ? ', ' + kursName(neu.kurs) : ', alle Kursarten'} gibt es schon eine Regel.`); return false; }
+    await put('regeln', neu);
   }, neu ? null : async () => { await del('regeln', r.id); });
 }
 

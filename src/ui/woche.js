@@ -194,7 +194,7 @@ export const TODO_AUTO = () => S.einstellungen.find(x => x.id === 'todoAuto')?.d
 export function autoTodos(mo, sel) {
   const fr = add(mo, 4), out = [];
   for (const k of sel) { const p = plan(k.id); if (!p) continue;
-    for (const r of zuordnen(k, p).rows) if (r.it && (r.it.typ === 'sa' || r.it.typ === 'ka') && r.d >= mo) { const ank = add(r.d, -allg().ankuendigung); if (ank <= fr && ank >= add(mo, -14)) out.push({key: `ank-${k.id}-${r.d}`, t: `Ankündigen: ${kLabel(k)}, ${r.it.titel.replace(/ \(.*$/, '')} am ${kurzD(r.d)} (spätestens ${kurzD(ank)})`, eilt: true, ank: k.id + '|' + key(r), kl: k.id}); }
+    for (const r of zuordnen(k, p).rows) if (r.it && (r.it.typ === 'sa' || r.it.typ === 'ka') && r.d >= mo) { const ank = add(r.d, -(r.it.typ === 'ka' ? allg().ankuendigungKa : allg().ankuendigung)); if (ank <= fr && ank >= add(mo, -14)) out.push({key: `ank-${k.id}-${r.d}`, t: `Ankündigen: ${kLabel(k)}, ${r.it.titel.replace(/ \(.*$/, '')} am ${kurzD(r.d)} (spätestens ${kurzD(ank)})`, eilt: true, ank: k.id + '|' + key(r), kl: k.id}); }
     for (const r of zuordnen(k, p).rows) if (r.it && (r.it.typ === 'sa' || r.it.typ === 'ka') && r.d <= fr && add(r.d, 14) >= mo) { const bis = add(r.d, 14); out.push({key: `korr-${k.id}-${r.d}`, t: `Korrektur ${kLabel(k)}: ${r.it.titel.replace(/ \(.*$/, '')} zurückgeben bis ${kurzD(bis)}`, eilt: bis <= fr, kl: k.id}); }
   }
   return out;

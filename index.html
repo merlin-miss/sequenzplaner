@@ -70,7 +70,7 @@
 </div></section>
 
 <section class="view" id="v-einrichtung"><div class="wrap sec">
-  <div class="chips seg" id="einTabs" role="tablist" aria-label="Einrichtung"></div>
+  <div class="etabs" id="einTabs" role="tablist" aria-label="Einrichtung"></div>
 
   <div class="sub" data-sub="klassen">
     <div class="row first"><h2 id="klTitel">Klassen und Kurse</h2><button class="btn" data-act="klCopy">Aus anderem Schuljahr übernehmen</button><button class="btn pri" data-act="klNeu" title="Klasse, Stundenplan, Lehrplan, Leistungsnachweise und Sequenz in vier Schritten">Klasse anlegen und planen</button></div>
@@ -78,21 +78,36 @@
     <div class="kl" id="klList"></div>
   </div>
 
-  <div class="sub" data-sub="ln">
-    <div class="row first"><h2>Regeln für Leistungsnachweise</h2><button class="btn pri" data-act="rgNeu">Regel anlegen</button></div>
-    <p class="hint" style="margin-top:-6px;max-width:80ch">Das sind die Vorgaben, die jede neue Planung übernimmt. Pro Klasse passt du Anzahl, Art und Termine direkt in der Planung an. Für eine Klasse gilt die genaueste passende Regel (Fach + Jahrgangsstufe + Kursart vor Fach allein).</p>
-    <div class="panel scroll"><table class="t stack" id="tRegeln"></table></div>
-    <div class="cols">
-      <div class="panel"><h3>Allgemeine Vorgaben</h3><div class="gen" id="allg"></div></div>
-      <div class="panel"><h3>Was die GSO vorgibt</h3>
-        <ul style="margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px">
-          <li>Schulaufgaben pro Schuljahr (Jgst. 5–11): Deutsch mind. 3, Mathematik mind. 3–4, Fremdsprachen mind. 3, übrige Kernfächer mind. 2. Ausnahmsweise eine weniger.</li>
-          <li>Große Leistungsnachweise mindestens eine Woche vorher ankündigen, höchstens einer pro Tag und möglichst nicht mehr als zwei pro Kalenderwoche.</li>
-          <li>Schulaufgabe in Jgst. 5–11 höchstens 60 Minuten.</li>
-          <li>Kurzarbeit: eine Woche vorher angekündigt, höchstens die zehn vorangegangenen Stunden, etwa 30 Minuten.</li>
-          <li>Stegreifaufgabe: unangekündigt, höchstens die zwei vorangegangenen Stunden, etwa 20 Minuten.</li>
-        </ul>
-        <p class="src">Quellen: <a href="https://www.gesetze-bayern.de/Content/Document/BayGSO-22" target="_blank" rel="noopener">§ 22 GSO</a>, <a href="https://www.gesetze-bayern.de/Content/Document/BayGSO-23" target="_blank" rel="noopener">§ 23 GSO</a>, <a href="https://www.km.bayern.de/unterrichten/unterrichtsalltag/pruefungskultur/gymnasium" target="_blank" rel="noopener">KM: Prüfungskultur am Gymnasium</a>. Fachschafts- und Konferenzbeschlüsse deiner Schule gehen vor.</p></div>
+  <div class="sub lnseite" data-sub="ln">
+    <div class="lnkopf">
+      <div>
+        <h2>Regeln für Leistungsnachweise</h2>
+        <p class="lnerk">Eine Regel legt fest, wie viele Nachweise eine Klasse bekommt. Gilt sie für ein Fach und eine Jahrgangsstufe, wird sie für alle passenden Klassen verwendet. Die genaueste passende Regel gewinnt.</p>
+      </div>
+      <button type="button" class="lnprim" data-act="rgNeu">Regel anlegen</button>
+    </div>
+    <div class="lnfilter" id="lnFilter">
+      <div class="lnchips" id="lnFach" role="group" aria-label="Fach filtern"></div>
+      <label class="lnsel"><span class="sr-only">Jahrgangsstufe</span><select id="lnJgst" aria-label="Jahrgangsstufe filtern">
+        <option value="alle">Alle Jahrgänge</option><option value="5-11">Jgst. 5–11</option><option value="12-13">Jgst. 12–13</option>
+      </select></label>
+    </div>
+    <div id="lnRegeln"></div>
+    <div class="lncols">
+      <section class="lnpanel" aria-labelledby="lnAllgTitel"><h3 id="lnAllgTitel">Allgemeine Vorgaben</h3><div class="lngen" id="allg"></div></section>
+      <section class="lnpanel" aria-labelledby="lnRechtTitel"><h3 id="lnRechtTitel">Rechtliche Grundlage</h3>
+        <div class="lnrecht">
+          <ul>
+            <li>Schulaufgaben pro Schuljahr (Jgst. 5–11): Deutsch mind. 3, Mathematik mind. 3–4, Fremdsprachen mind. 3, übrige Kernfächer mind. 2. Ausnahmsweise eine weniger.</li>
+            <li>Große Leistungsnachweise mindestens eine Woche vorher ankündigen, höchstens einer pro Tag und möglichst nicht mehr als zwei pro Kalenderwoche.</li>
+            <li>Schulaufgabe in Jgst. 5–11 höchstens 60 Minuten.</li>
+            <li>Kurzarbeit: eine Woche vorher angekündigt, höchstens die zehn vorangegangenen Stunden, etwa 30 Minuten.</li>
+            <li>Stegreifaufgabe: unangekündigt, höchstens die zwei vorangegangenen Stunden, etwa 20 Minuten.</li>
+          </ul>
+          <p class="lnquelle">Quellen: <a href="https://www.gesetze-bayern.de/Content/Document/BayGSO-22" target="_blank" rel="noopener">§ 22 GSO</a>, <a href="https://www.gesetze-bayern.de/Content/Document/BayGSO-G4_1" target="_blank" rel="noopener">§ 23 GSO</a>, <a href="https://www.km.bayern.de/unterrichten/unterrichtsalltag/pruefungskultur/gymnasium" target="_blank" rel="noopener">KM: Prüfungskultur am Gymnasium</a>.</p>
+          <p class="lnabschluss">Fachschafts- und Konferenzbeschlüsse deiner Schule gehen vor.</p>
+        </div>
+      </section>
     </div>
   </div>
 
