@@ -33,3 +33,15 @@ export function kennzahlen(zeilen) {
     leistungsnachweise: zeilen.filter(x => x.it && (x.it.typ === 'sa' || x.it.typ === 'ka' || x.it.ex)).length,
   };
 }
+
+/* Thema je Einheit für den Jahresverlauf: Unterricht mit seinem Thema. Eine Übung nimmt das Thema des Unterrichtsblocks davor
+   (sonst ihr eigenes Thema). Alle anderen Einheiten: null. */
+export function themaFuerSegmente(zeilen) {
+  let vor = null;
+  return zeilen.map(x => {
+    const art = segmentArt(x.it);
+    if (art === 'stoff') { vor = x.it.themaId || null; return vor; }
+    if (art === 'uebung') return vor || x.it.themaId || null;
+    return null;
+  });
+}

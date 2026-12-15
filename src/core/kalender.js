@@ -51,14 +51,14 @@ export function tagArt(x, {std = 0, ausStd = 0} = {}) {
   return ausStd ? 'ausfall' : 'schultag';
 }
 
-/* Markierungen eines Tages: Art, Stunden, Ausfallgründe (Titel), Termine (Titel), Leistungsnachweise (Typ sa | ka | ex + Titel).
+/* Markierungen eines Tages (rand: „erster“ oder „letzter“ Schultag des Schuljahres): Art, Stunden, Ausfallgründe (Titel), Termine (Titel), Leistungsnachweise (Typ sa | ka | ex + Titel).
    Liefert zusätzlich die Beschriftung unter der Tageszahl und die Bezeichnung für Screenreader. */
-export function tagMarkierung(d, x, {std = 0, ausStd = 0, ausGrund = [], termine = [], leistung = []} = {}) {
+export function tagMarkierung(d, x, {std = 0, ausStd = 0, ausGrund = [], termine = [], leistung = [], rand = ''} = {}) {
   const art = tagArt(x, {std, ausStd});
   const grund = [...new Set(ausGrund.filter(Boolean))];
   const frei = [...new Set(termine.filter(t => t && !grund.includes(t)))];
   const lnTyp = leistung.some(l => l.typ === 'sa') ? 'sa' : leistung.length ? leistung[0].typ : '';
-  const m = {d, art, std: art === 'unterricht' ? std : 0, ausStd: art === 'unterricht' || art === 'ausfall' ? ausStd : 0, name: x.n || '', grund, termine: frei, leistung: leistung.map(l => l.t), lnTyp};
+  const m = {d, art, std: art === 'unterricht' ? std : 0, ausStd: art === 'unterricht' || art === 'ausfall' ? ausStd : 0, name: x.n || '', rand, grund, termine: frei, leistung: leistung.map(l => l.t), lnTyp};
   m.caption = art === 'ausfall' ? grund[0] || '' : art === 'unterricht' || art === 'schultag' ? frei[0] || '' : '';
   m.label = beschriftung(d, m);
   return m;
@@ -68,6 +68,7 @@ export function tagMarkierung(d, x, {std = 0, ausStd = 0, ausGrund = [], termine
 export function beschriftung(d, m) {
   const p = P(d), teile = [WOCHENTAG_LANG[wd(d)] + ' ' + p.getDate() + '. ' + MONLANG[p.getMonth()]];
   const stunden = n => n + (n === 1 ? ' Stunde' : ' Stunden');
+  if (m.rand) teile.push(m.rand === 'erster' ? 'erster Schultag' : 'letzter Schultag');
   if (m.art === 'feiertag') teile.push('Feiertag' + (m.name ? ': ' + m.name : ''));
   else if (m.art === 'ferien') teile.push('Ferien' + (m.name ? ': ' + m.name : ''));
   else if (m.art === 'ausfall') teile.push(stunden(m.ausStd) + ' fallen aus' + (m.grund.length ? ': ' + m.grund.join(', ') : ''));

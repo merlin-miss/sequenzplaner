@@ -64,7 +64,7 @@ function tagKachel(mk, d, heuteTag = false) {
   const inner = `<span class="n">${P(d).getDate()}</span>${mk.caption ? `<span class="cap">${esc(mk.caption)}</span>` : ''}`
     + (mk.art === 'unterricht' ? `<span class="c">${mk.std} Std.${mk.ausStd ? ` <span class="aus">−${mk.ausStd}</span>` : ''}</span>` : mk.art === 'ausfall' ? `<span class="c aus">${mk.ausStd} Std.</span>` : '')
     + (mk.lnTyp ? `<i class="lnp ${mk.lnTyp}" aria-hidden="true"></i>` : '');
-  const cls = `dd ${KACHEL[mk.art]}${heuteTag ? ' heute' : ''}`, label = heuteTag ? 'Heute, ' + mk.label : mk.label;
+  const cls = `dd ${KACHEL[mk.art]}${heuteTag ? ' heute' : ''}${mk.rand ? ' rand' : ''}`, label = heuteTag ? 'Heute, ' + mk.label : mk.label;
   return mk.art === 'frei' ? `<span class="${cls}" data-d="${d}" aria-hidden="true">${inner}</span>`
     : `<button type="button" class="${cls}" data-act="tag" data-v="${d}" data-d="${d}" aria-label="${esc(label)}">${inner}</button>`;
 }
@@ -100,7 +100,7 @@ export function renderKalender() {
     let g = ['Mo', 'Di', 'Mi', 'Do', 'Fr'].map(w => `<span class="wh" aria-hidden="true">${w}</span>`).join(''), sum = 0;
     for (const w of wochenRaster(m)) for (const d of w.tage) {
       if (!d) { g += '<span class="dd leer" aria-hidden="true"></span>'; continue; }
-      const mk = tagMarkierung(d, T[d] || {t: 'vor', n: ''}, {std: std[d] || 0, ausStd: aus[d] || 0, ausGrund: [...(grund[d] || [])], termine: tm.filter(t => t.von <= d && (t.bis || t.von) >= d).map(t => t.titel), leistung: lnTag[d] || []});
+      const mk = tagMarkierung(d, T[d] || {t: 'vor', n: ''}, {std: std[d] || 0, ausStd: aus[d] || 0, ausGrund: [...(grund[d] || [])], termine: tm.filter(t => t.von <= d && (t.bis || t.von) >= d).map(t => t.titel), leistung: lnTag[d] || [], rand: d === sj.start ? 'erster' : d === sj.ende ? 'letzter' : ''});
       sum += mk.std;
       g += tagKachel(mk, d, d === heuteD);
     }

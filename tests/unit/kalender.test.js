@@ -118,6 +118,12 @@ describe('Beschriftung und Angaben', () => {
     const m = tagMarkierung('2026-10-06', {t: 'sch'}, {std: 2});
     expect(m.label).toBe('Dienstag 6. Oktober, Unterricht 2 Stunden');
   });
+  it('erster und letzter Schultag stehen in der Bezeichnung', () => {
+    const e = tagMarkierung('2026-09-15', {t: 'sch'}, {std: 4, rand: 'erster'}), l = tagMarkierung('2027-07-30', {t: 'sch'}, {rand: 'letzter'});
+    expect(e.rand).toBe('erster'); expect(e.label).toBe('Dienstag 15. September, erster Schultag, Unterricht 4 Stunden');
+    expect(l.label).toBe('Freitag 30. Juli, letzter Schultag');
+    expect(tagMarkierung('2026-09-16', {t: 'sch'}, {std: 4}).rand).toBe('');
+  });
   it('Einzahl bei einer Stunde', () => {
     expect(beschriftung('2026-10-06', {art: 'unterricht', std: 1, ausStd: 0, termine: [], grund: [], leistung: [], name: ''}))
       .toContain('Unterricht 1 Stunde');

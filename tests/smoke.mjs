@@ -152,6 +152,8 @@ await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(300);
 /* Tastenkürzel und Hilfe */
 await p.keyboard.press('k'); await p.waitForTimeout(250);
 pruefe(await p.evaluate(() => location.hash) === '#kalender', 'Taste K öffnet den Kalender');
+const rand = p.locator('#v-kalender .dd.rand');
+pruefe(await rand.count() === 2 && (await rand.first().getAttribute('aria-label')).includes('erster Schultag') && (await rand.last().getAttribute('aria-label')).includes('letzter Schultag') && await rand.first().evaluate(e => getComputedStyle(e).outlineStyle) === 'dashed', 'Kalender: erster und letzter Schultag sind gestrichelt umrandet und benannt');
 await p.keyboard.press('w'); await p.waitForTimeout(250);
 const kw0 = await p.textContent('#wTitel');
 await p.keyboard.press('ArrowRight'); await p.waitForTimeout(250);
