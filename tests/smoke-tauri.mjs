@@ -64,7 +64,7 @@ pruefe(dateien?.klassen?.length === 2 && dateien?.themen?.length === 5, 'Sicheru
 await einstZu();
 
 await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(300);
-await p.click('#kChips [data-v=k9a]'); await p.waitForTimeout(300);
+await p.click('.view.on [data-v=k9a]'); await p.waitForTimeout(300);
 await p.locator('main [data-act=sqGen]').first().click(); await p.waitForTimeout(900);
 dateien = await p.evaluate(() => JSON.parse(sessionStorage.getItem('dateien')));
 pruefe(dateien?.plaene?.[0]?.items?.length > 50, 'erzeugte Sequenz wird gespeichert');
@@ -77,7 +77,7 @@ await einstZu();
 
 await p.reload(); await p.waitForTimeout(900);
 await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(400);
-await p.click('#kChips [data-v=k9a]'); await p.waitForTimeout(300);
+await p.click('.view.on [data-v=k9a]'); await p.waitForTimeout(300);
 pruefe(/Stunden in 72 Einheiten/.test(await p.innerText('main')), 'nach Neustart ist alles wieder da');
 pruefe(/Synchronisiert/.test(await p.textContent('#state')), 'Statusanzeige „Synchronisiert“');
 

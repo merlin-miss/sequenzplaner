@@ -76,11 +76,11 @@ await einstZu();
 
 /* Sequenz erzeugen und ohne Internet neu starten */
 await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(400);
-await p.click('#kChips [data-v=k9a]'); await p.waitForTimeout(300);
+await p.click('.view.on [data-v=k9a]'); await p.waitForTimeout(300);
 await p.locator('main [data-act=sqGen]').first().click(); await p.waitForTimeout(800);
 await ctx.setOffline(true);
 await p.goto(BASE + '#planung'); await p.waitForTimeout(1000);
-await p.click('#kChips [data-v=k9a]').catch(() => {}); await p.waitForTimeout(300);
+await p.click('.view.on [data-v=k9a]').catch(() => {}); await p.waitForTimeout(300);
 pruefe(/Stunden in \d+ Einheiten|Stunden Unterricht/.test(await p.innerText('main')), 'Start ohne Internet mit gespeicherter Sequenz');
 await ctx.setOffline(false);
 

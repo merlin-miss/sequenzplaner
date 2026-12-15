@@ -361,7 +361,7 @@ pruefe(await lnSumme() === '0 Schulaufgaben 2 Kurzarbeiten 2 Stegreifaufgaben', 
 pruefe(await p.locator('#sqBody i.ka').count() === 2, 'Unverändert: das Band zeigt die zwei Kurzarbeiten der Regel');
 await lnKlasse('5n', 'Mu', '5', {aendern: {ka: 0}});
 pruefe(await lnSumme() === '0 Schulaufgaben 0 Kurzarbeiten 2 Stegreifaufgaben', 'Kurzarbeiten auf 0: die Sequenz hat keine Kurzarbeit: ' + await lnSumme());
-const lnStat = async () => (await p.locator('#sqStats .stat', {hasText: 'Leistungsnachweise'}).locator('b').innerText());
+const lnStat = async () => (await p.locator('#sqStats .kz', {hasText: 'Leistungsnachweise'}).locator('b').innerText());
 pruefe(await p.locator('#sqBody i.ka').count() === 0 && await lnStat() === '0', 'Kurzarbeiten auf 0: im Band der Sequenz liegt keine Kurzarbeit, 0 Leistungsnachweise');
 await lnKlasse('5o', 'Mu', '5', {aendern: {sa: 2}});
 pruefe(await lnSumme() === '2 Schulaufgaben 2 Kurzarbeiten 2 Stegreifaufgaben', 'Schulaufgaben auf 2 geändert: 2 SA in der Sequenz: ' + await lnSumme());

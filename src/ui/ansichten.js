@@ -5,7 +5,7 @@ import {klassenSj} from '../core/stunden.js';
 import {listen, plan} from '../core/zustand.js';
 import {renderKlassen, renderRegeln, renderSchuljahr, sjAlle} from './einrichtung.js';
 import {renderEinst, renderKalender, renderLehrplan} from './einstellungen.js';
-import {$, ALIAS, EIN, VIEWS, esc, kLabel, opts, pk, saveUi, ui} from './helfer.js';
+import {$, ALIAS, EIN, VIEWS, esc, opts, pk, saveUi, ui} from './helfer.js';
 import {renderSequenz} from './planung.js';
 import {renderStundenplan} from './stundenplan.js';
 import {renderWoche} from './woche.js';
@@ -24,11 +24,8 @@ export function render() {
   ui.letzte = v;
   document.querySelectorAll('.nav a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (document.activeElement !== $('selSj')) $('selSj').innerHTML = opts(sjAlle().map(id => [id, 'Schuljahr ' + sjLabel(id)]), ui.sj);
-  /* Klassenwahl einmal oben: im Kalender mit „Alle“, in der Planung immer genau eine Klasse */
+  /* Die Klassenwahl steht auf jeder Seite selbst (klassenfilter); hier wird nur eine verwaiste Auswahl bereinigt */
   if (ui.klasse && !ks.find(k => k.id === ui.klasse)) ui.klasse = '';
-  $('ctxRow').hidden = v === 'einrichtung' || v === 'woche' || v === 'kalender' || !ks.length; /* in der Woche und im Kalender sitzt die Klassenwahl auf der Seite selbst */
-  const aktiv = v === 'planung' ? pk()?.id : ui.klasse;
-  $('kChips').innerHTML = ((v === 'woche' || v === 'stundenplan') && ks.length ? `<button class="chip" data-act="kl" data-v="" aria-pressed="${!ui.klasse}">Alle Klassen</button>` : '') + ks.map(k => `<button class="chip" data-act="kl" data-v="${esc(k.id)}" aria-pressed="${aktiv === k.id}">${v === 'planung' ? `<i class="cdot${plan(k.id) ? ' ok' : ''}" title="${plan(k.id) ? 'Sequenz vorhanden' : 'noch keine Sequenz'}"></i>` : ''}${esc(kLabel(k))}</button>`).join('') + (v === 'planung' || !ks.length ? `<button class="chip add" data-act="klNeu">+ Klasse</button>` : '');
   ({woche: renderWoche, stundenplan: renderStundenplan, planung: renderSequenz, kalender: renderKalender, einrichtung: renderEinrichtung})[v]();
   if ($('einst').open) renderEinst();
   hoehe();
