@@ -1080,3 +1080,37 @@ dialog.lvdlg{overflow:auto}
 .vp .acts button.pri{background:var(--grad);border-color:transparent;color:#fff}.vp .acts button:disabled{opacity:.45;cursor:default}
 .vp .acts button.red{color:var(--err)}
 .vp [hidden]{display:none!important}
+
+/* noch nicht verteilt */
+.pl-tab .vt{border:1px dashed color-mix(in srgb,var(--ink) 35%,transparent);background:transparent;color:var(--mut);border-radius:999px;padding:1px 9px;font:600 11.5px/1.5 inherit;font-family:inherit;white-space:nowrap;cursor:pointer;flex:none}
+.pl-tab .vt:hover,.pl-tab .vt:focus-visible{border-color:var(--blue);color:var(--blue)}
+.pl-tab .pl-tr .vt.vt-w{display:inline-block}.pl-tab .pl-tm .vt.vt-n{display:none}
+@media(max-width:860px){.pl-tab .pl-tr .vt.vt-w{display:none}.pl-tab .pl-tm .vt.vt-n{display:inline-block;margin-left:4px}}
+/* Fenster „Stunden verteilen“ */
+dialog.vtdlg{width:min(900px,calc(100vw - 24px));height:min(720px,calc(100dvh - 24px));overflow:hidden}
+dialog.vtdlg[open]{display:flex;flex-direction:column}
+.vtf{display:flex;flex-direction:column;min-height:0;flex:1;padding:0;gap:0}
+.vt-h{padding:18px 24px 6px}.vt-h h3{font-size:19px}.vt-h p{margin:4px 0 0}
+.vt-tb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 24px 12px;border-bottom:1px solid var(--line)}
+.vt-hw{font-size:13px;color:var(--mut);margin-left:auto}
+.vt-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);flex:1;min-height:0}
+.vt-r,.vt-l{padding:12px 20px;overflow:auto;min-height:0}.vt-r{background:var(--pan);border-right:1px solid var(--line)}
+.vt-b h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.vt-c{display:flex;width:100%;justify-content:space-between;gap:8px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:7px 12px;margin-bottom:6px;font:inherit;font-size:13.5px;cursor:pointer;color:var(--ink)}
+.vt-c:hover{border-color:color-mix(in srgb,var(--blue) 50%,var(--line))}
+.vt-c.sel{background:var(--blue);border-color:var(--blue);color:#fff}
+.vt-c .n{font-size:11.5px;color:var(--mut);white-space:nowrap}.vt-c.sel .n{color:#fff}
+.vt-c.ok .n::before{content:"✓ ";color:var(--blue)}.vt-c.sel.ok .n::before{color:#fff}
+.vt-s{border:1px solid var(--line);border-radius:14px;padding:8px 10px 10px;margin-bottom:8px;background:var(--card)}
+.vt-s.done{background:var(--pan)}
+.vt-sh{display:flex;gap:8px;align-items:baseline;font-size:12.5px;color:var(--mut)}.vt-sh b{color:var(--ink);font-size:13px}
+.vt-s input{width:100%;border:0;border-bottom:1px solid transparent;border-radius:0;padding:4px 0;font:inherit;font-weight:600;background:none;color:var(--ink)}
+.vt-s input:hover,.vt-s input:focus{border-bottom-color:var(--line);outline:none;box-shadow:none}.vt-s input::placeholder{color:var(--mut);font-weight:500}
+.vt-ch{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;min-height:4px}
+.vt-x{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border:1px solid transparent;border-radius:999px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.vt-x::after{content:"×";color:var(--mut);font-size:15px;line-height:1}
+.vt-b.armed .vt-s{cursor:pointer;border-style:dashed;border-color:color-mix(in srgb,var(--blue) 55%,var(--line))}
+.vt-b.armed .vt-s:hover{background:var(--soft)}.vt-b.armed .vt-s input{pointer-events:none}
+.vt-f{display:flex;gap:8px;align-items:center;padding:12px 24px;border-top:1px solid var(--line);flex-wrap:wrap}.vt-f .sp{flex:1}
+.vt-w{font-size:13px;color:light-dark(#8a5a00,#fbbf24);font-weight:600}.vt-ok{font-size:13px;color:var(--mut)}
+@media(max-width:700px){.vt-b{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,38%) minmax(0,1fr)}.vt-r{border-right:0;border-bottom:1px solid var(--line)}.vt-h,.vt-tb,.vt-f{padding-left:16px;padding-right:16px}.vt-hw{margin-left:0;flex-basis:100%}}

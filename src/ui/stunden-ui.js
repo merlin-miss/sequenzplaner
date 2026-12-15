@@ -10,6 +10,7 @@ import {popZeig, popZu} from './popover.js';
 import {put} from './speicher.js';
 import {monatZu} from './planung.js';
 import {planSetzen} from './verschieben.js';
+import {vtInit, vtKlick, vtOeffnen} from './verteilen.js';
 
 export const artenAktuell = () => artenListe(S.einstellungen.find(x => x.id === 'stundenarten')?.liste);
 
@@ -125,6 +126,8 @@ export function initStundenUi() {
     else if (w === 'lnOk') await lnHinzu();
     else if (w === 'lnWeg') { ev.stopPropagation(); lnWegFrage(b, v); }
     else if (w === 'lnWegJa') await lnWegJa(v);
+    else if (w === 'verteilen') vtOeffnen(v);
+    else if (w.startsWith('vt')) await vtKlick(w, v, b);
     else if (w === 'arNeu') { AZ.L.push({id: newId('a'), n: ''}); AZ.sure = null; artenZeichnen(); document.querySelector(`[data-swn="${AZ.L.length - 1}"]`)?.focus(); }
     else if (w === 'arDel') { const i = Number(v); if (AZ.sure === i) { AZ.L.splice(i, 1); AZ.sure = null; } else AZ.sure = i; artenZeichnen(); }
     else if (w === 'arStd') { AZ.L = STANDARD_ARTEN.map(a => ({...a})); AZ.sure = null; artenZeichnen(); }
@@ -138,5 +141,6 @@ export function initStundenUi() {
     else if (w === 'lnWh') LNZ.wh = ev.target.checked;
   });
   document.addEventListener('input', ev => { const i = ev.target.dataset?.swn; if (i !== undefined && AZ) AZ.L[Number(i)].n = ev.target.value; });
+  vtInit();
   $('dlg').addEventListener('close', () => { AZ = null; });
 }
