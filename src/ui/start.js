@@ -78,7 +78,7 @@ export function startAssistent() {
   const d = {fach: L.faecher[0].k, fachNeu: '', jgst: 8, kurs: L.kurse[0].k, name: 'a', zeitraum: 'jahr', slots: [], wechsel: false, slots2: [],
     lehrplanText: '', themenText: '', von: '', ln: null, lnFuer: '', erzeugen: ui.kiAuto !== false};
   const spec = {};            /* Felder je Schritt, wie zuletzt gebaut */
-  let N = 1, zug = null;
+  let N = 1;
 
   dlg.className = 'wizard';
   dlg.innerHTML = SKELETT;
@@ -345,42 +345,7 @@ export function startAssistent() {
   };
   document.addEventListener('keydown', tasten);
 
-  /* Wischen: der Inhalt folgt dem Finger; am Rand des ersten und letzten Schritts nur ein Stück weit */
-  fenster.addEventListener('pointerdown', ev => {
-    if (ev.button > 0 || ev.target.closest('input,textarea,select,button,label,.plan')) return;
-    zug = {x: ev.clientX, y: ev.clientY, t: performance.now(), dx: 0, los: false};
-  });
-  const bewegen = ev => {
-    if (!zug) return;
-    const dx = ev.clientX - zug.x, dy = ev.clientY - zug.y;
-    if (!zug.los) {
-      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { zug = null; return; }
-      if (Math.abs(dx) < 10) return;
-      zug.los = true; fenster.classList.add('zieht'); streifen.style.transition = 'none';
-    }
-    let v = dx;
-    if ((dx > 0 && N === 1) || (dx < 0 && N === 4)) v = dx * 0.3;
-    zug.dx = dx;
-    streifen.style.transform = `translate3d(calc(${-(N - 1) * 100}% + ${v}px),0,0)`;
-  };
-  const loslassen = () => {
-    if (!zug) return;
-    const z = zug; zug = null; fenster.classList.remove('zieht');
-    if (!z.los) return;
-    const dt = Math.max(1, performance.now() - z.t), breit = fenster.offsetWidth;
-    const weit = Math.abs(z.dx) > breit / 3 || (Math.abs(z.dx) > 30 && Math.abs(z.dx) / dt > 0.5);
-    const ok = weit && (z.dx < 0 ? (N < 4 && weiterKlick()) : zurueck());
-    if (!ok) setzePosition(N, true);
-  };
-  window.addEventListener('pointermove', bewegen);
-  window.addEventListener('pointerup', loslassen);
-  window.addEventListener('pointercancel', loslassen);
-  dlg.addEventListener('close', () => {
-    document.removeEventListener('keydown', tasten);
-    window.removeEventListener('pointermove', bewegen);
-    window.removeEventListener('pointerup', loslassen);
-    window.removeEventListener('pointercancel', loslassen);
-  }, {once: true});
+  dlg.addEventListener('close', () => document.removeEventListener('keydown', tasten), {once: true});
 
   /* ---------- Aufbau: alle Schritte bauen (für die Höhe), dann öffnen ---------- */
   for (const n of [1, 2, 3, 4]) baue(n);

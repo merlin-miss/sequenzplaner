@@ -168,8 +168,7 @@ dialog.wizard{border-radius:16px;max-height:calc(100dvh - 32px);overflow:auto}
 .wzuntertitel{font-size:13px;margin:4px 0 0}
 .wzabbr{position:absolute;top:0;right:0;border:0;background:none;padding:4px;color:var(--mut);font-size:13px;text-decoration:underline;cursor:pointer;min-height:0}
 /* Fenster: nur so hoch wie der höchste Schritt; die Schritte stehen nebeneinander und gleiten über transform */
-.wzfenster{overflow:clip;position:relative;margin-top:16px;touch-action:pan-y}
-.wzfenster.zieht{user-select:none;-webkit-user-select:none;cursor:grabbing}
+.wzfenster{overflow:clip;position:relative;margin-top:16px}
 .wzstreifen{display:flex;height:100%;width:100%;will-change:transform}
 .wzschritt{flex:0 0 100%;min-width:0;height:100%;overflow:visible;outline:none}
 .wzschritt.blende{animation:wzblende .15s ease-out}
