@@ -16,11 +16,13 @@ export function themenText(themen) {
 }
 
 /* d: {fach, jgst, kurs, klasse, schuljahr, stundenplan, einheiten: [{datum, len}], doppel,
-        themen: [{nr, titel, std, inhalte}], vorjahre: [{jgst, themen}], ln: [{typ, hj, wunsch}], sequenz: [{datum, titel, art}] | null} */
+        themen: [{lernbereich, titel, std, inhalte}], vorjahre: [{jgst, themen}], ln: [{name, hj, wunsch}],
+        sequenz: [{datum, titel, art}] | null, operatoren: {name} | null} */
 export function sequenzPrompt(d = {}) {
   const fach = zeile(d.fach), jgst = zeile(d.jgst), kurs = zeile(d.kurs);
   const ln = (d.ln || []).map(x => `- ${x.name}, ${x.hj}. Halbjahr${x.wunsch ? `, Wunschtermin ${x.wunsch}` : ', Termin offen'}`);
   const einh = (d.einheiten || []).map((e, i) => `${i + 1}. ${e.datum}${e.len > 1 ? ' (Doppelstunde)' : ''}`);
+  const n = (d.einheiten || []).length;
   const vor = (d.vorjahre || []).filter(v => (v.themen || []).length);
   const seq = d.sequenz && d.sequenz.length ? d.sequenz.map(s => `- ${s.datum}: ${zeile(s.titel)} (${s.art})`) : null;
 
@@ -40,13 +42,13 @@ export function sequenzPrompt(d = {}) {
 RAHMEN
 ${rahmen}
 
-VERFÜGBARE EINHEITEN (ohne Ferien, Feiertage und ausfallende Tage)
+VERFÜGBARE EINHEITEN
 ${einh.length ? einh.join('\n') : 'Noch keine Einheiten eingetragen.'}
 
-LEHRPLAN DIESER JAHRGANGSSTUFE (Reihenfolge einhalten)
+LEHRPLAN
 ${d.themen?.length ? themenText(d.themen) : 'Noch keine Lehrplanthemen eingetragen.'}
 ${vor.length ? `
-LEHRPLÄNE FRÜHERER JAHRGANGSSTUFEN DIESES FACHES (zum Anknüpfen, nicht selbst zu unterrichten)
+LEHRPLÄNE FRÜHERER JAHRGANGSSTUFEN (zum Anknüpfen, nicht selbst zu unterrichten)
 ${vor.map(v => `Jahrgangsstufe ${zeile(v.jgst)}\n${themenText(v.themen)}`).join('\n\n')}
 ` : ''}
 LEISTUNGSNACHWEISE
@@ -55,16 +57,30 @@ ${seq ? `
 BISHERIGE SEQUENZ (bitte überarbeiten, nicht von null beginnen)
 ${seq.join('\n')}
 ` : ''}
-AUFGABE
-1. Verteile die Lehrplanthemen in der Reihenfolge des Lehrplans auf die verfügbaren Einheiten. Die Stundenzahl je Lernbereich ist ein Richtwert.
-2. Plane vor den Ferien Übungs- und Wiederholungseinheiten und einen Puffer ein.
-3. Setze die Leistungsnachweise an passende Stellen und halte Wunschtermine ein.
-4. Erfinde keine Lehrplaninhalte. Ist etwas unklar, schreibe es hin und setze „[unsicher]“ dahinter.
+DIDAKTISCHE VORGABEN
+1. Reihenfolge des Lehrplans einhalten. Ein Thema beginnt erst, wenn das vorhergehende eingeführt ist.
+2. Jedes neue Konzept wird in einer Einheit eingeführt und in den folgenden Einheiten geübt. Nach jedem Konzeptblock folgt mindestens eine Übungseinheit.
+3. Bei SQL und Joins plane mindestens vier Übungseinheiten, verteilt über das Halbjahr, nicht nur am Ende.
+4. Die Stundenzahlen je Lernbereich sind Richtwerte. Die Richtwerte ergeben zusammen mehr Einheiten als verfügbar. Setze deshalb Prioritäten: Verbindliche Inhalte und Übungen haben Vorrang, Puffer werden knapp gehalten.
+5. Puffer höchstens eine Einheit vor einer Ferienpause oder Leistung, nicht mehr.
+6. Chancen und Risiken aus den Kompetenzerwartungen müssen eingeplant werden.
+7. Kurzarbeiten und Schulaufgaben nur über bereits behandelten Stoff. Kennzeichne sie als Vorschlag.
+8. Erfinde keine Lehrplaninhalte. Unklares mit [unsicher] markieren.
+
+PRÜFUNG VOR DER AUSGABE (intern)
+- Es müssen genau ${n} Zeilen entstehen, eine je verfügbarer Einheit.
+- Keine Einheit doppelt belegen, keine Einheit auslassen.
+- Jeder Lernbereich muss vollständig vorkommen.
 
 FORMAT DER ANTWORT
-Gib ausschließlich einen einzigen Codeblock aus, ohne Einleitung und ohne Erklärungen davor oder danach. Eine Zeile je verfügbarer Einheit, in dieser Form:
+Gib ausschließlich einen einzigen Codeblock aus, ohne Einleitung und ohne Erklärungen davor oder danach. Eine Zeile je verfügbarer Einheit:
 Datum | Thema | Art
-Als Art erlaubt sind: Unterricht, Übung, Puffer, Schulaufgabe, Kurzarbeit, Stegreifaufgabe. Bei Unterricht steht im Thema der Lernbereich und, falls nötig, der Inhalt.`;
+Als Art erlaubt sind: Unterricht, Übung, Puffer, Schulaufgabe, Kurzarbeit, Stegreifaufgabe.
+Bei Unterricht steht im Thema der Lernbereich, dann das Konzept. Bei Übungen steht „Übung zu ...“ und das Thema.
+Kürzungen gegenüber den Richtwerten kennzeichne in einer Zeile am Ende des Codeblocks, die mit # beginnt.${d.operatoren ? `
+
+OPERATORENLISTE
+Die Operatorenliste des Fachs ${fach || ''} liegt als Datei bei: ${zeile(d.operatoren.name)}.` : ''}`;
 }
 
 /* ----- Antwort der KI einlesen ----- */
@@ -80,10 +96,11 @@ export function artAntwort(art) {
 }
 /* Zeilen „Datum | Thema | Art“ lesen. Codezäune, Kopfzeile und Leerzeilen fallen weg. Datum wird als {t, m} (Tag, Monat) gelesen. */
 export function parseSequenzAntwort(text) {
-  const zeilen = [], fehler = [];
+  const zeilen = [], fehler = [], hinweise = [];
   for (const roh of String(text || '').split(/\r?\n/)) {
     const z = roh.trim();
     if (!z || z.startsWith('```') || /^datum\s*\|/i.test(z)) continue;
+    if (z.startsWith('#')) { hinweise.push(z.replace(/^#+\s*/, '')); continue; }
     const teile = z.split('|').map(x => x.trim());
     if (teile.length < 3) { fehler.push({zeile: z, grund: 'Format: Datum | Thema | Art'}); continue; }
     const dm = teile[0].match(/(\d{1,2})\.\s*(\d{1,2})\./);
@@ -92,13 +109,13 @@ export function parseSequenzAntwort(text) {
     if (!art) { fehler.push({zeile: z, grund: 'Art nicht erkannt'}); continue; }
     zeilen.push({zeile: z, datum: {t: Number(dm[1]), m: Number(dm[2])}, thema, art});
   }
-  return {zeilen, fehler};
+  return {zeilen, fehler, hinweise};
 }
 /* Antwort auf die Einheiten legen. einheiten: [{key, d}] in Reihenfolge; themen: [{id, titel}].
    Jede Zeile wird dem nächsten freien Termin mit gleichem Tag und Monat zugeordnet, die Reihenfolge bleibt erhalten.
    Leistungsnachweise bekommen ihren Termin fest (fix). Ergebnis: {items, fehler, offen} */
 export function sequenzAusAntwort({text, einheiten, themen = [], neueId = () => Math.random().toString(36).slice(2)}) {
-  const {zeilen, fehler} = parseSequenzAntwort(text);
+  const {zeilen, fehler, hinweise} = parseSequenzAntwort(text);
   const items = [], frei = einheiten.map(e => ({...e, belegt: false})), gesucht = [];
   let pos = 0;
   for (const z of zeilen) {
@@ -112,7 +129,7 @@ export function sequenzAusAntwort({text, einheiten, themen = [], neueId = () => 
       items.push({...basis, typ: z.art.typ, titel: z.thema, ...(t ? {themaId: t} : {}), ...(z.art.ex ? {ex: true} : {})});
     }
   }
-  return {items, fehler: [...fehler, ...gesucht], offen: frei.filter(e => !e.belegt).length};
+  return {items, fehler: [...fehler, ...gesucht], hinweise, offen: frei.filter(e => !e.belegt).length};
 }
 const dTM = (iso, {t, m}) => { const [, mo, d] = String(iso).split('-').map(Number); return d === t && mo === m; };
 /* Thema zur Zeile suchen: Titel enthält den Antworttext oder umgekehrt (ohne Groß-/Kleinschreibung) */

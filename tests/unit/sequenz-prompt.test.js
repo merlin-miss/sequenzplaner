@@ -81,3 +81,21 @@ describe('sequenzAusAntwort', () => {
     expect(r.offen).toBe(2);
   });
 });
+
+describe('sequenzPrompt: Vorgaben, Operatoren, Hinweise', () => {
+  const d = {fach: 'Informatik', jgst: 10, klasse: '10a', einheiten: [{datum: 'Di, 15.9. 4. Std.'}, {datum: 'Di, 22.9. 4. Std.'}], operatoren: {name: 'ops-informatik.pdf'}};
+  it('enthält Didaktik, Prüfung mit Zeilenzahl, Format mit #-Zeile und Operatorenhinweis', () => {
+    const t = sequenzPrompt(d);
+    expect(t).toContain('DIDAKTISCHE VORGABEN');
+    expect(t).toContain('Es müssen genau 2 Zeilen entstehen');
+    expect(t).toContain('die mit # beginnt.');
+    expect(t).toContain('OPERATORENLISTE');
+    expect(t).toContain('ops-informatik.pdf');
+    expect(sequenzPrompt({...d, operatoren: null})).not.toContain('OPERATORENLISTE');
+  });
+  it('Hinweise mit # werden getrennt gelesen, nicht als Fehler', () => {
+    const r = parseSequenzAntwort('Datum | Thema | Art\n15.9. | X | Unterricht\n# Kürzung: SQL um 2 Std. gekürzt');
+    expect(r.fehler).toEqual([]);
+    expect(r.hinweise).toEqual(['Kürzung: SQL um 2 Std. gekürzt']);
+  });
+});

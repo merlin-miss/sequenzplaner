@@ -11,6 +11,7 @@ import {hatDoppel, klassenSj, stunden, stundenPlan} from '../core/stunden.js';
 import {fuelleKennzahlen, klassenfilter} from './bausteine.js';
 import {LNT, S, allg, plan, thema} from '../core/zustand.js';
 import {koppelText, parallelZu, seqQuellen} from './einrichtung.js';
+import {opEintrag} from './operatoren.js';
 import {$, an, app, esc, fachName, kLabel, kursName, opts, pk, toast, ui} from './helfer.js';
 import {verlaufHtml} from './ki.js';
 import {FB, ergHtml, lnArt, lnEntwHtml, lnMenu, vjHtml} from './ln.js';
@@ -159,7 +160,7 @@ export function sequenzPromptText(k) {
   return sequenzPrompt({
     fach: fachName(k.fach), jgst: k.jgst, kurs: k.kurs ? kursName(k.kurs) : '', klasse: k.name, schuljahr: sjLabel(k.sj),
     stundenplan: (k.slots || []).slice().sort((a, b) => a.tag - b.tag || a.std - b.std).map(s => `${['', 'Mo', 'Di', 'Mi', 'Do', 'Fr'][s.tag] || s.tag} ${s.std}. Std.`).join(', '),
-    doppel: allg().doppel !== false, einheiten, themen, vorjahre, ln, sequenz
+    doppel: allg().doppel !== false, einheiten, themen, vorjahre, ln, sequenz, operatoren: opEintrag(k.fach) ? {name: opEintrag(k.fach).name} : null
   });
 }
 
