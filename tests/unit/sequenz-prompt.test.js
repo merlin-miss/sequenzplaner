@@ -39,3 +39,45 @@ describe('sequenzPrompt', () => {
     expect(t).toContain('- Mo, 14.9.: Einstieg (Unterricht)');
   });
 });
+
+import {artAntwort, parseSequenzAntwort, sequenzAusAntwort} from '../../src/core/sequenz-prompt.js';
+
+describe('artAntwort', () => {
+  it('erkennt die Arten, auch mit Zusatz und ohne Umlaut', () => {
+    expect(artAntwort('Unterricht')).toEqual({typ: 'stoff'});
+    expect(artAntwort('Übung / Wiederholung')).toEqual({typ: 'uebung'});
+    expect(artAntwort('uebung')).toEqual({typ: 'uebung'});
+    expect(artAntwort('Schulaufgabe')).toEqual({typ: 'sa'});
+    expect(artAntwort('Stegreifaufgabe')).toEqual({typ: 'stoff', ex: true});
+    expect(artAntwort('Quatsch')).toBeNull();
+  });
+});
+
+describe('parseSequenzAntwort', () => {
+  it('überspringt Codezäune und Kopfzeile, meldet Fehlerzeilen', () => {
+    const r = parseSequenzAntwort('```\nDatum | Thema | Art\n15.9. | Einstieg | Unterricht\nkaputt\n16.9. | X | Foo\n```');
+    expect(r.zeilen).toHaveLength(1);
+    expect(r.zeilen[0].datum).toEqual({t: 15, m: 9});
+    expect(r.fehler.map(f => f.grund)).toEqual(['Format: Datum | Thema | Art', 'Art nicht erkannt']);
+  });
+});
+
+describe('sequenzAusAntwort', () => {
+  const einheiten = [{key: '2026-09-15|03', d: '2026-09-15'}, {key: '2026-09-17|01', d: '2026-09-17'}, {key: '2026-09-22|03', d: '2026-09-22'}];
+  const themen = [{id: 'th1', titel: 'Haushalt und Budget'}];
+  let n = 0; const neueId = () => 'x' + (++n);
+  it('ordnet Zeilen den Terminen zu, Leistungsnachweise fest, Thema über Titel', () => {
+    const r = sequenzAusAntwort({text: '15.9. | Haushalt und Budget | Unterricht\n17.9. | Übung | Übung\n22.9. | Schulaufgabe | Schulaufgabe', einheiten, themen, neueId});
+    expect(r.items.map(i => i.typ)).toEqual(['stoff', 'uebung', 'sa']);
+    expect(r.items[0].themaId).toBe('th1');
+    expect(r.items[2].fix).toBe('2026-09-22|03');
+    expect(r.fehler).toEqual([]);
+    expect(r.offen).toBe(0);
+  });
+  it('meldet Zeilen ohne passenden Termin und zählt offene Termine', () => {
+    const r = sequenzAusAntwort({text: '1.10. | X | Unterricht\n15.9. | Y | Unterricht', einheiten, themen, neueId});
+    expect(r.items).toHaveLength(1);
+    expect(r.fehler[0].grund).toBe('Kein freier Termin an diesem Datum');
+    expect(r.offen).toBe(2);
+  });
+});
