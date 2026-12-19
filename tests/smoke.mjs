@@ -54,7 +54,8 @@ await einstZu();
 await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(400);
 for (const kid of ['k9a', 'k10b']) {
   await p.click(`.view.on [data-v=${kid}]`); await p.waitForTimeout(300);
-  await p.locator('main [data-act=sqGen]').first().click(); await p.waitForTimeout(800);
+  await p.locator('main [data-act=sqGen]').first().click(); await p.waitForTimeout(600);
+  if (await p.locator('#dlg').evaluate(d => d.open)) await p.click('#dlg button[value=save]'); await p.waitForTimeout(500);
   pruefe(/Stunden in \d+ Einheiten|Stunden Unterricht/.test(await p.innerText('main')), `Sequenz erzeugt (${kid})`);
 }
 for (const v of ['woche', 'kalender', 'einrichtung']) {

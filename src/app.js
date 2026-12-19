@@ -4,10 +4,10 @@ import {partner} from './core/alltag.js';
 import {add, heute, kurzD, newId, wd} from './core/datum.js';
 import {anwenden, groesse, sicherungFaellig} from './core/einstellungen.js';
 import {sjInfo} from './core/schuljahr.js';
-import {erzeugen} from './core/sequenz.js';
+import {erzeugen, lnStandard} from './core/sequenz.js';
 import {hatDoppel, klassenSj, termineSj} from './core/stunden.js';
 import {stdRegeln} from './core/fachvorlagen.js';
-import {COLL, S, allg, listen, plan, thema} from './core/zustand.js';
+import {COLL, LNT, S, allg, listen, plan, thema} from './core/zustand.js';
 import {platform} from './platform/index.js';
 import {updateLeiste, updateWaechter} from './platform/pwa-update.js';
 import {darst_, hoehe, initAnsichten1, render, view} from './ui/ansichten.js';
@@ -73,7 +73,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'lnDel') { const k = pk(), c = cfgFuer(k); c.ln.splice(Number(b.dataset.i), 1); c.lnAuto = false; cfgNeu(k); }
   else if (act === 'lnReset') { const k = pk(); cfgFuer(k).lnAuto = true; cfgNeu(k); }
   else if (act === 'cfgUp' || act === 'cfgDown') { const k = pk(), c = cfgFuer(k), i = Number(b.dataset.i), j = i + (act === 'cfgUp' ? -1 : 1); [c.themen[i], c.themen[j]] = [c.themen[j], c.themen[i]]; cfgNeu(k); }
-  else if (act === 'sqGen') { const k = pk(); if (!k) return; if (plan(k.id) && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = plan(k.id).items.some(x => x.gehalten) ? 'Abgehakte Stunden gehen verloren. Trotzdem?' : 'Wirklich neu erzeugen?'; return; } merk(plan(k.id)); const p = erzeugen(k, cfgFuer(k)), war = plan(k.id)?.sync ? koppelText(plan(k.id)) : ''; if (war) { p.sync = null; const r = partner(plan(k.id)); if (r.length === 1) await put('plaene', {...r[0], sync: null}); } closeDlg(); if (await put('plaene', p)) { delete cfgEdit[k.id]; toast('Sequenz erzeugt: ' + p.items.length + (p.einheiten && hatDoppel(k) ? ' Einheiten.' : ' Stunden.') + (war ? ` Die Kopplung mit ${war} ist gelöst, bei Bedarf neu koppeln.` : '')); await nachErzeugen(k, ui.kiAuto !== false); } }
+  else if (act === 'sqGen') { const k = pk(); if (!k) return; if (plan(k.id) && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = plan(k.id).items.some(x => x.gehalten) ? 'Abgehakte Stunden gehen verloren. Trotzdem?' : 'Wirklich neu erzeugen?'; return; } merk(plan(k.id)); const lnListe = cfgFuer(k).ln || lnStandard(k), p = erzeugen(k, {...cfgFuer(k), ln: []}), war = plan(k.id)?.sync ? koppelText(plan(k.id)) : ''; if (war) { p.sync = null; const r = partner(plan(k.id)); if (r.length === 1) await put('plaene', {...r[0], sync: null}); } closeDlg(); if (await put('plaene', p)) { delete cfgEdit[k.id]; toast('Stunden nach Lehrplan aufgebaut: ' + p.items.length + (p.einheiten && hatDoppel(k) ? ' Einheiten.' : ' Stunden.') + (war ? ` Die Kopplung mit ${war} ist gelöst, bei Bedarf neu koppeln.` : '')); lnFrage(k, lnListe, () => nachErzeugen(k, ui.kiAuto !== false)); } }
   else if (act === 'itEdit') { const k = pk(); stundeOeffnenNachId(k.id, v, 'bearbeiten'); }
   else if (act === 'ex') exportieren(v);
   else if (act === 'macOpen') macOpen();
@@ -217,3 +217,14 @@ let abglGestartet = false, ohGestartet = false;
   if (sicherungFaellig(ui, heute())) setTimeout(() => { ui.bkErinnert = heute(); saveUi();
     const t = $('toast'); t.innerHTML = `<span>${ui.bkLetzt ? 'Deine letzte Datensicherung ist vom ' + esc(kurzD(ui.bkLetzt)) + '.' : 'Du hast noch keine Datensicherung heruntergeladen.'}</span><button class="tbtn" data-act="bkErJetzt">Jetzt sichern</button><button class="tbtn" data-act="bkErSpaeter">Später</button>`; t.hidden = false; clearTimeout(app.toastT); app.toastT = setTimeout(() => { t.hidden = true; }, 12000); }, 2500);
 })();
+
+/* Nach dem Aufbau der Stunden: wo sollen die Leistungsnachweise hin? Leer = gleichmäßig verteilen. */
+function lnFrage(k, L, danach) {
+  if (!L.length) { danach?.(); return; }
+  openForm('Wo sollen die Leistungsnachweise hin?', L.map((x, i) => ({k: 'w' + i, l: `${LNT[x.typ]} im ${x.hj}. Halbjahr (Datum, leer = automatisch)`, t: 'date'})),
+    Object.fromEntries(L.map((x, i) => ['w' + i, x.wunsch || ''])), async v => {
+      const ln = L.map((x, i) => ({...x, wunsch: v['w' + i] || ''}));
+      const p = erzeugen(k, {...cfgFuer(k), ln});
+      if (await put('plaene', p)) { delete cfgEdit[k.id]; toast(`Leistungsnachweise eingeplant (${ln.length}).`); danach?.(); }
+    }, null, [], 'Einplanen');
+}

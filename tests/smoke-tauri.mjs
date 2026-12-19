@@ -65,7 +65,8 @@ await einstZu();
 
 await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(300);
 await p.click('.view.on [data-v=k9a]'); await p.waitForTimeout(300);
-await p.locator('main [data-act=sqGen]').first().click(); await p.waitForTimeout(900);
+await p.locator('main [data-act=sqGen]').first().click(); await p.waitForTimeout(600);
+if (await p.locator('#dlg').evaluate(d => d.open)) await p.click('#dlg button[value=save]'); await p.waitForTimeout(600);
 dateien = await p.evaluate(() => JSON.parse(sessionStorage.getItem('dateien')));
 pruefe(dateien?.plaene?.[0]?.items?.length > 50, 'erzeugte Sequenz wird gespeichert');
 await p.keyboard.press('Control+s'); await p.waitForTimeout(400);
