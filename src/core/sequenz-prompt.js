@@ -4,23 +4,30 @@
 const zeile = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const lines = (arr) => arr.filter(Boolean).join('\n');
 
+/* Name des Lernbereichs, ohne Nummer und ohne Stundenangabe: „Lernbereich 2: Grundlagen … (ca. 10 Std.)“ → „Grundlagen …“ */
+export const lbName = t => {
+  const n = zeile(t.lernbereich).replace(/^lernbereich\s*\d+\s*[:.\-–—]?\s*/i, '').replace(/\s*\(?\s*ca\.?\s*\d+\s*(std|stunden)\.?\)?\s*$/i, '').trim();
+  return n || zeile(t.titel);
+};
 /* Lehrplanthemen als Text: je Thema eine Überschrift (Lernbereich, sonst Titel), je Inhalt eine Zeile mit „* “.
-   t: {lernbereich?, titel, std?, inhalte?} */
+   t: {lernbereich?, titel, std?, inhalte?}. Die Nummer des Lernbereichs wird nicht ausgegeben. */
 export function themenText(themen) {
   return themen.map(t => {
-    let kopf = zeile(t.lernbereich) || `Thema: ${zeile(t.titel)}`;
-    if (Number(t.std) > 0 && !/Std/.test(kopf)) kopf += ` (ca. ${Number(t.std)} Std.)`;
+    const h = Number(t.std) || Number((zeile(t.lernbereich).match(/ca\.?\s*(\d+)\s*Std/i) || [])[1]) || 0;
+    const kopf = lbName(t) + (h > 0 ? ` (ca. ${h} Std.)` : '');
     const inh = (t.inhalte || []).map(zeile).filter(Boolean).map(x => `* ${x}`);
     return lines([kopf, ...inh]);
   }).join('\n\n');
 }
 
 /* d: {fach, jgst, kurs, klasse, schuljahr, stundenplan, einheiten: [{datum, len}], doppel,
-        themen: [{nr, titel, std, inhalte}], vorjahre: [{jgst, themen}], ln: [{typ, hj, wunsch}], sequenz: [{datum, titel, art}] | null} */
+        themen: [{lernbereich, titel, std, inhalte}], vorjahre: [{jgst, themen}], ln: [{name, hj, wunsch}],
+        sequenz: [{datum, titel, art}] | null, operatoren: {name} | null} */
 export function sequenzPrompt(d = {}) {
   const fach = zeile(d.fach), jgst = zeile(d.jgst), kurs = zeile(d.kurs);
   const ln = (d.ln || []).map(x => `- ${x.name}, ${x.hj}. Halbjahr${x.wunsch ? `, Wunschtermin ${x.wunsch}` : ', Termin offen'}`);
   const einh = (d.einheiten || []).map((e, i) => `${i + 1}. ${e.datum}${e.len > 1 ? ' (Doppelstunde)' : ''}`);
+  const n = (d.einheiten || []).length;
   const vor = (d.vorjahre || []).filter(v => (v.themen || []).length);
   const seq = d.sequenz && d.sequenz.length ? d.sequenz.map(s => `- ${s.datum}: ${zeile(s.titel)} (${s.art})`) : null;
 
@@ -40,13 +47,13 @@ export function sequenzPrompt(d = {}) {
 RAHMEN
 ${rahmen}
 
-VERFÜGBARE EINHEITEN (ohne Ferien, Feiertage und ausfallende Tage)
+VERFÜGBARE EINHEITEN
 ${einh.length ? einh.join('\n') : 'Noch keine Einheiten eingetragen.'}
 
-LEHRPLAN DIESER JAHRGANGSSTUFE (Reihenfolge einhalten)
+LEHRPLAN
 ${d.themen?.length ? themenText(d.themen) : 'Noch keine Lehrplanthemen eingetragen.'}
 ${vor.length ? `
-LEHRPLÄNE FRÜHERER JAHRGANGSSTUFEN DIESES FACHES (zum Anknüpfen, nicht selbst zu unterrichten)
+LEHRPLÄNE FRÜHERER JAHRGANGSSTUFEN (zum Anknüpfen, nicht selbst zu unterrichten)
 ${vor.map(v => `Jahrgangsstufe ${zeile(v.jgst)}\n${themenText(v.themen)}`).join('\n\n')}
 ` : ''}
 LEISTUNGSNACHWEISE
@@ -55,16 +62,30 @@ ${seq ? `
 BISHERIGE SEQUENZ (bitte überarbeiten, nicht von null beginnen)
 ${seq.join('\n')}
 ` : ''}
-AUFGABE
-1. Verteile die Lehrplanthemen in der Reihenfolge des Lehrplans auf die verfügbaren Einheiten. Die Stundenzahl je Lernbereich ist ein Richtwert.
-2. Plane vor den Ferien Übungs- und Wiederholungseinheiten und einen Puffer ein.
-3. Setze die Leistungsnachweise an passende Stellen und halte Wunschtermine ein.
-4. Erfinde keine Lehrplaninhalte. Ist etwas unklar, schreibe es hin und setze „[unsicher]“ dahinter.
+DIDAKTISCHE VORGABEN
+1. Reihenfolge des Lehrplans einhalten. Ein Thema beginnt erst, wenn das vorhergehende eingeführt ist.
+2. Jedes neue Konzept wird in einer Einheit eingeführt und in den folgenden Einheiten geübt. Nach jedem Konzeptblock folgt mindestens eine Übungseinheit.
+3. Bei SQL und Joins plane mindestens vier Übungseinheiten, verteilt über das Halbjahr, nicht nur am Ende.
+4. Die Stundenzahlen je Lernbereich sind Richtwerte. Die Richtwerte ergeben zusammen mehr Einheiten als verfügbar. Setze deshalb Prioritäten: Verbindliche Inhalte und Übungen haben Vorrang, Puffer werden knapp gehalten.
+5. Puffer höchstens eine Einheit vor einer Ferienpause oder Leistung, nicht mehr.
+6. Chancen und Risiken aus den Kompetenzerwartungen müssen eingeplant werden.
+7. Kurzarbeiten und Schulaufgaben nur über bereits behandelten Stoff. Kennzeichne sie als Vorschlag.
+8. Erfinde keine Lehrplaninhalte. Unklares mit [unsicher] markieren.
+
+PRÜFUNG VOR DER AUSGABE (intern)
+- Es müssen genau ${n} Zeilen entstehen, eine je verfügbarer Einheit.
+- Keine Einheit doppelt belegen, keine Einheit auslassen.
+- Jeder Lernbereich muss vollständig vorkommen.
 
 FORMAT DER ANTWORT
-Gib ausschließlich einen einzigen Codeblock aus, ohne Einleitung und ohne Erklärungen davor oder danach. Eine Zeile je verfügbarer Einheit, in dieser Form:
+Gib ausschließlich einen einzigen Codeblock aus, ohne Einleitung und ohne Erklärungen davor oder danach. Eine Zeile je verfügbarer Einheit:
 Datum | Thema | Art
-Als Art erlaubt sind: Unterricht, Übung, Puffer, Schulaufgabe, Kurzarbeit, Stegreifaufgabe. Bei Unterricht steht im Thema der Lernbereich und, falls nötig, der Inhalt.`;
+Als Art erlaubt sind: Unterricht, Übung, Puffer, Schulaufgabe, Kurzarbeit, Stegreifaufgabe.
+Bei Unterricht steht im Thema der Name des Lernbereichs (ohne Nummer), dann das Konzept. Bei Übungen steht „Übung zu ...“ und das Thema.
+Kürzungen gegenüber den Richtwerten kennzeichne in einer Zeile am Ende des Codeblocks, die mit # beginnt.${d.operatoren ? `
+
+OPERATORENLISTE
+Die Operatorenliste des Fachs ${fach || ''} liegt als Datei bei: ${zeile(d.operatoren.name)}.` : ''}`;
 }
 
 /* ----- Antwort der KI einlesen ----- */
@@ -80,10 +101,11 @@ export function artAntwort(art) {
 }
 /* Zeilen „Datum | Thema | Art“ lesen. Codezäune, Kopfzeile und Leerzeilen fallen weg. Datum wird als {t, m} (Tag, Monat) gelesen. */
 export function parseSequenzAntwort(text) {
-  const zeilen = [], fehler = [];
+  const zeilen = [], fehler = [], hinweise = [];
   for (const roh of String(text || '').split(/\r?\n/)) {
     const z = roh.trim();
     if (!z || z.startsWith('```') || /^datum\s*\|/i.test(z)) continue;
+    if (z.startsWith('#')) { hinweise.push(z.replace(/^#+\s*/, '')); continue; }
     const teile = z.split('|').map(x => x.trim());
     if (teile.length < 3) { fehler.push({zeile: z, grund: 'Format: Datum | Thema | Art'}); continue; }
     const dm = teile[0].match(/(\d{1,2})\.\s*(\d{1,2})\./);
@@ -92,33 +114,47 @@ export function parseSequenzAntwort(text) {
     if (!art) { fehler.push({zeile: z, grund: 'Art nicht erkannt'}); continue; }
     zeilen.push({zeile: z, datum: {t: Number(dm[1]), m: Number(dm[2])}, thema, art});
   }
-  return {zeilen, fehler};
+  return {zeilen, fehler, hinweise};
 }
 /* Antwort auf die Einheiten legen. einheiten: [{key, d}] in Reihenfolge; themen: [{id, titel}].
    Jede Zeile wird dem nächsten freien Termin mit gleichem Tag und Monat zugeordnet, die Reihenfolge bleibt erhalten.
    Leistungsnachweise bekommen ihren Termin fest (fix). Ergebnis: {items, fehler, offen} */
 export function sequenzAusAntwort({text, einheiten, themen = [], neueId = () => Math.random().toString(36).slice(2)}) {
-  const {zeilen, fehler} = parseSequenzAntwort(text);
+  const {zeilen, fehler, hinweise} = parseSequenzAntwort(text);
   const items = [], frei = einheiten.map(e => ({...e, belegt: false})), gesucht = [];
-  let pos = 0;
+  let pos = 0, ohneThema = 0;
   for (const z of zeilen) {
     const i = frei.findIndex((e, j) => j >= pos && !e.belegt && dTM(e.d, z.datum));
     if (i < 0) { gesucht.push({zeile: z.zeile, grund: 'Kein freier Termin an diesem Datum'}); continue; }
     frei[i].belegt = true; pos = i + 1;
     const basis = {id: neueId('i'), inhalte: [], notiz: ''};
+    z.thema = z.thema.replace(/lernbereich\s*\d+\s*[:.\-–—]?\s*/gi, '').replace(/^\s*[,:–—-]\s*/, '').trim() || z.thema;
     if (z.art.typ === 'sa' || z.art.typ === 'ka') items.push({...basis, typ: z.art.typ, titel: z.thema, fix: frei[i].key});
     else {
       const t = z.art.typ === 'stoff' ? themaZu(z.thema, themen) : null;
+      if (z.art.typ === 'stoff' && !t) ohneThema++;
       items.push({...basis, typ: z.art.typ, titel: z.thema, ...(t ? {themaId: t} : {}), ...(z.art.ex ? {ex: true} : {})});
     }
   }
-  return {items, fehler: [...fehler, ...gesucht], offen: frei.filter(e => !e.belegt).length};
+  return {items, fehler: [...fehler, ...gesucht], hinweise, ohneThema, offen: frei.filter(e => !e.belegt).length};
 }
 const dTM = (iso, {t, m}) => { const [, mo, d] = String(iso).split('-').map(Number); return d === t && mo === m; };
-/* Thema zur Zeile suchen: Titel enthält den Antworttext oder umgekehrt (ohne Groß-/Kleinschreibung) */
-const themaZu = (text, themen) => {
-  const x = zeile(text).toLowerCase();
-  if (!x) return null;
-  const t = themen.find(t => { const n = zeile(t.titel).toLowerCase(); return n && (n === x || x.includes(n) || n.includes(x)); });
-  return t ? t.id : null;
-};
+/* Thema zur Zeile suchen. Die KI nummeriert Lernbereiche oft anders als der Lehrplan, deshalb zählen vor allem die Stichwörter:
+   Wörter des Thementitels und der Inhalte gegen den Text der Zeile. Die Nummer „Lernbereich N“ bringt nur einen Zusatzpunkt. */
+const NORM = s => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+const STOPP = new Set(['lernbereich', 'unterricht', 'wiederholung', 'vertiefung', 'vorschlag', 'uebung', 'pufferstunde', 'vorbereitung', 'bedingungen', 'verknuepfung', 'einfuehrung', 'erarbeitung']);
+/* Stichwörter: Wörter ab 6 Buchstaben, verglichen über die ersten sechs Buchstaben; so passen auch Zusammensetzungen („Softwareentwicklungsprojekt“ zu „Projekt“) */
+const stichwoerter = s => [...new Set(NORM(s).split(/[^a-z0-9]+/).filter(w => w.length >= 6 && !STOPP.has(w)).map(w => w.slice(0, 6)))];
+export function themaZu(text, themen) {
+  const kw = stichwoerter(text), kwText = NORM(text);
+  let best = null, bs = 0;
+  for (const t of themen) {
+    const thema = NORM(`${t.titel} ${(t.inhalte || []).join(' ')}`);
+    let s = kw.filter(w => thema.includes(w)).length;
+    /* steht der volle Name des Lernbereichs in der Zeile, zählt das besonders */
+    const name = NORM(lbName(t)).replace(/\s+/g, ' ').trim();
+    if (s && name.length > 3 && kwText.replace(/\s+/g, ' ').includes(name)) s += 3;
+    if (s > bs) { bs = s; best = t; }
+  }
+  return bs > 0 ? best.id : null;
+}

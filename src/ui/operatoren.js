@@ -60,7 +60,7 @@ async function opHochladen(inp) {
 }
 
 /* Herunterladen (Desktop-App: Speicherdialog; im Browser je nach Ansicht) */
-function opHerunter(o) {
+export function opHerunter(o) {
   speichern(o.name, new Blob([dekodieren(o.daten)], {type: 'application/pdf'}), null);
 }
 

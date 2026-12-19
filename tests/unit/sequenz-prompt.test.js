@@ -4,10 +4,10 @@ import {sequenzPrompt, themenText} from '../../src/core/sequenz-prompt.js';
 describe('themenText', () => {
   it('Lernbereich als Überschrift, Inhalte als Aufzählung', () => {
     const t = themenText([{lernbereich: 'Lernbereich 1: Haushalt (ca. 20 Std.)', titel: 'Haushalt', inhalte: ['Einnahmen', 'Ausgaben']}]);
-    expect(t).toBe('Lernbereich 1: Haushalt (ca. 20 Std.)\n* Einnahmen\n* Ausgaben');
+    expect(t).toBe('Haushalt (ca. 20 Std.)\n* Einnahmen\n* Ausgaben');
   });
   it('ohne Lernbereich: Titel mit Std-Angabe', () => {
-    expect(themenText([{titel: 'Kaufvertrag', std: 24}])).toBe('Thema: Kaufvertrag (ca. 24 Std.)');
+    expect(themenText([{titel: 'Kaufvertrag', std: 24}])).toBe('Kaufvertrag (ca. 24 Std.)');
   });
 });
 
@@ -20,8 +20,9 @@ describe('sequenzPrompt', () => {
     expect(t).toContain('- Stundenplan: Mo 2. Std., Mi 5. Std.');
     expect(t).toContain('1. Mo, 14.9. 2. Std.');
     expect(t).toContain('2. Mi, 16.9. 5. Std. (Doppelstunde)');
-    expect(t).toContain('Lernbereich 2: Rechtsgeschäfte (ca. 24 Std.)\n* Vertragsschluss');
-    expect(t).toContain('Jahrgangsstufe 11\nLernbereich 1: Markt');
+    expect(t).toContain('Rechtsgeschäfte (ca. 24 Std.)\n* Vertragsschluss');
+    expect(t).not.toMatch(/Lernbereich \d/);
+    expect(t).toContain('Jahrgangsstufe 11\nMarkt');
     expect(t).toContain('- Schulaufgabe, 1. Halbjahr, Termin offen');
     expect(t).toContain('Datum | Thema | Art');
     expect(t).not.toContain('BISHERIGE SEQUENZ');
@@ -40,7 +41,7 @@ describe('sequenzPrompt', () => {
   });
 });
 
-import {artAntwort, parseSequenzAntwort, sequenzAusAntwort} from '../../src/core/sequenz-prompt.js';
+import {artAntwort, parseSequenzAntwort, sequenzAusAntwort, themaZu} from '../../src/core/sequenz-prompt.js';
 
 describe('artAntwort', () => {
   it('erkennt die Arten, auch mit Zusatz und ohne Umlaut', () => {
@@ -79,5 +80,40 @@ describe('sequenzAusAntwort', () => {
     expect(r.items).toHaveLength(1);
     expect(r.fehler[0].grund).toBe('Kein freier Termin an diesem Datum');
     expect(r.offen).toBe(2);
+  });
+});
+
+describe('sequenzPrompt: Vorgaben, Operatoren, Hinweise', () => {
+  const d = {fach: 'Informatik', jgst: 10, klasse: '10a', einheiten: [{datum: 'Di, 15.9. 4. Std.'}, {datum: 'Di, 22.9. 4. Std.'}], operatoren: {name: 'ops-informatik.pdf'}};
+  it('enthält Didaktik, Prüfung mit Zeilenzahl, Format mit #-Zeile und Operatorenhinweis', () => {
+    const t = sequenzPrompt(d);
+    expect(t).toContain('DIDAKTISCHE VORGABEN');
+    expect(t).toContain('Es müssen genau 2 Zeilen entstehen');
+    expect(t).toContain('die mit # beginnt.');
+    expect(t).toContain('OPERATORENLISTE');
+    expect(t).toContain('ops-informatik.pdf');
+    expect(sequenzPrompt({...d, operatoren: null})).not.toContain('OPERATORENLISTE');
+  });
+  it('Hinweise mit # werden getrennt gelesen, nicht als Fehler', () => {
+    const r = parseSequenzAntwort('Datum | Thema | Art\n15.9. | X | Unterricht\n# Kürzung: SQL um 2 Std. gekürzt');
+    expect(r.fehler).toEqual([]);
+    expect(r.hinweise).toEqual(['Kürzung: SQL um 2 Std. gekürzt']);
+  });
+});
+
+describe('Zuordnung der KI-Zeilen zu Lehrplanthemen', () => {
+  const themen = [
+    {id: 'a', titel: 'Datenmodellierung und relationale Datenbanken', lernbereich: 'Lernbereich 2: Grundlagen der Datenmodellierung', inhalte: ['Tabellenschema', 'Primärschlüssel']},
+    {id: 'b', titel: 'Objektorientierte Modellierung und Programmierung', lernbereich: 'Lernbereich 3: Objektorientierte Modellierung', inhalte: ['Klasse', 'Objekt', 'Attribut']},
+    {id: 'c', titel: 'Datenschutz', lernbereich: 'Lernbereich 4: Datenschutz', inhalte: []}
+  ];
+  it('ordnet nach Stichwörtern, auch wenn die KI die Lernbereichsnummer anders zählt', () => {
+    expect(themaZu('Lernbereich 1: objektorientiertes Datenmodell (Objekt, Klasse, Attribut)', themen)).toBe('b');
+    expect(themaZu('Lernbereich 1: relationales Modell (Tabellenschema)', themen)).toBe('a');
+  });
+  it('ohne Treffer kein Thema, Stunden ohne Thema werden gezählt', () => {
+    expect(themaZu('Pufferstunde', themen)).toBeNull();
+    const r = sequenzAusAntwort({text: 'Di 1.1. | Pufferstunde | Unterricht', einheiten: [{key: 'k', d: '2027-01-01'}], themen});
+    expect(r.ohneThema).toBe(1);
   });
 });
