@@ -83,7 +83,7 @@ pruefe((await titel()).includes('2 von 4') && (await p.inputValue('#dlg textarea
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 pruefe((await titel()).includes('3 von 4') && await p.inputValue('#f-ka') === '1', 'Geänderte Anzahl bleibt nach Zurück und Weiter erhalten');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
-pruefe((await titel()).includes('4 von 4') && (await p.locator('#dlg button[value=save]').innerText()).includes('Anlegen und planen'), 'Assistent, Schritt 4 mit „Anlegen und planen“');
+pruefe((await titel()).includes('4 von 4') && (await p.locator('#dlg button[value=save]').innerText()).includes('Anlegen'), 'Assistent, Schritt 4 mit „Anlegen“');
 const zs = await p.locator('#dlg .wzschritt[data-n="4"] .infol').innerText();
 pruefe(zs.includes('8a') && zs.includes('Stunden') && zs.includes('1 Kurzarbeit je Halbjahr'), 'Schritt 4 fasst Klasse, Stunden und Leistungsnachweise zusammen');
 await dlgLayout('Assistent Schritt 4');
@@ -94,6 +94,10 @@ await p.click('#dlg button[value=save]'); await p.waitForTimeout(500);
 pruefe(await p.locator('#toast').isVisible() && (await p.locator('#toast').innerText()).includes('angelegt'), 'Zusammenfassung „… angelegt“ bleibt nach „Anlegen und planen“ sichtbar');
 await p.waitForTimeout(1000);
 pruefe(location_ok(await p.evaluate(() => location.hash)), 'Assistent führt in die Planung');
+/* Stunden nach Lehrplan aufbauen (eigener Knopf in der Planung), danach die Terminfrage bestätigen */
+await p.evaluate(() => { location.hash = 'planung'; }); await p.waitForTimeout(500);
+await p.locator('main [data-act=sqGen]').first().click(); await p.waitForTimeout(600);
+if (await p.locator('#dlg').evaluate(d => d.open)) await p.click('#dlg button[value=save]'); await p.waitForTimeout(500);
 await p.evaluate(() => { location.hash = 'einrichtung'; }); await p.waitForTimeout(500);
 pruefe(await p.locator('#klList .kc').count() === 1, 'Klasse 8a (Deutsch) angelegt');
 await p.evaluate(() => { location.hash = 'planung'; }); await p.waitForTimeout(500);
@@ -131,6 +135,9 @@ await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(1500);
 await p.evaluate(() => { location.hash = 'planung'; }); await p.waitForTimeout(500);
+/* Stunden nach Lehrplan aufbauen, danach die Terminfrage bestätigen */
+await p.locator('main [data-act=sqGen]').first().click(); await p.waitForTimeout(600);
+if (await p.locator('#dlg').evaluate(d => d.open)) await p.click('#dlg button[value=save]'); await p.waitForTimeout(500);
 pruefe((await p.locator('#sqBody').innerText()).includes('Sprache und Sprachgebrauch'), 'Klasse 8b nutzt den gespeicherten Lehrplan ohne erneute Eingabe');
 /* Stunden verteilen am Handy: Titel und Etikett sichtbar, Markierung „noch nicht verteilt“, Fenster und Popover passen auf den Bildschirm */
 {
@@ -356,7 +363,7 @@ await p.click('#dlg button[value=x]'); await p.waitForTimeout(200);
 await p.locator('#einTabs [data-v=ln]').click(); await p.waitForTimeout(300);
 pruefe((await p.locator('#lnRegeln').innerText()).includes('Deutsch'), 'Regeln für Deutsch wurden mit der Klasse angelegt');
 /* Reiterleiste und Seite Leistungsnachweise (Entwurf) */
-pruefe(await p.locator('#einTabs [role=tab]').count() === 4 && await p.locator('#einTabs [aria-selected=true]').innerText() === 'Leistungsnachweise', 'Reiterleiste: vier Reiter, „Leistungsnachweise“ aktiv');
+pruefe(await p.locator('#einTabs [role=tab]').count() === 5 && await p.locator('#einTabs [aria-selected=true]').innerText() === 'Leistungsnachweise', 'Reiterleiste: fünf Reiter, „Leistungsnachweise“ aktiv');
 pruefe(await p.locator('.lnfach').first().evaluate(e => getComputedStyle(e).fontSize) === '18px', 'Fach-Überschrift in 18 px');
 await p.evaluate(() => document.querySelector('#einTabs [data-v=klassen]').click()); await p.waitForTimeout(300);
 pruefe(await p.locator('#einTabs [data-v=ln]').getAttribute('aria-selected') === 'false' && await p.locator('#lnRegeln').isHidden(), 'Reiterwechsel: Ansicht wechselt, „Leistungsnachweise“ ist inaktiv');
@@ -381,6 +388,9 @@ const lnKlasse = async (name, fach, jgst, {zeitraum, aendern = {}, hinweis} = {}
   await p.click('#dlg button[value=save]'); await p.waitForTimeout(400);
   await p.click('#dlg button[value=save]'); await p.waitForTimeout(1200);
   await p.evaluate(() => { location.hash = 'planung'; }); await p.waitForTimeout(600);
+  /* Stunden nach Lehrplan aufbauen, danach die Terminfrage bestätigen (Leistungsnachweise nach Fachregel) */
+  await p.locator('main [data-act=sqGen]').first().click(); await p.waitForTimeout(600);
+  if (await p.locator('#dlg').evaluate(d => d.open)) await p.click('#dlg button[value=save]'); await p.waitForTimeout(500);
 };
 await lnKlasse('5m', 'Mu', '5');
 pruefe(await lnSumme() === '0 Schulaufgaben 2 Kurzarbeiten 2 Stegreifaufgaben', 'Unverändert: die Sequenz folgt der Fachregel (Musik 0/1/1 je Halbjahr): ' + await lnSumme());
@@ -407,7 +417,7 @@ pruefe((await titel()).includes('2 von 4'), 'Pfeiltaste rechts führt zu Schritt
 await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(450);
 pruefe((await titel()).includes('1 von 4'), 'Pfeiltaste links führt zurück zu Schritt 1');
 for (let i = 0; i < 3; i++) { await p.click('#dlg button[value=save]'); await p.waitForTimeout(400); }
-pruefe((await titel()).includes('4 von 4') && (await p.locator('#dlg button[value=save]').innerText()).includes('Anlegen und planen'), 'Schritt 4 mit „Anlegen und planen“ erreicht');
+pruefe((await titel()).includes('4 von 4') && (await p.locator('#dlg button[value=save]').innerText()).includes('Anlegen'), 'Schritt 4 mit „Anlegen“ erreicht');
 await p.click('#dlg button[value=save]'); await p.waitForTimeout(200);
 pruefe((await p.locator('#dlg button[value=save]').innerText()).includes('Angelegt') && await p.locator('#dlg button[value=save]').isDisabled(), 'Nach dem Anlegen steht der Knopf auf „Angelegt“ und ist deaktiviert');
 await p.waitForTimeout(1200);

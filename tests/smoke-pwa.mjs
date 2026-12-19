@@ -77,7 +77,8 @@ await einstZu();
 /* Sequenz erzeugen und ohne Internet neu starten */
 await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(400);
 await p.click('.view.on [data-v=k9a]'); await p.waitForTimeout(300);
-await p.locator('main [data-act=sqGen]').first().click(); await p.waitForTimeout(800);
+await p.locator('main [data-act=sqGen]').first().click(); await p.waitForTimeout(600);
+if (await p.locator('#dlg').evaluate(d => d.open)) await p.click('#dlg button[value=save]'); await p.waitForTimeout(600);
 await ctx.setOffline(true);
 await p.goto(BASE + '#planung'); await p.waitForTimeout(1000);
 await p.click('.view.on [data-v=k9a]').catch(() => {}); await p.waitForTimeout(300);
