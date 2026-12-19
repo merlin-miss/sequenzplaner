@@ -3,16 +3,31 @@ import {key, newId} from '../core/datum.js';
 import {sequenzAusAntwort} from '../core/sequenz-prompt.js';
 import {stunden} from '../core/stunden.js';
 import {plan, thema} from '../core/zustand.js';
-import {openForm} from './ical.js';
-import {cfgFuer} from './planung.js';
-import {toast} from './helfer.js';
+import {closeDlg, openForm} from './ical.js';
+import {cfgFuer, sequenzPromptText} from './planung.js';
+import {$, toast} from './helfer.js';
+import {kopieren} from './woche.js';
 import {planSetzen} from './verschieben.js';
 import {sjInfo, tage} from '../core/schuljahr.js';
 
-export function sequenzAntwortDlg(k) {
-  const p = plan(k.id);
-  if (!p) { toast('Erst die Stunden nach Lehrplan aufbauen, dann die Antwort der KI einfügen.'); return; }
-  openForm('KI-Antwort einfügen', [{k: 'txt', l: 'Die Antwort der KI (Zeilen „Datum | Thema | Art“)', t: 'area', req: 'Bitte die Antwort einfügen.'}], {}, v => { vorschau(k, v.txt); return false; }, null, [], 'Vorschau');
+/* Ein Knopf „Mit KI erstellen“: Popup mit Prompt-Knopf oben und dem Feld für die Antwort darunter */
+export function sequenzKiDlg(k) {
+  const p = plan(k.id), d = $('dlg');
+  d.className = '';
+  d.innerHTML = `<form method="dialog"><h3>Mit KI erstellen</h3><div class="gen">
+    <div class="full"><p class="hint" style="margin:0 0 8px">1. Prompt kopieren und in eine KI mit Internetzugang einfügen (z. B. Claude oder ChatGPT).</p><button type="button" class="btn" data-kiprompt>KI-Prompt erstellen und kopieren</button></div>
+    ${p ? '<div class="full"><label class="lbl" for="f-txt">2. Antwort der KI hier einfügen</label><textarea id="f-txt" name="txt" rows="8" placeholder="Datum | Thema | Art"></textarea></div>' : '<p class="hint full" style="margin:0">Die Antwort fügst du ein, sobald die Stunden nach Lehrplan aufgebaut sind.</p>'}
+    </div><div class="acts">${p ? '<button class="btn pri" value="save">Vorschau</button>' : ''}<button class="btn" value="x">Schließen</button></div></form>`;
+  const form = d.querySelector('form');
+  form.addEventListener('click', ev => { if (ev.target.closest('[data-kiprompt]')) kopieren(sequenzPromptText(k), 'KI-Prompt für die Sequenz'); });
+  form.onsubmit = ev => {
+    ev.preventDefault();
+    if (ev.submitter?.value !== 'save') { closeDlg(); return; }
+    const t = form.elements.txt.value;
+    if (!t.trim()) { toast('Bitte die Antwort der KI einfügen.'); return; }
+    vorschau(k, t);
+  };
+  if (!d.open) d.showModal();
 }
 
 function vorschau(k, text) {
