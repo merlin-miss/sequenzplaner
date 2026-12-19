@@ -12,7 +12,7 @@ Erzeugt im Artifact unter Einrichtung › Allgemein › Datensicherung. Die inst
   "anzahl": { "klassen": 0, "termine": 0, "...": 0 },
   "sammlungen": {
     "klassen": [], "termine": [], "regeln": [], "schuljahre": [],
-    "einstellungen": [], "themen": [], "plaene": [], "material": []
+    "einstellungen": [], "themen": [], "plaene": [], "material": [], "operatoren": []
   }
 }
 ```
