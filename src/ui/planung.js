@@ -4,7 +4,8 @@ import {MONLANG, P, add, heute, key, kurzD, kurzT, langD, stdLabel, sumL} from '
 import {FEST, PALETTE_NAMEN, aufhellen, farbeCss, farbenNachholenWerte, themenFarbe} from '../core/planung-farben.js';
 import {kennzahlen, monatOffen, naechsteStunde, segmentArt, themaFuerSegmente, verschiebbar} from '../core/planung-ansicht.js';
 import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
-import {hjsVon, lbTitel, lnStandard, offeneThemen as offeneThemenKern, pruef, regelFuer, stdVorschlag, themenFuer, zuordnen} from '../core/sequenz.js';
+import {hjsVon, lbNr, lbTitel, lnStandard, offeneThemen as offeneThemenKern, pruef, regelFuer, stdVorschlag, themenFuer, zuordnen} from '../core/sequenz.js';
+import {sequenzPrompt} from '../core/sequenz-prompt.js';
 import {artFuer, ersteStunden} from '../core/stundenarten.js';
 import {hatDoppel, klassenSj, stunden, stundenPlan} from '../core/stunden.js';
 import {fuelleKennzahlen, klassenfilter} from './bausteine.js';
@@ -142,6 +143,26 @@ export const busy = (t, fort = null) => {
 };
 export const EXPORTE = [['pdf', 'PDF', 'Stundenliste zum Drucken'], ['xlsx', 'Excel', 'Tabelle dieser Klasse'], ['doc', 'Word', 'Stundenliste als Dokument'], ['csv', 'CSV', 'für andere Programme'], ['ics', 'Mac-Kalender', 'jede Stunde als Termin (.ics)'], ['svp', 'Stoffverteilungsplan', 'für die Fachbetreuung (PDF)'], ['json', 'Sicherungsdatei', 'kompletter Plan als JSON'], ['txt', 'Als Text kopieren', 'Stundenliste in die Zwischenablage']];
 
+/* KI-Prompt für die konkrete Sequenz dieser Klasse: sammelt Rahmen, gewählte Lehrplanthemen, Lehrpläne früherer Jahrgangsstufen, Leistungsnachweise und die bisherige Sequenz */
+export function sequenzPromptText(k) {
+  const sj = sjInfo(k.sj), T = tage(sj), cfg = cfgFuer(k), p = plan(k.id);
+  const einheiten = stunden(k, sj, T).filter(s => !s.grund).map(s => ({datum: kurzD(s.d) + ' ' + stdLabel(s), len: s.len || 1}));
+  const themen = cfg.themen.filter(x => x.on && thema(x.id)).map(x => {
+    const t = thema(x.id);
+    return {lernbereich: t.lernbereich, titel: t.titel, std: x.std, inhalte: t.inhalte};
+  });
+  const vj = {};
+  for (const t of S.themen) if (t.fach === k.fach && Number(t.jgst) < Number(k.jgst) && t.kurs !== 'Testdaten') (vj[t.jgst] ||= []).push(t);
+  const vorjahre = Object.keys(vj).sort((a, b) => a - b).map(j => ({jgst: j, themen: vj[j].sort((a, b) => lbNr(a) - lbNr(b))}));
+  const ln = cfg.ln.map(x => ({name: LNT[x.typ] || x.typ, hj: x.hj, wunsch: x.wunsch ? kurzD(x.wunsch) : ''}));
+  const sequenz = p ? zuordnen(k, p).rows.filter(r => r.it).map(r => ({datum: kurzD(r.d), titel: r.it.titel, art: artFuer(r.it, artenAktuell()).n})) : null;
+  return sequenzPrompt({
+    fach: fachName(k.fach), jgst: k.jgst, kurs: k.kurs ? kursName(k.kurs) : '', klasse: k.name, schuljahr: sjLabel(k.sj),
+    stundenplan: (k.slots || []).slice().sort((a, b) => a.tag - b.tag || a.std - b.std).map(s => `${['', 'Mo', 'Di', 'Mi', 'Do', 'Fr'][s.tag] || s.tag} ${s.std}. Std.`).join(', '),
+    doppel: allg().doppel !== false, einheiten, themen, vorjahre, ln, sequenz
+  });
+}
+
 export function renderSequenz() {
   popZu();
   const k = pk();
@@ -171,7 +192,7 @@ export function renderSequenz() {
       <li class="step done"><div class="num">3</div><div><h3>Leistungsnachweise festlegen</h3><p class="lead">Wie viele und welche, und wenn du willst, wann. Vorgeschlagen nach deiner Regel für ${esc(fachName(k.fach))}.</p><div id="lnBox">${lnInner(k)}</div></div></li>
       <li class="step go"><div class="num">4</div><div><h3>Stunden nach Lehrplan aufbauen</h3><p class="lead">Der Planer verteilt ${thN} Themen auf ${L.length} Termine, mit Übung und Puffern vor den Ferien. Danach fragt er, wo die ${lnN} Leistungsnachweise hinsollen.</p>
         ${app.ki ? `<label class="sw" style="margin-bottom:10px"><input type="checkbox" data-ui="kiAuto" ${ui.kiAuto !== false ? 'checked' : ''}> Stundenthemen und Lernziele gleich mit KI formulieren <span class="hint">(dauert etwa eine halbe Minute je Thema)</span></label>` : ''}
-        <div class="acts"><button class="btn pri lg" data-act="sqGen">Stunden nach Lehrplan aufbauen</button>${seqQuellen(k).length ? `<button class="btn" data-act="seqVon" title="Fertige Sequenz einer Parallelklasse oder aus dem letzten Schuljahr kopieren und auf diesen Stundenplan umlegen">Oder von anderer Klasse übernehmen</button>` : ''}${an('parallel') && parallelZu(k).some(q => plan(q.id)) ? '<button class="btn" data-act="koppeln" title="Die Planung der Parallelklasse gilt dann auch hier, mit eigenem Kalender">Mit Parallelklasse koppeln</button>' : ''}</div></div></li></ol>`;
+        <div class="acts"><button class="btn pri lg" data-act="sqGen">Stunden nach Lehrplan aufbauen</button><button class="btn" data-act="seqPrompt" title="Fertige Anweisung für eine KI, die die Sequenz dieser Klasse plant">KI-Prompt für die Sequenz</button>${seqQuellen(k).length ? `<button class="btn" data-act="seqVon" title="Fertige Sequenz einer Parallelklasse oder aus dem letzten Schuljahr kopieren und auf diesen Stundenplan umlegen">Oder von anderer Klasse übernehmen</button>` : ''}${an('parallel') && parallelZu(k).some(q => plan(q.id)) ? '<button class="btn" data-act="koppeln" title="Die Planung der Parallelklasse gilt dann auch hier, mit eigenem Kalender">Mit Parallelklasse koppeln</button>' : ''}</div></div></li></ol>`;
     return;
   }
   /* Farben, Filter, nächste Stunde */
@@ -264,7 +285,7 @@ export function renderSequenz() {
     ${standHtml(k, p, Z)}
     ${verlauf}
     ${abdHtml(k, p, Z)}${lnEntwHtml(k, p, Z)}
-    <section class="panel pl-liste"><div class="pl-kopf"><h3>Stunden</h3>
+    <section class="panel pl-liste"><div class="pl-kopf"><h3>Stunden</h3> <button type="button" class="btn sm" data-act="seqPrompt" title="Fertige Anweisung für eine KI, die die Sequenz dieser Klasse plant. Die Antwort kannst du mit „Sequenz neu erzeugen“ nicht übernehmen, sie dient als Vorlage zum Planen.">KI-Prompt für die Sequenz</button>
       <span class="pl-info"><span class="pl-i" tabindex="0" role="img" aria-label="Erklärung zur Stundenliste">i</span><span class="pl-tip" role="tooltip"><b>Stunden verschieben:</b> Griff ⠿ ziehen, oder fokussieren, Enter drücken, mit den Pfeiltasten wählen und Enter bestätigen. Vergangene Stunden sind gesperrt.<br><b>Etikett</b> antippen ändert die Art der Stunde, der <b>Stift</b> das Stundenthema.<br><b>Leistungsnachweise:</b> „+ Leistungsnachweis“ fügt einen hinzu, Griff ⠿ verschiebt, die Tonne entfernt ihn.<br><b>fällt aus:</b> Die Stunde entfällt, zum Beispiel wegen eines Feiertags.<br><b>Alle Details zeigen:</b> Stundenthema und Ziel unter jeder Stunde.</span></span>
       ${fTh ? `<span class="tag" style="background:${tn(fTh).tag.bg};color:${tn(fTh).tag.text}">${esc(thema(fTh).titel)}</span><button class="btn sm" data-act="fTh" data-v="${esc(fTh)}">Alle Themen zeigen</button>${(thema(fTh).inhalte || []).length ? `<button type="button" class="btn sm" data-sw="verteilen" data-v="${esc(fTh)}">Stunden verteilen</button>` : ''}` : ''}
       <button type="button" class="btn sm pl-details" data-sw="lnPop" aria-haspopup="dialog" aria-expanded="false" title="Schulaufgabe oder Kurzarbeit zur Planung hinzufügen">+ Leistungsnachweis</button>
