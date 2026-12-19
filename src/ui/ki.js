@@ -4,7 +4,7 @@ import {zuordnen} from '../core/sequenz.js';
 import {plan, thema} from '../core/zustand.js';
 import {render, view} from './ansichten.js';
 import {$, STD, an, app, esc, fachName, kLabel, kursName, toast, ui} from './helfer.js';
-import {closeDlg} from './ical.js';
+import {closeDlg, planSync} from './ical.js';
 import {FB} from './ln.js';
 import {matById} from './material.js';
 import {abdeckung, busy, pick, zeiten} from './planung.js';
@@ -13,9 +13,8 @@ import {merk, planSetzen} from './verschieben.js';
 import {kbText, renderWoche, stundeVon, wocheSchritt} from './woche.js';
 
 /* ---------- KI: Stundenthemen ---------- */
-/* nach dem Erzeugen einer Sequenz: Stundenthemen mit KI formulieren (falls gewünscht und möglich), dann die Lehrplan-Abdeckung prüfen */
-export async function nachErzeugen(k, mitKi) {
-  if (mitKi && app.ki && !app.ctl) await kiTitel(k, plan(k.id), true);
+/* nach dem Erzeugen einer Sequenz: Lehrplan-Abdeckung prüfen. Die Stunden bleiben bewusst „noch nicht verteilt“ – Stundenthemen mit KI gibt es nur auf Knopfdruck (Stunden verteilen / KI-Menü) */
+export async function nachErzeugen(k) {
   if (!app.ctl) await abdeckung(k);
 }
 export async function kiTitel(k, p, alle, nurTh) {
@@ -67,7 +66,7 @@ Antworte nur mit JSON: {"stunden":[genau ${st.length} Einträge {"titel":"…","
       const res = await app.ki.json(prompt, {signal: app.ctl.signal, modelTier: 'default', schema: 'stunden'});
       const arr = Array.isArray(res) ? res : (res?.stunden || []);
       st.forEach((x, i) => { const r = arr[i]; if (!r || !r.titel) return; const j = items.findIndex(y => y.id === x.id);
-        items[j] = {...items[j], titel: kurzT(r.titel, 90), ziele: (Array.isArray(r.lernziele) ? r.lernziele : []).map(String).filter(Boolean).slice(0, (lenId.get(x.id) || 1) > 1 ? 3 : 2), inhalte: Array.isArray(r.inhalte) && r.inhalte.length ? r.inhalte.map(String) : items[j].inhalte, ki: true}; });
+        items[j] = {...items[j], titel: kurzT(r.titel, 90), ziele: (Array.isArray(r.lernziele) ? r.lernziele : []).map(String).filter(Boolean).slice(0, (lenId.get(x.id) || 1) > 1 ? 3 : 2), inhalte: Array.isArray(r.inhalte) && r.inhalte.length ? r.inhalte.map(String) : items[j].inhalte, ki: true, verteilt: undefined}; });
       teilOk = true;
       const cur = plan(k.id), byId = new Map(items.map(y => [y.id, y])); items = cur.items.map(x => byId.get(x.id)?.ki ? {...x, ...pick(byId.get(x.id))} : x);
       if (!Array.isArray(res) && typeof res?.hinweis === 'string' && res.hinweis.trim()) hinwTeile.push(res.hinweis.trim());
@@ -102,6 +101,7 @@ export function initKi1() {
       const st = (res?.stunden || []).map(x => ({tag: Number(x.tag), std: Number(x.std)})).filter(x => x.tag >= 1 && x.tag <= 5 && x.std >= 1 && x.std <= STD);
       if (!st.length) { info.textContent = 'Keine Stunden für „' + name + '“ erkannt.' + (res?.hinweis ? ' ' + res.hinweis : ' Bitte von Hand ankreuzen.'); return; }
       form.querySelectorAll(`input[name="${inp.dataset.foto}"][data-plan]`).forEach(c => { const [t, s2] = c.value.split('-').map(Number); c.checked = st.some(x => x.tag === t && x.std === s2); });
+      planSync(form);
       form.dispatchEvent(new Event('change'));
       info.textContent = `${st.length} Stunden erkannt und angekreuzt. Bitte kurz prüfen.${res?.hinweis ? ' Hinweis: ' + res.hinweis : ''}`;
     } catch (e) { info.textContent = e?.code === 'noimg' ? 'Bilder kann die KI in dieser Ansicht nicht lesen.' : e?.code === 'rate_limited' ? 'Nutzungslimit erreicht, bitte später erneut versuchen.' : 'Das Bild konnte nicht gelesen werden. Bitte von Hand ankreuzen.'; }

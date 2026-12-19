@@ -80,6 +80,8 @@ export function seqUebertragen(q, p, k, o) {
   src.forEach(it => {
     if (it.verbraucht || it.ist === 'weg') return;
     const x = {id: newId('i'), typ: it.typ, titel: it.titel, themaId: it.themaId, ex: !!it.ex};
+    if (it.verteilt === false) x.verteilt = false;
+    if (it.art) x.art = it.art;
     if (o.ziele) Object.assign(x, {ziele: it.ziele || [], inhalte: it.inhalte || [], notiz: it.notiz || '', ki: it.ki});
     else { x.inhalte = it.inhalte || []; if (it.typ === 'stoff' && it.themaId) x.titel = it.titel; }
     if (o.ha && it.ha) x.ha = it.ha;

@@ -91,9 +91,9 @@ export function startAssistent() {
   const felder1 = () => [
     {k: 'fach', l: 'Fach', t: 'select', o: [...L.faecher.map(f => [f.k, f.n]), [NEU, 'Anderes Fach …']]},
     {k: 'kurs', l: 'Kursart', t: 'select', o: L.kurse.map(f => [f.k, grossKurs(f.n)])},
-    {k: 'fachNeu', l: 'Name des neuen Fachs', full: true},
     {k: 'jgst', l: 'Jahrgangsstufe', t: 'num'},
     {k: 'name', l: 'Name', vor: 'jgst', req: 'Bitte einen Namen für die Klasse eintragen, z. B. a für 8a.'},
+    {k: 'fachNeu', l: 'Name des neuen Fachs', full: true},
     {k: 'foto', t: 'foto', ziel: 'slots', l: 'Die KI liest deinen Stundenplan (Foto oder Screenshot) und kreuzt die Stunden dieser Klasse unten an.'},
     {k: 'slots', l: 'Stunden im Stundenplan', t: 'plan', req: 'Bitte mindestens eine Stunde im Stundenplan antippen.', ohnePunkt: true},
     {k: 'zeitraum', l: 'Zeitraum', t: 'select', o: [['jahr', 'Ganzes Schuljahr'], ['hj1', '1. Halbjahr'], ['hj2', '2. Halbjahr']], full: true},
@@ -176,7 +176,9 @@ export function startAssistent() {
     const s = sek(n);
     if (n === 1) {
       const name = s.querySelector('label[for=f-name]'); name?.insertAdjacentHTML('beforeend', ' <span class="pflicht" aria-hidden="true">*</span>');
-      s.querySelector('fieldset[data-k=slots]')?.insertAdjacentHTML('afterend', '<p class="hint full planhinweis"></p>');
+      /* kompakt: Fach, Kursart, Stufe und Name in einer Zeile; Zeitraum und „anderer Stundenplan“ nebeneinander */
+      s.querySelector('.gen').classList.add('wzk');
+      for (const [n, spalte] of [['zeitraum', 'auto'], ['wechsel', '2 / -1;align-self:end']]) { const w = s.querySelector(`[name=${n}]`)?.closest('.full'); if (w) w.style.cssText = 'grid-column:' + spalte; }
       fachNeuZeigen(); planZaehl();
     }
     if (n === 2) {
@@ -246,6 +248,7 @@ export function startAssistent() {
   };
   /* Höhe: der höchste Schritt bestimmt die Höhe aller Schritte */
   const groesse = () => {
+    fenster.style.height = '';
     let h = 0; for (const s of dlg.querySelectorAll('.wzschritt')) h = Math.max(h, s.offsetHeight);
     fenster.style.height = h + 'px';
   };
@@ -300,10 +303,9 @@ export function startAssistent() {
   function planZaehl() {
     const s = sek(1); if (!s) return;
     const n = s.querySelectorAll('input[name=slots][data-plan]:checked').length;
-    const h = s.querySelector('.planhinweis'); if (h) h.textContent = `Antippen, um eine Stunde zu setzen. Gewählt: ${n} Wochenstunden.`;
-    s.querySelectorAll('.planN').forEach(sp => { sp.textContent = ''; });
+    s.querySelectorAll('.planN').forEach(sp => { sp.textContent = sp.dataset.for === 'slots' ? `Antippen · gewählt: ${n} ${n === 1 ? 'Wochenstunde' : 'Wochenstunden'}` : ''; });
     const w = s.querySelector('[name=wechsel]'), fs = s.querySelector('fieldset[data-k=slots2]');
-    if (w && fs) fs.hidden = !w.checked;
+    if (w && fs) { const war = fs.hidden; fs.hidden = !w.checked; if (war !== fs.hidden) groesse(); }
   }
   function vonHinweis() {
     const s = sek(2); if (!s) return;
@@ -332,8 +334,10 @@ export function startAssistent() {
     const el = ev.target;
     if (el.name === 'fach') { fachNeuZeigen(); if (el.value === NEU) sek(1).querySelector('#f-fachNeu')?.focus(); }
     if (el.name === 'von') vonHinweis();
-    if (el.dataset.plan || el.name === 'wechsel') planZaehl();
+    if (el === form || el.dataset.plan || el.name === 'wechsel') planZaehl();
   });
+  /* Pfeil unter dem Stundenplan: das Fenster passt seine Höhe an */
+  form.addEventListener('planmehr', () => groesse());
 
   /* Pfeiltasten: nur wenn kein Textfeld den Fokus hat */
   const tasten = ev => {

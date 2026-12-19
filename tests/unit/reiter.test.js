@@ -8,15 +8,15 @@ import {EIN} from '../../src/ui/helfer.js';
 const tabs = html => [...html.matchAll(/<button class="etab" role="tab" data-act="ein" data-v="([^"]+)" aria-selected="(true|false)">([^<]+)<\/button>/g)].map(m => ({v: m[1], sel: m[2] === 'true', n: m[3]}));
 
 describe('Reiterleiste', () => {
-  it('Reihenfolge und Beschriftung: Klassen | Leistungsnachweise | Schuljahr und Ferien | Fächer und Lehrplan', () => {
+  it('Reihenfolge und Beschriftung: Klassen | Leistungsnachweise | Schuljahr und Ferien | Fächer und Lehrplan | Operatoren', () => {
     const t = tabs(reiterHtml(EIN, 'klassen'));
-    expect(t.map(x => x.n)).toEqual(['Klassen', 'Leistungsnachweise', 'Schuljahr und Ferien', 'Fächer und Lehrplan']);
-    expect(t.map(x => x.v)).toEqual(['klassen', 'ln', 'sj', 'lehrplan']);
+    expect(t.map(x => x.n)).toEqual(['Klassen', 'Leistungsnachweise', 'Schuljahr und Ferien', 'Fächer und Lehrplan', 'Operatoren']);
+    expect(t.map(x => x.v)).toEqual(['klassen', 'ln', 'sj', 'lehrplan', 'operatoren']);
   });
   it('jeder Reiter ist ein Button mit role="tab"', () => {
     const html = reiterHtml(EIN, 'ln');
-    expect((html.match(/<button /g) || []).length).toBe(4);
-    expect((html.match(/role="tab"/g) || []).length).toBe(4);
+    expect((html.match(/<button /g) || []).length).toBe(5);
+    expect((html.match(/role="tab"/g) || []).length).toBe(5);
   });
   it('genau der Reiter der aktiven Seite ist aria-selected="true"', () => {
     for (const [k] of EIN) {

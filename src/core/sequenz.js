@@ -3,7 +3,7 @@
 import {add, langD, heute, tageZw, key, sumL, kurzT, newId} from './datum.js';
 import {S, allg, thema, LNT} from './zustand.js';
 import {CACHE, gleich, sjInfo, tage} from './schuljahr.js';
-import {stunden, termineSj, betrifft} from './stunden.js';
+import {stunden, stundenPlan, termineSj, betrifft} from './stunden.js';
 
 export function zuordnen(k, p) {
   const sj = sjInfo(k.sj), dep = [k, sj, S.termine, S.einstellungen], c = CACHE.z.get(p);
@@ -53,21 +53,43 @@ export function sperrTage(sj, T, k) {
   for (const t of termineSj(sj.id)) if (t.art === 'sperre' && betrifft(t, k)) for (let d = t.von; d <= (t.bis || t.von); d = add(d, 1)) sper.add(d);
   return sper;
 }
-/* Inhalte eines Themas auf seine Stunden verteilen */
-export function stoffItems(t, n) {
-  const inh = (t.inhalte || []).filter(x => !/^fachbegriffe/i.test(x)), fb = (t.inhalte || []).filter(x => /^fachbegriffe/i.test(x));
-  const out = [], m = inh.length;
-  for (let j = 0; j < n; j++) {
-    const head = x => String(x).split(':')[0].trim();
-    let part, titel;
-    if (!m) { part = []; titel = j ? 'Fortsetzung: ' + t.titel : t.titel; }
-    else if (m >= n) { part = inh.slice(Math.floor(j * m / n), Math.floor((j + 1) * m / n)); titel = part.map(head).join(', '); }
-    else { const ci = Math.floor(j * m / n), first = j === 0 || Math.floor((j - 1) * m / n) !== ci; part = first ? [inh[ci]] : []; titel = first ? head(inh[ci]) : 'Vertiefung und Übung: ' + head(inh[ci]); }
-    if (j === 0 && n > 1) titel = 'Einstieg: ' + titel;
-    out.push({id: newId('i'), typ: 'stoff', themaId: t.id, titel: kurzT(titel, 90), inhalte: j === n - 1 ? [...part, ...fb] : part, notiz: ''});
-  }
-  return out;
+/* Titel eines Lernbereichs für Stunden, die noch keine eigenen Inhalte haben: „Lernbereich 2: Titel“ (eigene Themen: nur der Titel) */
+export const lbTitel = t => lbNr(t) === 99 ? String(t.titel || '') : `Lernbereich ${lbNr(t)}: ${t.titel}`;
+const istFb = x => /^fachbegriffe/i.test(x);
+const kopfT = x => String(x).split(':')[0].trim();
+/* Stundenthema aus den zugeordneten Inhalten (ohne Fachbegriffe) */
+export const stundenTitel = inhalte => kurzT((inhalte || []).filter(x => !istFb(x)).map(kopfT).join(', '), 90);
+/* Inhalte eines Themas gleichmäßig auf n Stunden verteilen: [{inhalte}]. Gibt es weniger Inhalte als Stunden, kehren sie in den Folgestunden wieder. */
+export function inhalteGleichmaessig(t, n) {
+  const inh = (t.inhalte || []).filter(x => !istFb(x)), m = inh.length;
+  return Array.from({length: n}, (_, j) => ({inhalte: !m ? [] : m >= n ? inh.slice(Math.floor(j * m / n), Math.floor((j + 1) * m / n)) : [inh[Math.floor(j * m / n)]]}));
 }
+/* Unterrichtsstunden eines Themas, noch nicht verteilt: jede trägt nur den Lernbereich als Thema, die Inhalte ordnet die Lehrkraft danach zu.
+   Themen ohne Lehrplaninhalte (eigene Themen) haben nichts zu verteilen und bekommen Titel „Einstieg: …“ und „Fortsetzung: …“. */
+export function stoffItems(t, n) {
+  const hat = (t.inhalte || []).some(x => !istFb(x));
+  return Array.from({length: n}, (_, j) => hat
+    ? {id: newId('i'), typ: 'stoff', themaId: t.id, titel: kurzT(lbTitel(t), 90), inhalte: [], notiz: '', verteilt: false}
+    : {id: newId('i'), typ: 'stoff', themaId: t.id, titel: kurzT((j === 0 && n > 1 ? 'Einstieg: ' : '') + (j ? 'Fortsetzung: ' : '') + t.titel, 90), inhalte: [], notiz: ''});
+}
+/* Zuordnung aus dem Dialog „Stunden verteilen“ auf die Stunden eines Themas anwenden.
+   zuord: [{id, inhalte, titel?, eigen?}] je Unterrichtsstunde des Themas. Ohne Inhalte und ohne eigenen Titel bleibt eine Stunde „nicht verteilt“.
+   Fachbegriffe des Themas stehen wie bisher an der letzten Stunde. Gibt neue Items zurück. */
+export function verteilenAnwenden(items, t, zuord) {
+  const fb = (t.inhalte || []).filter(istFb), letzte = zuord.length ? zuord[zuord.length - 1].id : null, nach = new Map(zuord.map(z => [z.id, z]));
+  return items.map(x => {
+    const z = nach.get(x.id); if (!z) return x;
+    const inh = (z.inhalte || []).filter(c => !istFb(c)), hat = inh.length > 0 || !!z.eigen, neu = {...x, inhalte: [...inh, ...(x.id === letzte ? fb : [])]};
+    neu.titel = z.eigen && String(z.titel || '').trim() ? kurzT(String(z.titel).trim(), 90) : inh.length ? stundenTitel(inh) : kurzT(lbTitel(t), 90);
+    if (hat) delete neu.verteilt; else neu.verteilt = false;
+    return neu;
+  });
+}
+/* Hat das Thema Stunden, die noch auf ihre Inhalte warten? */
+/* Themen, deren Unterrichtsstunden alle noch nicht verteilt sind (Reihenfolge wie im Plan). Ohne Feld `verteilt` gilt eine Stunde als verteilt. */
+export const offeneThemen = items => [...new Set(items.filter(x => x.typ === 'stoff' && x.themaId).map(x => x.themaId))]
+  .filter(tid => items.filter(x => x.typ === 'stoff' && x.themaId === tid).every(x => x.verteilt === false));
+export const unverteilt = (items, themaId) => items.some(x => x.typ === 'stoff' && x.themaId === themaId && x.verteilt === false);
 /* Feste Ankerpunkte für Puffer, gezählt in freien Einheiten (ohne Leistungsnachweise):
    letzte Einheit vor Ferien und Halbjahr, letzte freie Einheit vor jeder Schulaufgabe bzw. Kurzarbeit */
 export function pufferAnker(sj, L, fixed) {
@@ -176,7 +198,7 @@ export function erzeugen(k, cfg) {
 /* abgehakte Stunden (gehalten) und Leistungsnachweise (fix) sind an ihren Termin gebunden, alles andere fließt */
 export const pin = x => x.gehalten || x.fix;
 export function zuordnen_(k, p) {
-  const sj = sjInfo(k.sj), T = tage(sj), alle = stunden(k, sj, T), L = alle.filter(s => !s.grund);
+  const sj = sjInfo(k.sj), T = tage(sj), alle = stundenPlan(k, sj, T, p), L = alle.filter(s => !s.grund);
   const lset = new Set(L.map(key)), fixe = new Map(), konflikt = new Set();
   for (const it of p.items.filter(x => !x.verbraucht && pin(x))) {
     let kk = pin(it);
@@ -196,7 +218,7 @@ export function pruef(rows, i) {
   else if (it.typ === 'ka' || it.ex) { const lim = it.typ === 'ka' ? 10 : 2; von = i; let h = 0; while (von > 0 && h < lim) { von--; h += rows[von].len || 1; } }
   else return null;
   const g = new Map();
-  for (let j = von; j < i; j++) { const x = rows[j].it; if (!x || x.typ !== 'stoff') continue; const th = thema(x.themaId); const e = g.get(x.themaId) || {id: x.themaId, titel: th ? th.titel : x.titel, inhalte: []}; for (const c of (x.inhalte || []).filter(c => !/^fachbegriffe/i.test(c))) if (!e.inhalte.includes(c)) e.inhalte.push(c); if (!(x.inhalte || []).length && !e.inhalte.includes(x.titel)) e.inhalte.push(x.titel); g.set(x.themaId, e); }
+  for (let j = von; j < i; j++) { const x = rows[j].it; if (!x || x.typ !== 'stoff') continue; const th = thema(x.themaId); const e = g.get(x.themaId) || {id: x.themaId, titel: th ? th.titel : x.titel, inhalte: []}; const inh = x.verteilt === false && th ? (th.inhalte || []) : (x.inhalte || []); for (const c of inh.filter(c => !/^fachbegriffe/i.test(c))) if (!e.inhalte.includes(c)) e.inhalte.push(c); if (!inh.length && !e.inhalte.includes(x.titel)) e.inhalte.push(x.titel); g.set(x.themaId, e); }
   const arr = [...g.values()]; arr.von = von; return arr;
 }
 /* dragId auf die Stunde zielKey legen. Feste Termine (Leistungsnachweise) bekommen das neue Datum, alles andere ändert seine Reihenfolge. */
@@ -234,4 +256,116 @@ export function diffVerschieben(k, p, items, dragId) {
   const dir = new Map(); let spaet = 0, frueh = 0;
   for (const [id, [n, kk]] of posN) { if (id === dragId) continue; const v = posV.get(id); if (!v || v[1] === kk) continue; const d = n > v[0] || kk > v[1] ? 'spaet' : 'frueh'; dir.set(id, d); d === 'spaet' ? spaet++ : frueh++; }
   return {vor, nach, dir, spaet, frueh, ziel: posN.get(dragId)?.[1], von: posV.get(dragId)?.[1]};
+}
+
+/* ---------- Leistungsnachweise nachträglich hinzufügen, entfernen, nummerieren ---------- */
+const WH_TITEL = /^Wiederholung und Übung zur \d+\. Schulaufgabe/;
+/* Wiederholungsstunde einer Schulaufgabe: die feste Übung unmittelbar davor (wie bei verschieben()) */
+function wiederholungVor(rows, i) {
+  const x = rows[i - 1]?.it; return i > 0 && x && x.fix && !x.gehalten && x.typ === 'uebung' && WH_TITEL.test(x.titel || '') ? x : null;
+}
+/* Nummern der Schulaufgaben und Kurzarbeiten (und der Wiederholungen davor) nach der Reihenfolge im Schuljahr neu vergeben.
+   Nur Titel im Standardmuster werden angefasst, selbst umbenannte bleiben, wie sie sind. */
+export function lnNummeriere(k, p) {
+  const {rows} = zuordnen(k, p), neu = new Map(), n = {sa: 0, ka: 0};
+  rows.forEach((r, i) => {
+    const it = r.it; if (!it || !it.fix || (it.typ !== 'sa' && it.typ !== 'ka')) return;
+    const nr = ++n[it.typ], t = String(it.titel || '').replace(it.typ === 'sa' ? /^\d+(\. Schulaufgabe)/ : /^\d+(\. Kurzarbeit)/, nr + '$1');
+    if (t !== it.titel) neu.set(it.id, {titel: t});
+    const w = it.typ === 'sa' ? wiederholungVor(rows, i) : null;
+    if (w) { const wt = w.titel.replace(/zur \d+\. Schulaufgabe/, `zur ${nr}. Schulaufgabe`); if (wt !== w.titel) neu.set(w.id, {titel: wt}); }
+  });
+  return p.items.map(x => neu.has(x.id) ? {...x, ...neu.get(x.id)} : x);
+}
+/* Stunden, auf die ein Leistungsnachweis gelegt werden kann: freie, nicht gehaltene Stunden. Je Stunde eine Warnung (Mindestabstand,
+   Sperrtermine, Zeugnis-Puffer) oder ''. ohneId: der Nachweis, der gerade verschoben wird, zählt nicht als Nachbar. */
+export function lnKandidaten(k, p, ohneId = '') {
+  const {rows} = zuordnen(k, p), sj = sjInfo(k.sj), sper = sperrTage(sj, tage(sj), k), abst = (regelFuer(k).abstand || 0) * 7;
+  const ln = rows.filter(r => r.it && r.it.fix && (r.it.typ === 'sa' || r.it.typ === 'ka') && r.it.id !== ohneId);
+  return rows.filter(r => !(r.it && pin(r.it))).map(r => {
+    let warn = '';
+    if (sper.has(r.d)) warn = 'Sperrtermin oder kurz vor dem Zeugnis';
+    else for (const l of ln) { const df = tageZw(l.d, r.d), a = Math.abs(df); if (a < abst) { warn = `${a === 0 ? 'am selben Tag' : a + ' Tage ' + (df > 0 ? 'nach' : 'vor')} der ${String(l.it.titel).replace(/ \(.*$/, '').replace(/ und Weiterarbeit$/, '')}`; break; } }
+    return {key: key(r), d: r.d, std: r.std, bis: r.bis, len: r.len, hj: r.hj, titel: r.it ? r.it.titel : '', warn};
+  });
+}
+const lnTitelNeu = (art, r, row) => art === 'sa' ? `1. Schulaufgabe (${r.saDauer || 45} min)` + (row.len > 1 && (r.saDauer || 45) <= 60 ? ' und Weiterarbeit' : '') : '1. Kurzarbeit (ca. 30 min) und Weiterarbeit';
+/* Leistungsnachweis (sa | ka) auf die Stunde zielKey legen, auf Wunsch mit Wiederholungsstunde davor. Die Stunden ab dort rücken nach hinten,
+   dafür wird der nächste Puffer aufgebraucht. Gibt {items, cfgLn, verdraengt} oder null, wenn die Stunde nicht frei ist.
+   verdraengt: so viele Einheiten fanden keinen Puffer und rücken über das Schuljahresende hinaus. */
+export function lnEinfuegen(k, p, {art, key: ziel, wh = false}) {
+  const {rows} = zuordnen(k, p), zi = rows.findIndex(r => key(r) === ziel);
+  if ((art !== 'sa' && art !== 'ka') || zi < 0 || (rows[zi].it && pin(rows[zi].it))) return null;
+  const r = regelFuer(k), mitWh = art === 'sa' && wh && zi > 0 && !(rows[zi - 1].it && pin(rows[zi - 1].it)), m = mitWh ? 2 : 1;
+  const neu = [{id: newId('i'), typ: art, titel: lnTitelNeu(art, r, rows[zi]), inhalte: [], notiz: '', fix: ziel}];
+  if (mitWh) neu.push({id: newId('i'), typ: 'uebung', titel: 'Wiederholung und Übung zur 1. Schulaufgabe', inhalte: [], notiz: '', fix: key(rows[zi - 1])});
+  /* Puffer ab dieser Stelle aufbrauchen */
+  const weg = new Set(); for (let q = mitWh ? zi - 1 : zi; q < rows.length && weg.size < m; q++) { const it = rows[q].it; if (it && it.typ === 'puffer' && !pin(it)) weg.add(it.id); }
+  const alt = p.items.filter(x => !weg.has(x.id)).map(x => ({...x}));
+  const items = lnNummeriere(k, {...p, items: [...alt, ...neu]});
+  const cfgLn = [...(p.cfg?.ln || []).map(x => ({...x})), {id: newId('l'), typ: art, hj: rows[zi].hj, wunsch: rows[zi].d}];
+  return {items, cfgLn, verdraengt: m - weg.size};
+}
+/* Schulaufgabe oder Kurzarbeit entfernen, zusammen mit ihrer Wiederholungsstunde. Alles Folgende rückt vor, am Ende entsteht ein Puffer je entfernter Einheit. */
+export function lnEntfernen(k, p, id) {
+  const {rows} = zuordnen(k, p), i = rows.findIndex(r => r.it?.id === id), it = rows[i]?.it;
+  if (!it || !it.fix || it.gehalten || (it.typ !== 'sa' && it.typ !== 'ka')) return null;
+  const w = it.typ === 'sa' ? wiederholungVor(rows, i) : null, weg = new Set([id, ...(w ? [w.id] : [])]);
+  const items = p.items.filter(x => !weg.has(x.id)).map(x => ({...x}));
+  for (let q = 0; q < weg.size; q++) items.push({id: newId('i'), typ: 'puffer', titel: 'Puffer / Wiederholung am Schuljahresende', inhalte: [], notiz: ''});
+  const ln = (p.cfg?.ln || []).map(x => ({...x})), tr = ln.filter(x => x.typ === it.typ && x.hj === rows[i].hj);
+  const gone = tr.find(x => x.wunsch === rows[i].d) || tr.find(x => !x.wunsch) || tr[0];
+  return {items: lnNummeriere(k, {...p, items}), cfgLn: gone ? ln.filter(x => x !== gone) : ln};
+}
+/* nach dem Verschieben eines Nachweises: Wunschtermin in der Planung nachziehen und neu nummerieren */
+export function lnNachVerschieben(k, p, items, id, alt) {
+  const neu = {...p, items}, z = zuordnen(k, neu).rows.find(r => r.it?.id === id), it = items.find(x => x.id === id);
+  if (!z || !it || (it.typ !== 'sa' && it.typ !== 'ka')) return {items, cfgLn: p.cfg?.ln};
+  const ln = (p.cfg?.ln || []).map(x => ({...x})), e = ln.find(x => x.typ === it.typ && x.wunsch === alt) || ln.find(x => x.typ === it.typ && !x.wunsch && x.hj === z.hj);
+  if (e) { e.wunsch = z.d; e.hj = z.hj; }
+  return {items: lnNummeriere(k, neu), cfgLn: ln};
+}
+
+/* ---------- Doppelstunden teilen ---------- */
+const autoTitel = x => (x.inhalte || []).length > 0 && x.titel === stundenTitel(x.inhalte);
+/* Zweite Stunde einer geteilten Doppelstunde: gleiche Art und gleiches Thema wie die erste, nur für diese Klasse (lokal) */
+function zweiteStunde(a) {
+  const neu = {id: newId('i'), typ: a.typ, themaId: a.themaId, titel: a.titel, inhalte: [], ziele: [], notiz: '', lokal: true, teilVon: a.id, ...(a.art ? {art: a.art} : {}), ...(a.ex ? {ex: a.ex} : {})};
+  if (a.typ !== 'stoff') return {a, b: neu};
+  if (a.verteilt === false) return {a, b: {...neu, verteilt: false}};
+  const inh = a.inhalte || [];
+  if (inh.length >= 2) {
+    const m = Math.ceil(inh.length / 2), auto = autoTitel(a), a2 = {...a, inhalte: inh.slice(0, m)}, b = {...neu, inhalte: inh.slice(m)};
+    if (auto) { a2.titel = stundenTitel(a2.inhalte); b.titel = stundenTitel(b.inhalte); }
+    return {a: a2, b};
+  }
+  return {a, b: {...neu, titel: 'Fortsetzung: ' + String(a.titel).replace(/^Fortsetzung: /, '')}};
+}
+/* Doppelstunde rows[i] in zwei Einzelstunden teilen. Die zweite Stunde bekommt eine eigene Einheit direkt hinter der ersten, damit der Rest der Planung nicht rutscht.
+   Gibt {items, geteilt} zurück, oder null, wenn die Stunde keine freie Doppelstunde ist (Leistungsnachweise und abgehakte Stunden bleiben ganz). */
+export function doppelTeilen(p, rows, i) {
+  const r = rows[i]; if (!r || (r.len || 1) !== 2) return null;
+  const a = r.it; if (a && (pin(a) || a.verbraucht)) return null;
+  const geteilt = [...new Set([...(p.geteilt || []), key(r)])];
+  if (!a) return {items: p.items, geteilt};
+  const {a: a2, b} = zweiteStunde(a), j = p.items.findIndex(x => x.id === a.id);
+  const items = p.items.map(x => x.id === a.id ? a2 : x); items.splice(j + 1, 0, b);
+  return {items, geteilt};
+}
+/* Die beiden Einzelstunden rows[i] und rows[i+1] einer geteilten Doppelstunde wieder zusammenlegen. Die zweite Einheit entfällt, ihre Inhalte gehen an die erste.
+   Gibt {items, geteilt} zurück oder {fehler}, wenn die zweite Stunde nicht ohne Verlust wegfallen kann. */
+export function doppelZusammen(p, rows, i) {
+  const r = rows[i], r2 = rows[i + 1]; if (!r || !r2 || r2.d !== r.d || r2.std !== r.bis + 1 || !(p.geteilt || []).includes(key(r))) return null;
+  const geteilt = p.geteilt.filter(g => g !== key(r)), a = r.it, b = r2.it;
+  if (!b) return {items: p.items, geteilt};
+  if (pin(b)) return {fehler: 'Die zweite Stunde ist abgehakt oder hat einen festen Termin. Bitte erst verschieben.'};
+  if (a && !(b.teilVon === a.id || b.typ === 'puffer' || (a.typ === b.typ && a.themaId === b.themaId))) return {fehler: 'Die zweite Stunde gehört zu einem anderen Thema. Bitte erst verschieben oder entfernen.'};
+  const items = p.items.filter(x => x.id !== b.id).map(x => {
+    if (!a || x.id !== a.id) return x;
+    const inh = [...(x.inhalte || []), ...(b.inhalte || [])], neu = {...x, inhalte: inh, ziele: [...(x.ziele || []), ...(b.ziele || [])]};
+    if (x.verteilt === false && (b.inhalte || []).length) delete neu.verteilt;
+    if (autoTitel(x) && inh.length) neu.titel = stundenTitel(inh);
+    return neu;
+  });
+  return {items, geteilt};
 }

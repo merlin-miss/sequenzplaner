@@ -87,6 +87,25 @@ export async function macGo() {
   if (app.downloads) toast(files.length > 1 ? `${files.length} Kalenderdateien gespeichert. Jede doppelklicken und als neuen Kalender importieren.` : 'Kalenderdatei gespeichert. Doppelklicken und als neuen Kalender importieren.');
 }
 export function closeDlg() { const d = $('dlg'); if (d.open) d.close(); }
+/* Stundenplan: sichtbare Zeilen, bevor der Pfeil die übrigen zeigt */
+const PLAN_ZEILEN = 6;
+const planGewaehltUnten = fs => [...fs.querySelectorAll('input[data-plan]:checked')].some(c => Number(c.value.split('-')[1]) > Number(fs.dataset.zeilen));
+/* Pfeil unter dem Stundenplan: weitere Stunden zeigen oder ausblenden (ausblenden nicht, solange dort Stunden angekreuzt sind) */
+export function planMehr(btn, auf) {
+  const fs = btn.closest('fieldset'); if (!fs) return;
+  const offen = auf ?? !fs.hasAttribute('data-offen'), zl = Number(fs.dataset.zeilen);
+  if (!offen && planGewaehltUnten(fs)) return;
+  fs.toggleAttribute('data-offen', offen);
+  btn.setAttribute('aria-expanded', String(offen));
+  btn.setAttribute('aria-label', offen ? `Stunden ${zl + 1} bis ${STD} ausblenden` : `Weitere Stunden ${zl + 1} bis ${STD} anzeigen`);
+  btn.title = offen ? 'Weniger Stunden' : 'Weitere Stunden';
+  btn.dispatchEvent(new CustomEvent('planmehr', {bubbles: true}));
+}
+/* nach dem Ankreuzen per KI o. ä.: Stundenpläne öffnen, in denen weiter unten etwas gewählt ist */
+export function planSync(root) {
+  for (const fs of root.querySelectorAll('fieldset[data-zeilen]')) if (!fs.hasAttribute('data-offen') && planGewaehltUnten(fs)) { const b = fs.querySelector('[data-planmehr]'); if (b) planMehr(b, true); }
+}
+if (typeof document !== 'undefined') document.addEventListener('click', ev => { const b = ev.target.closest?.('[data-planmehr]'); if (b) planMehr(b); });
 /* Ein Feld als HTML (ein Feld je Eintrag von fields; val liefert die Werte). Auch der Assistent nutzt das. */
 export function feldHtml(f, val) {
   const v = val[f.k] ?? '', id = 'f-' + f.k, cls = f.full || ['area', 'plan', 'multi'].includes(f.t) ? 'full' : '';
@@ -97,7 +116,14 @@ export function feldHtml(f, val) {
   if (f.t === 'check') return `<div class="${cls}"><label class="sw"><input type="checkbox" id="${id}" name="${f.k}" ${v !== false && v ? 'checked' : ''}> ${esc(f.l)}</label></div>`;
   if (f.t === 'area') return `<div class="full"><label class="lbl" for="${id}">${esc(f.l)}</label><textarea id="${id}" name="${f.k}" rows="3">${esc(v)}</textarea></div>`;
   if (f.t === 'multi') return `<fieldset class="full" style="border:0;padding:0;margin:0"><legend class="lbl">${esc(f.l)}</legend><div class="checks">${f.o.map(([ov, ot]) => `<label><input type="checkbox" name="${f.k}" value="${esc(ov)}" ${(v || []).includes(ov) ? 'checked' : ''}> ${esc(ot)}</label>`).join('') || '<span class="hint">Noch keine Klassen angelegt.</span>'}</div></fieldset>`;
-  if (f.t === 'plan') { let h = '<b></b>' + [1, 2, 3, 4, 5].map(t => `<b>${TAGE[t]}</b>`).join(''); for (let s = 1; s <= STD; s++) h += `<b>${f.ohnePunkt ? s : s + '.'}</b>` + [1, 2, 3, 4, 5].map(t => `<label title="${TAGE[t]} ${s}. Stunde"><input type="checkbox" name="${f.k}" data-plan="1" value="${t}-${s}" ${(v || []).some(x => x.tag === t && x.std === s) ? 'checked' : ''} aria-label="${TAGE[t]} ${s}. Stunde"></label>`).join(''); return `<fieldset class="full" data-k="${f.k}" ${f.hide ? 'hidden' : ''} style="border:0;padding:0;margin:0"><legend class="lbl">${esc(f.l)} <span class="planN" data-for="${f.k}"></span></legend><div class="plan">${h}</div></fieldset>`; }
+  if (f.t === 'plan') {
+    /* zuerst nur die Stunden 1 bis 6 (zeilen), die übrigen hinter einem kleinen Pfeil; belegte Stunden darunter öffnen sie gleich */
+    const zl = f.zeilen ?? PLAN_ZEILEN, offen = (v || []).some(x => x.std > zl), mehr = s => s > zl ? ' mehr' : '';
+    let h = '<b></b>' + [1, 2, 3, 4, 5].map(t => `<b>${TAGE[t]}</b>`).join('');
+    for (let s = 1; s <= STD; s++) h += `<b class="${mehr(s).trim()}">${f.ohnePunkt ? s : s + '.'}</b>` + [1, 2, 3, 4, 5].map(t => `<label class="${mehr(s).trim()}" title="${TAGE[t]} ${s}. Stunde"><input type="checkbox" name="${f.k}" data-plan="1" value="${t}-${s}" ${(v || []).some(x => x.tag === t && x.std === s) ? 'checked' : ''} aria-label="${TAGE[t]} ${s}. Stunde"></label>`).join('');
+    const pfeil = STD > zl ? `<button type="button" class="planmehr" data-planmehr aria-expanded="${offen}" aria-label="${offen ? `Stunden ${zl + 1} bis ${STD} ausblenden` : `Weitere Stunden ${zl + 1} bis ${STD} anzeigen`}" title="${offen ? 'Weniger Stunden' : 'Weitere Stunden'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : '';
+    return `<fieldset class="full" data-k="${f.k}" data-zeilen="${zl}" ${offen ? 'data-offen' : ''} ${f.hide ? 'hidden' : ''} style="border:0;padding:0;margin:0"><legend class="lbl">${esc(f.l)} <span class="planN" data-for="${f.k}"></span></legend><div class="plan">${h}</div>${pfeil}</fieldset>`;
+  }
   /* vor: Feld, dessen Wert als fester Vorsatz vor dem Eingabefeld steht (z. B. Jahrgangsstufe vor dem Klassennamen) */
   if (f.vor) return `<div class="${cls}"><label class="lbl" for="${id}">${esc(f.l)}</label><div class="vorwort"><span class="vor" data-vor="${f.k}">${esc(val[f.vor] ?? '')}</span><input id="${id}" name="${f.k}" type="text" value="${esc(v)}"></div></div>`;
   return `<div class="${cls}"><label class="lbl" for="${id}">${esc(f.l)}</label><input id="${id}" name="${f.k}" type="${f.t === 'num' ? 'number' : f.t === 'date' ? 'date' : 'text'}" value="${esc(v)}"></div>`;

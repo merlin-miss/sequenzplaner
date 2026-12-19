@@ -5,6 +5,8 @@
 //! Die API-Schlüssel der KI-Anbieter liegen im Schlüsselbund des Betriebssystems (ein Eintrag je Anbieter).
 //! Anfragen an KI-Anbieter laufen über tauri-plugin-http (keine CORS-Sperren des Browsers).
 
+mod symbol;
+
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fs;
@@ -292,7 +294,8 @@ pub fn run() {
             daten_laden, daten_speichern, datei_schreiben, ordner_info,
             abgleich_standardordner, abgleich_lesen, abgleich_schreiben,
             sicherung_anlegen, sicherungen_liste, sicherung_lesen, sicherung_loeschen,
-            ki_schluessel_lesen, ki_schluessel_setzen, ki_schluessel_loeschen, apple_ki
+            ki_schluessel_lesen, ki_schluessel_setzen, ki_schluessel_loeschen, apple_ki,
+            symbol::app_symbol_setzen
         ])
         .run(tauri::generate_context!())
         .expect("Sequenzplaner konnte nicht gestartet werden");

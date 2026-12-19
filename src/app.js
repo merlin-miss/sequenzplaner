@@ -31,10 +31,14 @@ import {ichKannDlg, ichKannPdf, ichKannText, spiralKi, vertretungDlg, vertretung
 import {drag, initVerschieben1, merk, planSetzen, rueckgaengig} from './ui/verschieben.js';
 import {alleAb, editItem, ist, kbText, kopieren, pufNutz, pufferNutzen, stundeVon, wocheSchritt, wocheStart, wocheText} from './ui/woche.js';
 import {initVersion} from './ui/version.js';
+import {symbolAnwenden} from './ui/symbol.js';
+import {symbolId} from './core/symbol.js';
+import {initStundenUi} from './ui/stunden-ui.js';
 import {initStundenpopup} from './ui/stundenpopup.js';
 import {stundeOeffnen, stundeOeffnenNachId} from './ui/stundenpopup.js';
 
 initHelfer1();
+symbolAnwenden();
 initAbgleich1();
 initAnsichten1();
 initVerschieben1();
@@ -43,6 +47,7 @@ initKi1();
 initSuche1();
 initHilfeTasten1();
 initStundenpopup();
+initStundenUi();
 initVersion();
 
 document.addEventListener('click', async ev => {
@@ -58,6 +63,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'theme') { ui.theme = v; saveUi(); darst_(); }
   else if (act === 'akzent') { ui.akzent = v; saveUi(); darst_(); }
   else if (act === 'akzFach') { ui.akzFach = {...(ui.akzFach || {}), [b.dataset.f]: v}; if (!v) delete ui.akzFach[b.dataset.f]; saveUi(); darst_(); anwenden(ui, document.documentElement, b.dataset.f); /* Vorschau */ }
+  else if (act === 'symbol') { ui.symbol = symbolId(v); saveUi(); darst_(); symbolAnwenden(); }
   else if (act === 'zoom') { ui.zoom = groesse(v); saveUi(); darst_(); hoehe(); }
   else if (act === 'einst') einstAuf(v);
   else if (act === 'einstZu') $('einst').close();
@@ -182,7 +188,6 @@ document.addEventListener('change', async ev => {
     if (k === 'ruhig') darst_(); else if (k === 'bkErinnern' || k === 'bkAuto') renderEinst(); else if (k === 'bkBehalten') sbAufraeumen(); else if (k === 'abglAuto') { renderEinst(); abglAuto(); }
     toast(k === 'start' ? 'Gilt beim nächsten Öffnen.' : 'Gespeichert.'); return; }
   if (ev.target.dataset?.plchg) { platform.aktion(ev.target.dataset.plchg, {toast, neu: () => { $('platOpt').innerHTML = platform.einstellungenHtml(); }}); return; }
-  if (ev.target.dataset?.ui === 'kiAuto') { ui.kiAuto = ev.target.checked; saveUi(); document.querySelectorAll('[data-ui=kiAuto]').forEach(x => x.checked = ev.target.checked); return; }
   if (ev.target.closest?.('#macForm')) { macInfo(); return; }
   const t = ev.target;
   if (t.id === 'thFile' && t.files[0]) { themenImport(await t.files[0].text()); t.value = ''; }
