@@ -226,5 +226,5 @@ function lnFrage(k, L, danach) {
       const ln = L.map((x, i) => ({...x, wunsch: v['w' + i] || ''}));
       const p = erzeugen(k, {...cfgFuer(k), ln});
       if (await put('plaene', p)) { delete cfgEdit[k.id]; toast(`Leistungsnachweise eingeplant (${ln.length}).`); danach?.(); }
-    }, null, [], 'Einplanen');
+    }, null, [['Später festlegen', () => { toast('Leistungsnachweise bleiben offen. Festlegen kannst du sie später in der Planung.'); danach?.(); }]], 'Einplanen');
 }
