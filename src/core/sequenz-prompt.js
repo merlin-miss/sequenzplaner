@@ -122,7 +122,7 @@ export function parseSequenzAntwort(text) {
 export function sequenzAusAntwort({text, einheiten, themen = [], neueId = () => Math.random().toString(36).slice(2)}) {
   const {zeilen, fehler, hinweise} = parseSequenzAntwort(text);
   const items = [], frei = einheiten.map(e => ({...e, belegt: false})), gesucht = [];
-  let pos = 0, ohneThema = 0;
+  let pos = 0, ohneThema = 0, letzt = null;
   for (const z of zeilen) {
     const i = frei.findIndex((e, j) => j >= pos && !e.belegt && dTM(e.d, z.datum));
     if (i < 0) { gesucht.push({zeile: z.zeile, grund: 'Kein freier Termin an diesem Datum'}); continue; }
@@ -131,8 +131,17 @@ export function sequenzAusAntwort({text, einheiten, themen = [], neueId = () => 
     z.thema = z.thema.replace(/lernbereich\s*\d+\s*[:.\-–—]?\s*/gi, '').replace(/^\s*[,:–—-]\s*/, '').trim() || z.thema;
     if (z.art.typ === 'sa' || z.art.typ === 'ka') items.push({...basis, typ: z.art.typ, titel: z.thema, fix: frei[i].key});
     else {
+      if (z.art.typ === 'uebung') {
+        /* Übung gehört zum Thema, das sie wiederholt: bei Gleichstand (oder ohne Treffer) das davorliegende Thema */
+        const p = themaPunkte(z.thema, themen), best = p.reduce((m, x) => (x.s > m.s ? x : m), {t: null, s: 0});
+        const vor = p.find(x => x.t.id === letzt);
+        const wahl = vor && vor.s >= best.s ? vor.t : best.s > 0 ? best.t : null;
+        if (wahl) { items.push({...basis, typ: 'uebung', titel: `Übung zu ${zeile(wahl.titel)}`, themaId: wahl.id}); continue; }
+        items.push({...basis, typ: 'uebung', titel: z.thema}); continue;
+      }
       const t = z.art.typ === 'stoff' ? themaZu(z.thema, themen) : null;
       if (z.art.typ === 'stoff' && !t) ohneThema++;
+      if (t) letzt = t;
       items.push({...basis, typ: z.art.typ, titel: z.thema, ...(t ? {themaId: t} : {}), ...(z.art.ex ? {ex: true} : {})});
     }
   }
@@ -145,16 +154,19 @@ const NORM = s => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö
 const STOPP = new Set(['lernbereich', 'unterricht', 'wiederholung', 'vertiefung', 'vorschlag', 'uebung', 'pufferstunde', 'vorbereitung', 'bedingungen', 'verknuepfung', 'einfuehrung', 'erarbeitung']);
 /* Stichwörter: Wörter ab 6 Buchstaben, verglichen über die ersten sechs Buchstaben; so passen auch Zusammensetzungen („Softwareentwicklungsprojekt“ zu „Projekt“) */
 const stichwoerter = s => [...new Set(NORM(s).split(/[^a-z0-9]+/).filter(w => w.length >= 6 && !STOPP.has(w)).map(w => w.slice(0, 6)))];
-export function themaZu(text, themen) {
-  const kw = stichwoerter(text), kwText = NORM(text);
-  let best = null, bs = 0;
-  for (const t of themen) {
+/* Punkte je Thema für einen Text (siehe themaZu) */
+export function themaPunkte(text, themen) {
+  const kw = stichwoerter(text), kwText = NORM(text).replace(/\s+/g, ' ');
+  return themen.map(t => {
     const thema = NORM(`${t.titel} ${(t.inhalte || []).join(' ')}`);
     let s = kw.filter(w => thema.includes(w)).length;
     /* steht der volle Name des Lernbereichs in der Zeile, zählt das besonders */
     const name = NORM(lbName(t)).replace(/\s+/g, ' ').trim();
-    if (s && name.length > 3 && kwText.replace(/\s+/g, ' ').includes(name)) s += 3;
-    if (s > bs) { bs = s; best = t; }
-  }
-  return bs > 0 ? best.id : null;
+    if (s && name.length > 3 && kwText.includes(name)) s += 3;
+    return {t, s};
+  });
+}
+export function themaZu(text, themen) {
+  const best = themaPunkte(text, themen).reduce((m, x) => (x.s > m.s ? x : m), {t: null, s: 0});
+  return best.s > 0 ? best.t.id : null;
 }

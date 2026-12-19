@@ -117,3 +117,22 @@ describe('Zuordnung der KI-Zeilen zu Lehrplanthemen', () => {
     expect(r.ohneThema).toBe(1);
   });
 });
+
+describe('Übung benennt das Thema, das sie wiederholt', () => {
+  const themen = [
+    {id: 'dm', titel: 'Datenmodellierung und relationale Datenbanksysteme', lernbereich: 'Lernbereich 2: Grundlagen der Datenmodellierung und relationaler Datenbanksysteme (ca. 10 Std.)', inhalte: ['Primärschlüssel']},
+    {id: 'oo', titel: 'Objektorientierte Modellierung und Programmierung', lernbereich: 'Lernbereich 3: Grundlagen der objektorientierten Modellierung (ca. 26 Std.)', inhalte: ['Objekt', 'Klasse']}
+  ];
+  it('Übung nimmt das davorliegende Thema bei Gleichstand und setzt den Titel', () => {
+    const text = 'Di, 6.10.2026 | relationales Modell (Primär- und Fremdschlüssel) | Unterricht\nDi, 13.10.2026 | Übung zu objektorientiertem und relationalem Datenmodell | Übung';
+    const einheiten = [{key: 'a', d: '2026-10-06'}, {key: 'b', d: '2026-10-13'}];
+    const r = sequenzAusAntwort({text, einheiten, themen});
+    expect(r.items[1].titel).toBe('Übung zu Datenmodellierung und relationale Datenbanksysteme');
+    expect(r.items[1].themaId).toBe('dm');
+  });
+  it('Übung ohne Treffer nimmt das davorliegende Thema', () => {
+    const text = 'Di, 6.10.2026 | Klasse und Objekt | Unterricht\nDi, 13.10.2026 | Wiederholung (vor den Herbstferien) | Übung';
+    const r = sequenzAusAntwort({text, einheiten: [{key: 'a', d: '2026-10-06'}, {key: 'b', d: '2026-10-13'}], themen});
+    expect(r.items[1].titel).toBe('Übung zu Objektorientierte Modellierung und Programmierung');
+  });
+});
