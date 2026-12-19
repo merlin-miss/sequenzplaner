@@ -117,7 +117,7 @@ export function parseSequenzAntwort(text) {
 export function sequenzAusAntwort({text, einheiten, themen = [], neueId = () => Math.random().toString(36).slice(2)}) {
   const {zeilen, fehler, hinweise} = parseSequenzAntwort(text);
   const items = [], frei = einheiten.map(e => ({...e, belegt: false})), gesucht = [];
-  let pos = 0;
+  let pos = 0, ohneThema = 0;
   for (const z of zeilen) {
     const i = frei.findIndex((e, j) => j >= pos && !e.belegt && dTM(e.d, z.datum));
     if (i < 0) { gesucht.push({zeile: z.zeile, grund: 'Kein freier Termin an diesem Datum'}); continue; }
@@ -126,16 +126,28 @@ export function sequenzAusAntwort({text, einheiten, themen = [], neueId = () => 
     if (z.art.typ === 'sa' || z.art.typ === 'ka') items.push({...basis, typ: z.art.typ, titel: z.thema, fix: frei[i].key});
     else {
       const t = z.art.typ === 'stoff' ? themaZu(z.thema, themen) : null;
+      if (z.art.typ === 'stoff' && !t) ohneThema++;
       items.push({...basis, typ: z.art.typ, titel: z.thema, ...(t ? {themaId: t} : {}), ...(z.art.ex ? {ex: true} : {})});
     }
   }
-  return {items, fehler: [...fehler, ...gesucht], hinweise, offen: frei.filter(e => !e.belegt).length};
+  return {items, fehler: [...fehler, ...gesucht], hinweise, ohneThema, offen: frei.filter(e => !e.belegt).length};
 }
 const dTM = (iso, {t, m}) => { const [, mo, d] = String(iso).split('-').map(Number); return d === t && mo === m; };
-/* Thema zur Zeile suchen: Titel enthält den Antworttext oder umgekehrt (ohne Groß-/Kleinschreibung) */
-const themaZu = (text, themen) => {
-  const x = zeile(text).toLowerCase();
-  if (!x) return null;
-  const t = themen.find(t => { const n = zeile(t.titel).toLowerCase(); return n && (n === x || x.includes(n) || n.includes(x)); });
-  return t ? t.id : null;
-};
+/* Thema zur Zeile suchen. Die KI nummeriert Lernbereiche oft anders als der Lehrplan, deshalb zählen vor allem die Stichwörter:
+   Wörter des Thementitels und der Inhalte gegen den Text der Zeile. Die Nummer „Lernbereich N“ bringt nur einen Zusatzpunkt. */
+const NORM = s => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+const STOPP = new Set(['lernbereich', 'unterricht', 'wiederholung', 'vertiefung', 'vorschlag', 'uebung', 'pufferstunde', 'vorbereitung', 'bedingungen', 'verknuepfung', 'einfuehrung', 'erarbeitung']);
+/* Stichwörter: Wörter ab 5 Buchstaben, verglichen über die ersten fünf Buchstaben; so passen auch Zusammensetzungen („Softwareentwicklungsprojekt“ zu „Projekt“) */
+const stichwoerter = s => [...new Set(NORM(s).split(/[^a-z0-9]+/).filter(w => w.length >= 5 && !STOPP.has(w)).map(w => w.slice(0, 5)))];
+const nrVon = s => Number((String(s || '').match(/lernbereich\s*(\d+)/i) || [])[1]) || null;
+export function themaZu(text, themen) {
+  const kw = stichwoerter(text), nr = nrVon(text);
+  let best = null, bs = 0;
+  for (const t of themen) {
+    const thema = NORM(`${t.titel} ${(t.inhalte || []).join(' ')}`);
+    let s = kw.filter(w => thema.includes(w)).length;
+    if (s && nr && nrVon(t.lernbereich) === nr) s += 0.5;
+    if (s > bs) { bs = s; best = t; }
+  }
+  return bs > 0 ? best.id : null;
+}

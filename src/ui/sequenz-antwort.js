@@ -37,7 +37,7 @@ export function sequenzKiDlg(k) {
 function vorschau(k, text) {
   const sj = sjInfo(k.sj), T = tage(sj), p = plan(k.id);
   const einheiten = stunden(k, sj, T).filter(s => !s.grund).map(s => ({key: key(s), d: s.d}));
-  const themen = cfgFuer(k).themen.filter(x => x.on && thema(x.id)).map(x => ({id: x.id, titel: thema(x.id).titel}));
+  const themen = cfgFuer(k).themen.filter(x => x.on && thema(x.id)).map(x => ({id: x.id, titel: thema(x.id).titel, lernbereich: thema(x.id).lernbereich, inhalte: thema(x.id).inhalte || []}));
   const res = sequenzAusAntwort({text, einheiten, themen, neueId: newId});
   if (!res.items.length) {
     const grund = res.fehler.length ? res.fehler.slice(0, 3).map(f => `„${f.zeile}“ (${f.grund})`).join('; ') : 'keine Zeilen gefunden';
@@ -48,6 +48,7 @@ function vorschau(k, text) {
   const hinweise = [
     `${res.items.length} Stunden werden übernommen.`,
     res.offen ? `${res.offen} Einheiten bleiben ohne Eintrag.` : '',
+    res.ohneThema ? `${res.ohneThema} Unterrichtsstunden ohne erkennbares Lehrplanthema. Sie zählen im Jahresverlauf nicht zu einem Thema.` : '',
     gehalten ? `${gehalten} abgehakte Stunden werden ersetzt.` : '',
     ...res.fehler.map(f => `Nicht übernommen: „${f.zeile}“ (${f.grund})`),
     ...(res.hinweise || []).map(h => `Hinweis der KI: ${h}`)

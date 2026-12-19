@@ -40,7 +40,7 @@ describe('sequenzPrompt', () => {
   });
 });
 
-import {artAntwort, parseSequenzAntwort, sequenzAusAntwort} from '../../src/core/sequenz-prompt.js';
+import {artAntwort, parseSequenzAntwort, sequenzAusAntwort, themaZu} from '../../src/core/sequenz-prompt.js';
 
 describe('artAntwort', () => {
   it('erkennt die Arten, auch mit Zusatz und ohne Umlaut', () => {
@@ -97,5 +97,22 @@ describe('sequenzPrompt: Vorgaben, Operatoren, Hinweise', () => {
     const r = parseSequenzAntwort('Datum | Thema | Art\n15.9. | X | Unterricht\n# Kürzung: SQL um 2 Std. gekürzt');
     expect(r.fehler).toEqual([]);
     expect(r.hinweise).toEqual(['Kürzung: SQL um 2 Std. gekürzt']);
+  });
+});
+
+describe('Zuordnung der KI-Zeilen zu Lehrplanthemen', () => {
+  const themen = [
+    {id: 'a', titel: 'Datenmodellierung und relationale Datenbanken', lernbereich: 'Lernbereich 2: Grundlagen der Datenmodellierung', inhalte: ['Tabellenschema', 'Primärschlüssel']},
+    {id: 'b', titel: 'Objektorientierte Modellierung und Programmierung', lernbereich: 'Lernbereich 3: Objektorientierte Modellierung', inhalte: ['Klasse', 'Objekt', 'Attribut']},
+    {id: 'c', titel: 'Datenschutz', lernbereich: 'Lernbereich 4: Datenschutz', inhalte: []}
+  ];
+  it('ordnet nach Stichwörtern, auch wenn die KI die Lernbereichsnummer anders zählt', () => {
+    expect(themaZu('Lernbereich 1: objektorientiertes Datenmodell (Objekt, Klasse, Attribut)', themen)).toBe('b');
+    expect(themaZu('Lernbereich 1: relationales Modell (Tabellenschema)', themen)).toBe('a');
+  });
+  it('ohne Treffer kein Thema, Stunden ohne Thema werden gezählt', () => {
+    expect(themaZu('Pufferstunde', themen)).toBeNull();
+    const r = sequenzAusAntwort({text: 'Di 1.1. | Pufferstunde | Unterricht', einheiten: [{key: 'k', d: '2027-01-01'}], themen});
+    expect(r.ohneThema).toBe(1);
   });
 });
