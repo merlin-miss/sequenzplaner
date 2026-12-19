@@ -4,10 +4,10 @@ import {sequenzPrompt, themenText} from '../../src/core/sequenz-prompt.js';
 describe('themenText', () => {
   it('Lernbereich als Überschrift, Inhalte als Aufzählung', () => {
     const t = themenText([{lernbereich: 'Lernbereich 1: Haushalt (ca. 20 Std.)', titel: 'Haushalt', inhalte: ['Einnahmen', 'Ausgaben']}]);
-    expect(t).toBe('Lernbereich 1: Haushalt (ca. 20 Std.)\n* Einnahmen\n* Ausgaben');
+    expect(t).toBe('Haushalt (ca. 20 Std.)\n* Einnahmen\n* Ausgaben');
   });
   it('ohne Lernbereich: Titel mit Std-Angabe', () => {
-    expect(themenText([{titel: 'Kaufvertrag', std: 24}])).toBe('Thema: Kaufvertrag (ca. 24 Std.)');
+    expect(themenText([{titel: 'Kaufvertrag', std: 24}])).toBe('Kaufvertrag (ca. 24 Std.)');
   });
 });
 
@@ -20,8 +20,9 @@ describe('sequenzPrompt', () => {
     expect(t).toContain('- Stundenplan: Mo 2. Std., Mi 5. Std.');
     expect(t).toContain('1. Mo, 14.9. 2. Std.');
     expect(t).toContain('2. Mi, 16.9. 5. Std. (Doppelstunde)');
-    expect(t).toContain('Lernbereich 2: Rechtsgeschäfte (ca. 24 Std.)\n* Vertragsschluss');
-    expect(t).toContain('Jahrgangsstufe 11\nLernbereich 1: Markt');
+    expect(t).toContain('Rechtsgeschäfte (ca. 24 Std.)\n* Vertragsschluss');
+    expect(t).not.toMatch(/Lernbereich \d/);
+    expect(t).toContain('Jahrgangsstufe 11\nMarkt');
     expect(t).toContain('- Schulaufgabe, 1. Halbjahr, Termin offen');
     expect(t).toContain('Datum | Thema | Art');
     expect(t).not.toContain('BISHERIGE SEQUENZ');

@@ -4,12 +4,17 @@
 const zeile = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const lines = (arr) => arr.filter(Boolean).join('\n');
 
+/* Name des Lernbereichs, ohne Nummer und ohne Stundenangabe: „Lernbereich 2: Grundlagen … (ca. 10 Std.)“ → „Grundlagen …“ */
+export const lbName = t => {
+  const n = zeile(t.lernbereich).replace(/^lernbereich\s*\d+\s*[:.\-–—]?\s*/i, '').replace(/\s*\(?\s*ca\.?\s*\d+\s*(std|stunden)\.?\)?\s*$/i, '').trim();
+  return n || zeile(t.titel);
+};
 /* Lehrplanthemen als Text: je Thema eine Überschrift (Lernbereich, sonst Titel), je Inhalt eine Zeile mit „* “.
-   t: {lernbereich?, titel, std?, inhalte?} */
+   t: {lernbereich?, titel, std?, inhalte?}. Die Nummer des Lernbereichs wird nicht ausgegeben. */
 export function themenText(themen) {
   return themen.map(t => {
-    let kopf = zeile(t.lernbereich) || `Thema: ${zeile(t.titel)}`;
-    if (Number(t.std) > 0 && !/Std/.test(kopf)) kopf += ` (ca. ${Number(t.std)} Std.)`;
+    const h = Number(t.std) || Number((zeile(t.lernbereich).match(/ca\.?\s*(\d+)\s*Std/i) || [])[1]) || 0;
+    const kopf = lbName(t) + (h > 0 ? ` (ca. ${h} Std.)` : '');
     const inh = (t.inhalte || []).map(zeile).filter(Boolean).map(x => `* ${x}`);
     return lines([kopf, ...inh]);
   }).join('\n\n');
@@ -76,7 +81,7 @@ FORMAT DER ANTWORT
 Gib ausschließlich einen einzigen Codeblock aus, ohne Einleitung und ohne Erklärungen davor oder danach. Eine Zeile je verfügbarer Einheit:
 Datum | Thema | Art
 Als Art erlaubt sind: Unterricht, Übung, Puffer, Schulaufgabe, Kurzarbeit, Stegreifaufgabe.
-Bei Unterricht steht im Thema der Lernbereich, dann das Konzept. Bei Übungen steht „Übung zu ...“ und das Thema.
+Bei Unterricht steht im Thema der Name des Lernbereichs (ohne Nummer), dann das Konzept. Bei Übungen steht „Übung zu ...“ und das Thema.
 Kürzungen gegenüber den Richtwerten kennzeichne in einer Zeile am Ende des Codeblocks, die mit # beginnt.${d.operatoren ? `
 
 OPERATORENLISTE
@@ -123,6 +128,7 @@ export function sequenzAusAntwort({text, einheiten, themen = [], neueId = () => 
     if (i < 0) { gesucht.push({zeile: z.zeile, grund: 'Kein freier Termin an diesem Datum'}); continue; }
     frei[i].belegt = true; pos = i + 1;
     const basis = {id: neueId('i'), inhalte: [], notiz: ''};
+    z.thema = z.thema.replace(/lernbereich\s*\d+\s*[:.\-–—]?\s*/gi, '').replace(/^\s*[,:–—-]\s*/, '').trim() || z.thema;
     if (z.art.typ === 'sa' || z.art.typ === 'ka') items.push({...basis, typ: z.art.typ, titel: z.thema, fix: frei[i].key});
     else {
       const t = z.art.typ === 'stoff' ? themaZu(z.thema, themen) : null;
@@ -137,16 +143,17 @@ const dTM = (iso, {t, m}) => { const [, mo, d] = String(iso).split('-').map(Numb
    Wörter des Thementitels und der Inhalte gegen den Text der Zeile. Die Nummer „Lernbereich N“ bringt nur einen Zusatzpunkt. */
 const NORM = s => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
 const STOPP = new Set(['lernbereich', 'unterricht', 'wiederholung', 'vertiefung', 'vorschlag', 'uebung', 'pufferstunde', 'vorbereitung', 'bedingungen', 'verknuepfung', 'einfuehrung', 'erarbeitung']);
-/* Stichwörter: Wörter ab 5 Buchstaben, verglichen über die ersten fünf Buchstaben; so passen auch Zusammensetzungen („Softwareentwicklungsprojekt“ zu „Projekt“) */
-const stichwoerter = s => [...new Set(NORM(s).split(/[^a-z0-9]+/).filter(w => w.length >= 5 && !STOPP.has(w)).map(w => w.slice(0, 5)))];
-const nrVon = s => Number((String(s || '').match(/lernbereich\s*(\d+)/i) || [])[1]) || null;
+/* Stichwörter: Wörter ab 6 Buchstaben, verglichen über die ersten sechs Buchstaben; so passen auch Zusammensetzungen („Softwareentwicklungsprojekt“ zu „Projekt“) */
+const stichwoerter = s => [...new Set(NORM(s).split(/[^a-z0-9]+/).filter(w => w.length >= 6 && !STOPP.has(w)).map(w => w.slice(0, 6)))];
 export function themaZu(text, themen) {
-  const kw = stichwoerter(text), nr = nrVon(text);
+  const kw = stichwoerter(text), kwText = NORM(text);
   let best = null, bs = 0;
   for (const t of themen) {
     const thema = NORM(`${t.titel} ${(t.inhalte || []).join(' ')}`);
     let s = kw.filter(w => thema.includes(w)).length;
-    if (s && nr && nrVon(t.lernbereich) === nr) s += 0.5;
+    /* steht der volle Name des Lernbereichs in der Zeile, zählt das besonders */
+    const name = NORM(lbName(t)).replace(/\s+/g, ' ').trim();
+    if (s && name.length > 3 && kwText.replace(/\s+/g, ' ').includes(name)) s += 3;
     if (s > bs) { bs = s; best = t; }
   }
   return bs > 0 ? best.id : null;
