@@ -126,6 +126,8 @@ export function feldHtml(f, val) {
   }
   /* vor: Feld, dessen Wert als fester Vorsatz vor dem Eingabefeld steht (z. B. Jahrgangsstufe vor dem Klassennamen) */
   if (f.vor) return `<div class="${cls}"><label class="lbl" for="${id}">${esc(f.l)}</label><div class="vorwort"><span class="vor" data-vor="${f.k}">${esc(val[f.vor] ?? '')}</span><input id="${id}" name="${f.k}" type="text" value="${esc(v)}"></div></div>`;
+  /* max: Höchstlänge mit Zähler („x / max“), der beim Tippen mitläuft */
+  if (f.max) return `<div class="${cls}"><label class="lbl" for="${id}">${esc(f.l)}</label><input id="${id}" name="${f.k}" type="text" maxlength="${f.max}" value="${esc(v)}" aria-describedby="${id}-z"><span class="hint" id="${id}-z" data-zaehl="${f.k}" data-max="${f.max}">${String(v).length} / ${f.max}</span></div>`;
   return `<div class="${cls}"><label class="lbl" for="${id}">${esc(f.l)}</label><input id="${id}" name="${f.k}" type="${f.t === 'num' ? 'number' : f.t === 'date' ? 'date' : 'text'}" value="${esc(v)}"></div>`;
 }
 export function openForm(title, fields, val, onSave, onDelete, extras = [], saveL = 'Speichern') {
@@ -136,7 +138,7 @@ export function openForm(title, fields, val, onSave, onDelete, extras = [], save
   /* Pflichtfelder (req) mit Stern kennzeichnen; Fehler erscheinen am Feld selbst und verschwinden bei Eingabe */
   for (const f of fields.filter(x => x.req)) form.querySelector(f.t === 'plan' ? `fieldset[data-k=${f.k}] legend` : `label[for="f-${f.k}"]`)?.insertAdjacentHTML('beforeend', ' <span class="pflicht" aria-hidden="true">*</span>');
   const fehlerWeg = el => { el.classList.remove('ungueltig'); el.removeAttribute('aria-invalid'); if (el.nextElementSibling?.matches('.fehl')) el.nextElementSibling.remove(); };
-  form.addEventListener('input', ev => { fehlerWeg(ev.target); const fs = ev.target.closest('fieldset.ungueltig'); if (fs) { fs.classList.remove('ungueltig'); fs.querySelector(':scope > .fehl')?.remove(); } });
+  form.addEventListener('input', ev => { const z = form.querySelector(`[data-zaehl="${ev.target.name}"]`); if (z) z.textContent = `${ev.target.value.length} / ${z.dataset.max}`; fehlerWeg(ev.target); const fs = ev.target.closest('fieldset.ungueltig'); if (fs) { fs.classList.remove('ungueltig'); fs.querySelector(':scope > .fehl')?.remove(); } });
   form.addEventListener('change', ev => { const fs = ev.target.closest('fieldset.ungueltig'); if (fs) { fs.classList.remove('ungueltig'); fs.querySelector(':scope > .fehl')?.remove(); } else fehlerWeg(ev.target); });
   const planN = () => { form.querySelectorAll('.planN').forEach(sp => { sp.textContent = '· ' + form.querySelectorAll(`input[name="${sp.dataset.for}"]:checked`).length + ' Wochenstunden'; }); const w = form.elements.wechsel, fs = form.querySelector('fieldset[data-k=slots2]'); if (w && fs) fs.hidden = !w.checked; };
   form.addEventListener('change', planN); planN(); matPickWire(form);

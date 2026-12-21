@@ -220,7 +220,7 @@ await p.evaluate(n => { for (let i = 0; i < n; i++) document.querySelector('.wpl
 pruefe(/2025/.test(await zr()) && await p.locator('.wplan [data-act=wk][data-v="-1"]').isEnabled(), `Woche: Pfeil rückwärts ohne Grenze (${await zr()})`);
 await p.click('.wplan [data-act=wk][data-v="0"]'); await p.waitForTimeout(200);
 pruefe(await p.locator('.wplan [data-act=wk][data-v="-1"]').isEnabled(), 'Woche: „Heute“ springt zurück');
-const slot = p.locator('.wplan button.slot').first();
+const slot = p.locator('.wplan .wras button.wz').first();
 if (await slot.count()) {
   /* Klick öffnet das Stundenpopup, Status wechselt erst mit „Stunde fertig geplant“ */
   await slot.click(); await p.waitForTimeout(300);
@@ -241,7 +241,7 @@ if (await slot.count()) {
     await p.click('dialog.stunde button:has-text("Abbrechen")'); await p.waitForTimeout(200);
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     pruefe(await p.locator('dialog.stunde[open]').count() === 0, 'Esc schließt das Popup');
-    pruefe((await p.locator('.wplan button.slot').first().getAttribute('class')).includes('ok'), 'Der Block wird nach dem Abschluss grün');
+    pruefe((await p.locator('.wplan .wras button.wz').first().getAttribute('class')).includes('ok'), 'Der Block wird nach dem Abschluss grün');
   } else console.log('(erste Stunde hat schon Inhalt, Leerzustand nicht geprüft)');
 } else console.log('(kein Stundenblock in dieser Woche, Popup nicht geprüft)');
 await p.fill('#todoNeu', 'Smoke-To-do'); await p.click('[data-act=todoAdd]'); await p.waitForTimeout(400);

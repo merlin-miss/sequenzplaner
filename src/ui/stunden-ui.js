@@ -2,13 +2,14 @@
    Alles hängt an data-sw (nicht data-act), damit der zentrale Verteiler in app.js nicht eingreift. */
 import {heute, key, kurzD, newId, stdLabel} from '../core/datum.js';
 import {PFLICHT_ARTEN, STANDARD_ARTEN, artFuer, artStandard, artenListe, ersteStunden} from '../core/stundenarten.js';
-import {doppelTeilen, doppelZusammen, lbTitel, lnEinfuegen, lnEntfernen, lnKandidaten, stundenTitel, zuordnen} from '../core/sequenz.js';
+import {doppelTeilen, doppelZusammen, lbTitel, lnEinfuegen, lnEntfernen, lnKandidaten, stundenTitel, themenFuer, zuordnen} from '../core/sequenz.js';
+import {lernbereichOptionen} from '../core/lernbereich.js';
 import {S, plan, thema} from '../core/zustand.js';
 import {$, esc, pk, toast, ui} from './helfer.js';
 import {closeDlg} from './ical.js';
 import {popZeig, popZu} from './popover.js';
 import {put} from './speicher.js';
-import {cfgFuer, monatZu} from './planung.js';
+import {farbe, monatZu} from './planung.js';
 import {planSetzen} from './verschieben.js';
 import {vtInit, vtKlick, vtOeffnen} from './verteilen.js';
 
@@ -26,25 +27,36 @@ function artMenue(anker, id) {
   const el = popZeig(anker, L.map(a => `<button type="button" data-sw="artWahl" data-v="${esc(id)}" data-a="${esc(a.id)}" role="menuitemradio" aria-checked="${a.id === jetzt}">${esc(a.n)}${a.id === jetzt ? '<span class="vk" aria-hidden="true">✓</span>' : ''}</button>`).join('') + '<hr><button type="button" class="mut" data-sw="artenDlg">Arten anpassen …</button>', 'vp-menu');
   el.querySelector('[aria-checked=true]')?.focus({preventScroll: true});
 }
-/* Lernbereich einer Unterrichtsstunde wechseln: Auswahl der gewählten Lehrplanthemen */
+/* Lernbereich einer Stunde wählen: „Kein Lernbereich“ oben, dann alle Themen der Klasse. Speichert sofort. */
 function themaMenue(anker, id) {
   const k = pk(), p = k && plan(k.id), it = p?.items.find(x => x.id === id); if (!it) return;
-  const th = cfgFuer(k).themen.filter(x => x.on && thema(x.id));
-  if (!th.length) { toast('Es sind keine Lehrplanthemen gewählt.'); return; }
-  const el = popZeig(anker, th.map(x => `<button type="button" data-sw="themaWahl" data-v="${esc(id)}" data-a="${esc(x.id)}" role="menuitemradio" aria-checked="${x.id === it.themaId}">${esc(thema(x.id).titel)}${x.id === it.themaId ? '<span class="vk" aria-hidden="true">✓</span>' : ''}</button>`).join(''));
+  const opt = lernbereichOptionen(themenFuer(k)), jetzt = it.themaId ?? null;
+  if (opt.length === 1) { toast('Für diese Klasse gibt es noch keine Lernbereiche.'); return; }
+  const eintrag = (o, i) => `<button type="button" data-sw="themaWahl" data-v="${esc(id)}" data-a="${esc(o.id ?? '')}" role="menuitemradio" aria-checked="${o.id === jetzt}" title="${esc(o.voll)}" class="${o.id ? '' : 'lbohne'}">${o.id ? `<i class="lbd" style="background:${farbe(k, o.id)}" aria-hidden="true"></i>` : ''}<span>${esc(o.label)}</span>${o.id === jetzt ? '<span class="lbaktuell" aria-hidden="true">aktuell</span>' : ''}</button>${i === 0 ? '<hr>' : ''}`;
+  const el = popZeig(anker, opt.map(eintrag).join(''), 'vp-menu lbmenu');
   el.querySelector('[aria-checked=true]')?.focus({preventScroll: true});
 }
+/* Pfeiltasten im Lernbereich-Menü: ↑ ↓ springen, Pos1/Ende an Anfang und Ende. Enter wählt (nativer Klick), Escape schließt (popover.js). */
+function menuePfeile(ev) {
+  const k = ev.key; if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(k)) return;
+  const el = ev.target.closest?.('.lbmenu'); if (!el) return;
+  const items = [...el.querySelectorAll('[role=menuitemradio]')], i = items.indexOf(ev.target); if (i < 0) return;
+  ev.preventDefault();
+  const n = k === 'ArrowDown' ? (i + 1) % items.length : k === 'ArrowUp' ? (i - 1 + items.length) % items.length : k === 'Home' ? 0 : items.length - 1;
+  items[n].focus();
+}
+/* tid null = „Kein Lernbereich“. Übungen direkt nach der Stunde folgen nur beim Wechsel auf ein Thema, nicht beim Entfernen. */
 async function themaWahl(id, tid) {
-  const k = pk(), p = k && plan(k.id), it = p?.items.find(x => x.id === id); if (!it || it.themaId === tid) return;
+  const k = pk(), p = k && plan(k.id), it = p?.items.find(x => x.id === id); if (!it) return;
+  const neuId = tid || null, alt = it.themaId ?? null; if (alt === neuId) return;
   const rows = zuordnen(k, p).rows, i = rows.findIndex(r => r.it?.id === id);
-  const alt = it.themaId, neuTitel = thema(tid)?.titel || '';
-  /* Übungen direkt nach dieser Stunde, die das bisherige Thema wiederholen, heißen danach wie das neue */
+  const neuTitel = neuId ? (thema(neuId)?.titel || '') : '';
   const folge = new Set();
-  for (let j = i + 1; j < rows.length && rows[j].it && rows[j].it.typ !== 'stoff'; j++) {
+  if (neuId) for (let j = i + 1; j < rows.length && rows[j].it && rows[j].it.typ !== 'stoff'; j++) {
     const u = rows[j].it; if (u.typ === 'uebung' && u.themaId === alt && /^Übung zu /.test(u.titel)) folge.add(u.id);
   }
-  const neu = p.items.map(x => x.id === id ? {...x, themaId: tid} : folge.has(x.id) ? {...x, themaId: tid, titel: `Übung zu ${neuTitel}`} : x);
-  await planSetzen(p, neu, `Lernbereich geändert: ${neuTitel}`);
+  const neu = p.items.map(x => x.id === id ? {...x, themaId: neuId} : folge.has(x.id) ? {...x, themaId: neuId, titel: `Übung zu ${neuTitel}`} : x);
+  await planSetzen(p, neu);
 }
 async function artWahl(id, aid) {
   const k = pk(), p = k && plan(k.id), it = p?.items.find(x => x.id === id); if (!it) return;
@@ -150,7 +162,7 @@ export function initStundenUi() {
     if ((w === 'art' || w === 'thema' || w === 'lnPop' || w === 'lnWeg') && b.getAttribute('aria-expanded') === 'true') { popZu(); return; }
     if (w === 'art') { ev.stopPropagation(); artMenue(b, v); }
     else if (w === 'thema') { ev.stopPropagation(); themaMenue(b, v); }
-    else if (w === 'themaWahl') { popZu(); await themaWahl(v, b.dataset.a); }
+    else if (w === 'themaWahl') { popZu(); await themaWahl(v, b.dataset.a || null); }
     else if (w === 'artWahl') { popZu(); await artWahl(v, b.dataset.a); }
     else if (w === 'artenDlg') artenDlg();
     else if (w === 'titel') titelEdit(v);
@@ -169,7 +181,7 @@ export function initStundenUi() {
     else if (w === 'arOk') await artenSpeichern();
     else if (w === 'arAb') { AZ = null; closeDlg(); }
   });
-  document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset?.swn !== undefined) { ev.preventDefault(); artenSpeichern(); } });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset?.swn !== undefined) { ev.preventDefault(); artenSpeichern(); } menuePfeile(ev); });
   document.addEventListener('change', ev => {
     const w = ev.target.dataset?.swin; if (!w || !LNZ) return;
     if (w === 'lnKey') { LNZ.key = ev.target.value; const ok = document.querySelector('.vp [data-sw=lnOk]'); if (ok) ok.disabled = false; }

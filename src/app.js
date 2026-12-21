@@ -23,7 +23,7 @@ import {initKi1, kiTitel, nachErzeugen, verlaufDlg, verlaufErzeugen, verlaufText
 import {ankText, ergebnisDlg, initLn1, lnAuto, lnBau, lnDlgRender, lnPdf, lnSpeichern, lnText} from './ui/ln.js';
 import {matById, matWahl, matZeig} from './ui/material.js';
 import {sequenzKiDlg} from './ui/sequenz-antwort.js';
-import {abdeckung, cfgEdit, cfgFuer, cfgOpen, farbenNachholen, monatUm, offen, renderSequenz, sicht, zeiten} from './ui/planung.js';
+import {abdeckung, cfgEdit, cfgFuer, cfgOpen, farbenNachholen, schemaPruefen, monatUm, offen, renderSequenz, sicht, zeiten} from './ui/planung.js';
 import {abglAnwenden, abglAuto, abglExport, abglOrdnerWaehlen, abglPlan, abglPruefen, initAbgleich1} from './ui/abgleich.js';
 import {bkExport, bkPruefen, bkRestore, sbAufraeumen, sbDl, sbGestartet, sbHol, sbHolOk, sbJetzt, sbStart} from './ui/sicherung.js';
 import {dbStore, del, memStore, put} from './ui/speicher.js';
@@ -213,11 +213,11 @@ let abglGestartet = false, ohGestartet = false;
   const {store: db, ai: sm, files: dl} = await platform.init();
   app.ki = sm || null; app.downloads = dl || null;
   let timer;
-  const onChange = () => { if (loaded.size === COLL.length) { farbenNachholen(); clearTimeout(timer); if (!sbGestartet) setTimeout(sbStart, 1500); abglPlan(!abglGestartet); abglGestartet = true; if (!ohGestartet) { ohGestartet = true; setTimeout(ferienAuto, 4000); } $('state').textContent = 'Synchronisiert'; $('state').title = 'Mit der Datenbank synchronisiert'; $('state').className = 'state ok'; } if (!$('dlg').open && !drag) render(); };
+  const onChange = () => { if (loaded.size === COLL.length) { farbenNachholen(); schemaPruefen(); clearTimeout(timer); if (!sbGestartet) setTimeout(sbStart, 1500); abglPlan(!abglGestartet); abglGestartet = true; if (!ohGestartet) { ohGestartet = true; setTimeout(ferienAuto, 4000); } $('state').textContent = 'Synchronisiert'; $('state').title = 'Mit der Datenbank synchronisiert'; $('state').className = 'state ok'; } if (!$('dlg').open && !drag) render(); };
   if (db) {
     app.store = dbStore(db, onChange, e => { clearTimeout(timer); $('state').textContent = 'Datenbank nicht erreichbar (' + (e?.code || 'Fehler') + ')'; $('state').className = 'state err'; });
     timer = setTimeout(() => { $('state').textContent = 'Datenbank antwortet noch nicht'; }, 10000);
-  } else { app.store = memStore(() => { farbenNachholen(); render(); }); $('state').textContent = 'Ohne Datenbank: Änderungen bleiben nur bis zum Schließen'; $('state').className = 'state err'; }
+  } else { app.store = memStore(() => { farbenNachholen(); schemaPruefen(); render(); }); $('state').textContent = 'Ohne Datenbank: Änderungen bleiben nur bis zum Schließen'; $('state').className = 'state err'; }
   app.store.start();
   platform.start({toast});
   updateWaechter({zeigen: anwenden => updateLeiste(anwenden)});

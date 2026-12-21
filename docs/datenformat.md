@@ -28,6 +28,9 @@ Jeder Eintrag einer Sammlung hat ein Feld `id`. Wiederherstellen ergänzt und ü
   - `geteilt` (optional, Liste von `"JJJJ-MM-TT|SS"`) nennt Doppelstunden dieser Klasse, die die Lehrkraft in zwei Einzelstunden geteilt hat (Schlüssel der ersten Stunde); sie zählen für diese Planung als zwei Einheiten. Die zweite Stunde ist eine eigene Einheit mit `lokal: true` und `teilVon` (ID der ersten), sie wird nicht mit Parallelklassen geteilt. Fehlt das Feld, bleibt es bei der Einstellung „Doppelstunden als eine Einheit planen“. Neu erzeugen setzt die Liste zurück.
 - `einstellungen` enthält neben `allg`, `listen`, `zeiten` den Eintrag `{"id": "stundenarten", "liste": [{"id": "ein", "n": "Einführung"}, …]}` mit den Namen der Arten; fehlt er, gelten sechs Standardarten (`src/core/stundenarten.js`). Die Farbe einer Art kommt immer vom Lernbereich.
 - `themen` hat IDs wie `wr-12-ea-1-2` (Fach, Jahrgangsstufe, Kurs, Lernbereich).
+- Ein Thema kann ein optionales Feld `kurzname` haben (höchstens 24 Zeichen). Die Stundenliste zeigt es statt des vollen Namens; fehlt es oder ist es leer, gilt der volle Name (gekürzt, wenn nötig).
+- Jede Stunde (`plaene[].items[]`) hat ein Feld `themaId`: die ID des Lernbereichs (Thema) oder `null`, wenn kein Lernbereich gewählt ist.
+- `einstellungen` mit `{"id": "schema", "version": 2}` markiert den Datenstand. Version 2 ergänzt `themaId: null` bei allen Stunden, die das Feld noch nicht haben (Migration in `src/core/lernbereich.js`). Bestehende Zuordnungen bleiben unverändert; es wird nichts automatisch zugewiesen. Die Migration läuft beim Laden einmal und ist danach ein No-op.
 
 Sicherungsdateien enthalten persönliche Planungsdaten und werden nicht eingecheckt (`.gitignore`).
 
