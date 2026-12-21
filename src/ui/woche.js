@@ -183,7 +183,7 @@ const klassenReihe = k => Math.max(0, klassenSj(k.sj).indexOf(k));
 function pauseZeile(p, mo, beginn, dauer) {
   const z = pauseZeit(beginn, dauer, p), tage5 = [0, 1, 2, 3, 4].map(i => add(mo, i)), hd = heute();
   const zellen = tage5.map(d => { const a = (S.einstellungen.find(x => x.id === 'aufsicht')?.map || {})[aufsichtSchluessel(d, p.nach)]; return `<td class="wr-pause${d === hd ? ' heute' : ''}">${a ? `<span class="wr-aufs">${esc(a)}</span>` : ''}</td>`; }).join('');
-  return `<tr class="wr-p"><th scope="row" class="wr-z">Pause ${esc(z.von)}–${esc(z.bis)}</th>${zellen}</tr>`;
+  return `<tr class="wr-p"><th scope="row" class="wr-z">Pause<span>${esc(z.von)}–${esc(z.bis)}</span></th>${zellen}</tr>`;
 }
 /* Wochenraster wie im Stundenplan: Zeilen Stunden mit Uhrzeit, Spalten Mo–Fr, oben Termine und Notizen */
 function wochenRasterHtml(mo, out, kSel, T) {

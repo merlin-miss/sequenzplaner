@@ -1211,3 +1211,5 @@ dialog.vtdlg[open]{display:flex;flex-direction:column}
 #v-woche .wr td.wr-tag.heute{background:#fdfbfa}
 #v-woche .wr thead th.heute{background:#fbf8f7}
 #v-woche .wr .wr-z span{white-space:nowrap}
+/* Pausenzeile: Wort „Pause“ und darunter die Zeit */
+#v-woche .wr tr.wr-p th span{display:block;font-size:11px;color:var(--mut,#6b5f63)}
