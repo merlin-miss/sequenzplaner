@@ -30,9 +30,9 @@ import {abglAnwenden, abglAuto, abglExport, abglOrdnerWaehlen, abglPlan, abglPru
 import {bkExport, bkPruefen, bkRestore, sbAufraeumen, sbDl, sbGestartet, sbHol, sbHolOk, sbJetzt, sbStart} from './ui/sicherung.js';
 import {dbStore, del, memStore, put} from './ui/speicher.js';
 import {cmdkAuf, initSuche1} from './ui/suche.js';
-import {ichKannDlg, ichKannPdf, ichKannText, spiralKi, vertretungDlg, vertretungPdf, vtStundeDlg} from './ui/unterrichtshilfen.js';
+import {ichKannDlg, ichKannPdf, ichKannText, spiralKi, vertretungDlg, vertretungPdf} from './ui/unterrichtshilfen.js';
 import {drag, initVerschieben1, merk, planSetzen, rueckgaengig} from './ui/verschieben.js';
-import {alleAb, editItem, ist, kbText, kopieren, pufNutz, pufferNutzen, stundeVon, wocheSchritt, wocheStart, wocheText} from './ui/woche.js';
+import {alleAb, editItem, ist, kopieren, pufNutz, pufferNutzen, stundeVon, wocheSchritt, wocheStart, wocheText} from './ui/woche.js';
 import {initVersion} from './ui/version.js';
 import {symbolAnwenden} from './ui/symbol.js';
 import {symbolId} from './core/symbol.js';
@@ -89,7 +89,6 @@ document.addEventListener('click', async ev => {
   else if (act === 'ist') { const [kid, kk] = v.split(/\|(.+)/); ist(kid, kk, b.dataset.a); }
   else if (act === 'pufNutz') pufNutz(v);
   else if (act === 'ausPuf') { const [kid, id] = v.split('|'); $('toast').hidden = true; pufferNutzen(kid, id); }
-  else if (act === 'vtStunde') vtStundeDlg(v);
   else if (act === 'koppeln') { const k = pk(); if (k) koppelnDlg(k); }
   else if (act === 'entkoppeln') { const k = pk(); if (k) entkoppeln(k); }
   else if (act === 'ferOH') ferOH();
@@ -126,7 +125,6 @@ document.addEventListener('click', async ev => {
   else if (act === 'matKopie') { const m = matById(v); if (m) { closeDlg(); kopieren(m.text, 'Aufgabentext'); } }
   else if (act === 'matWahl') { const {k, r} = stundeVon(v); if (r?.it) matWahl(k, plan(k.id), r.it); }
   else if (act === 'cmdk') cmdkAuf();
-  else if (act === 'kbIt') { const {r} = stundeVon(v); if (r?.it) kopieren(kbText(r.it), 'Stundenthema'); }
   else if (act === 'kbTag') kopieren(wocheText(wocheStart(), v), 'Klassenbuch-Text');
   else if (act === 'kbWoche') kopieren(wocheText(wocheStart()), 'Wochenübersicht');
   else if (act === 'macGo') macGo();
