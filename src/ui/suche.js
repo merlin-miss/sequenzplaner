@@ -31,7 +31,7 @@ function cmdEintraege() {
   const E = [], ks = klassenSj(ui.sj), hd = heute(), kA = pk();
   const ICO = {v: '→', k: 'Kl', s: 'St', t: 'Th', m: 'Mat', a: '⚡', tm: 'Te'};
   const add = (g, ic, t, sub, run, such = '', rt = '') => E.push({g, ic: ICO[ic] || ic, t, sub, run, s: normS(t + ' ' + sub + ' ' + such), rt});
-  for (const [h, t, sub] of [['woche', 'Woche', 'Stunden dieser Woche, Ist-Stand, To-dos'], ['stundenplan', 'Stundenplan', 'Wochenraster der Klassen oder aller Klassen'], ['planung', 'Planung', 'Sequenz der gewählten Klasse'], ['kalender', 'Kalender', 'Monate, Termine, Ferien']]) add('Gehe zu', 'v', t, sub, () => geh(h));
+  for (const [h, t, sub] of [['woche', 'Woche', 'Stunden dieser Woche, Ist-Stand, To-dos'], ['planung', 'Planung', 'Sequenz der gewählten Klasse'], ['kalender', 'Kalender', 'Monate, Termine, Ferien']]) add('Gehe zu', 'v', t, sub, () => geh(h));
   for (const [id, t] of EIN) add('Gehe zu', 'v', 'Einrichtung › ' + t, 'Klassen, Regeln, Schuljahr, Lehrplan', () => { ui.ein = id; geh('einrichtung'); });
   for (const [id, t] of ES) if (id !== 'app' || platform.einstellungenHtml()) add('Gehe zu', 'v', 'Einstellungen › ' + t, 'Zahnrad oben rechts', () => einstAuf(id), id === 'daten' ? 'backup sicherung' : id === 'app' ? 'ki schlüssel update' : id === 'darst' ? 'farbe dunkel hell schrift' : '');
   for (const [id, t] of HILFE) add('Hilfe', '?', 'Hilfe › ' + t, id === 'tasten' ? 'alle Kürzel auf einen Blick' : 'kurz erklärt', () => hilfeAuf(id), id === 'tasten' ? 'shortcuts tastatur kürzel' : id === 'sicherung' ? 'backup' : '');

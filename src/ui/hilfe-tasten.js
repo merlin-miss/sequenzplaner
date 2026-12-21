@@ -30,7 +30,7 @@ function hilfeKi() {
     .map(id => `<details class="anl-box"><summary>${esc(KI_NAMEN[id] || id)}</summary>${anleitungHtml(id, {web, origin: location.origin})}</details>`).join('');
 }
 /* Wege wie „Einrichtung › Klassen“ oder „Einstellungen › App und KI“ in der Hilfe → Sprungziel */
-const ANSICHTEN = {Woche: 'woche', Stundenplan: 'stundenplan', Planung: 'planung', Kalender: 'kalender', Einrichtung: 'einrichtung'};
+const ANSICHTEN = {Woche: 'woche', Planung: 'planung', Kalender: 'kalender', Einrichtung: 'einrichtung'};
 function hilfeZiel(text) {
   const teile = text.replace(/\s*\(Zahnrad\)/, '').split('›').map(x => x.trim()).filter(Boolean);
   if (!teile.length) return null;

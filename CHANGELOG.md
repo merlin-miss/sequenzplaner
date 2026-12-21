@@ -26,8 +26,10 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 - Leistungsnachweise lassen sich in der Planung hinzufügen („+ Leistungsnachweis“: Art, freier Termin mit Warnungen zu Abstand und Sperrterminen, auf Wunsch Wiederholungsstunde davor), per Griff verschieben (der Wunschtermin in „Themen und Prüfungen ändern“ zieht mit, Nummern werden neu vergeben) und mit der Tonne entfernen (mit Rückfrage; die Wiederholungsstunde entfällt mit, am Ende entsteht ein Puffer). Rückgängig stellt auch diese Wünsche wieder her.
 - Unter 860 px Breite waren Titel und Etikett der Stunden unsichtbar (die Spalte rutschte); jetzt stehen sie, das Etikett unter dem Titel, in der Liste.
 
-### Stundenplan
-- Neue Ansicht „Stundenplan“ zwischen Woche und Planung: Wochenraster Montag bis Freitag mit den Stunden samt Uhrzeit. Oben wählst du eine Klasse oder „Alle Klassen“; bei allen stehen die Klassen übereinander, bei einer Klasse nur ihre Stunden. Ab dem 2. Halbjahr gilt ein anderer Stundenplan, dann schaltest du zwischen 1. und 2. Halbjahr um. Der Knopf „Stundenplan ändern“ öffnet die Klasse.
+### Aufgeräumt
+- Die Ansicht „Stundenplan“ entfällt, die Woche zeigt dieselben Stunden. Der Stundenplan der Klasse lässt sich weiter in Einrichtung › Klassen ändern.
+- Bei den Ferien ersetzt ein schlichtes Kreuz den roten Knopf „Entfernen“.
+- Der Ankündigungstext zum Kopieren entfällt (Knopf „Text“ bei den To-dos, „Ankündigung kopieren“ im Stundenmenü und im Fenster der Leistungsnachweise).
 
 ### Kalender
 - Der erste und der letzte Schultag des Schuljahres sind in den Monatskacheln leicht gestrichelt umrandet und werden für Screenreader als „erster“ bzw. „letzter Schultag“ angesagt. Der August erscheint weiterhin nur, wenn der letzte Schultag dort liegt.
