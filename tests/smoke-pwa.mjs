@@ -35,6 +35,23 @@ pruefe(symbole, 'Symbole abrufbar');
 await p.waitForFunction(() => document.getElementById('state').textContent === 'Synchronisiert', null, {timeout: 5000}).catch(() => {});
 pruefe(await p.textContent('#state') === 'Synchronisiert', 'Speicher bereit (IndexedDB)');
 
+/* Willkommensfenster: erscheint von selbst bei ganz leerer App, bietet die drei Wege */
+const lpDatei = Buffer.from(JSON.stringify({format: 'sequenzplaner-lehrplaene', version: 1, faecher: [{k: 'inf', n: 'Informatik'}], kurse: [], themen: [
+  {id: 'lp-inf-10-NTG-LB1', fach: 'inf', jgst: 10, kurs: 'NTG', lernbereich: 'Lernbereich 1 (ca. 20 Std.)', titel: 'Modellierung', std: 20, lehrplan: true},
+  {id: 'lp-inf-10-NTG-LB2', fach: 'inf', jgst: 10, kurs: 'NTG', lernbereich: 'Lernbereich 2 (ca. 14 Std.)', titel: 'Algorithmen', std: 14, lehrplan: true}]}));
+await p.waitForSelector('dialog.willkommen[open]', {timeout: 4000}).catch(() => {});
+pruefe(await p.locator('dialog.willkommen').evaluate(d => d.open), 'Willkommensfenster erscheint beim ersten Start');
+pruefe(await p.locator('.wk-opt').count() === 2 && /Neu einrichten/.test(await p.innerText('.wk-opt.rec')) && await p.locator('.wk-link').count() === 1, 'Willkommen: zwei Karten und der Link für einen Lehrplan');
+await p.click('[data-wk=lp]');
+await p.setInputFiles('[data-datei=lp]', {name: 'x.sqlehrplan.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"sequenzplaner-backup","sammlungen":{}}')}); await p.waitForTimeout(200);
+pruefe(await p.locator('.wk-res').count() === 0 && await p.locator('[data-datei=lp]').count() === 1, 'Willkommen: eine Sicherung als Lehrplan wird abgelehnt');
+await p.setInputFiles('[data-datei=lp]', {name: 'x.sqlehrplan.json', mimeType: 'application/json', buffer: lpDatei}); await p.waitForTimeout(200);
+pruefe(/2 Lernbereiche, ca\. 34 Stunden/.test(await p.innerText('.wk-res')) && /Jahrgangsstufe 10, NTG/.test(await p.innerText('.wk-res')), 'Willkommen: Vorschau der Lehrplan-Datei');
+await p.click('[data-wk=lpok]'); await p.waitForSelector('dialog.wizard[open]', {timeout: 4000}).catch(() => {}); await p.waitForTimeout(300);
+pruefe(await p.locator('dialog.wizard').evaluate(d => d.open) && await p.locator('dialog.wizard [name=jgst]').inputValue() === '10', 'Willkommen: Lehrplan gespeichert, Assistent öffnet mit Stufe 10');
+await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+pruefe(await p.evaluate(() => JSON.parse(localStorage.getItem('sp-ui')).willkommen) === 'aus', 'Willkommen: kommt danach nicht von selbst wieder');
+
 await einst('app');
 pruefe(/Web-App auf diesem Gerät/.test(await p.innerText('#platOpt')), 'Bereich „Web-App“ in Einstellungen › App und KI');
 await einst('daten');
