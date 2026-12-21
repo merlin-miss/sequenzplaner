@@ -13,7 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 
-const SAMMLUNGEN: [&str; 8] = ["klassen", "termine", "regeln", "schuljahre", "einstellungen", "themen", "plaene", "material"];
+const SAMMLUNGEN: [&str; 10] = ["klassen", "termine", "regeln", "schuljahre", "einstellungen", "themen", "plaene", "material", "operatoren", "dienste"];
 /// Notbremse, falls die Oberfläche nie aufräumt; die eigentliche Regel (neueste N + je Tag einer) steckt in src/core/sicherung.js.
 const SICHERUNGEN_HOECHSTENS: usize = 200;
 const SCHLUESSEL_DIENST: &str = "Sequenzplaner";

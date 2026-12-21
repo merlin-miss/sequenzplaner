@@ -36,6 +36,7 @@ import {alleAb, editItem, ist, kopieren, pufNutz, pufferNutzen, stundeVon, woche
 import {initVersion} from './ui/version.js';
 import {symbolAnwenden} from './ui/symbol.js';
 import {symbolId} from './core/symbol.js';
+import {initMethoden} from './ui/methoden.js';
 import {initStundenUi} from './ui/stunden-ui.js';
 import {initStundenpopup} from './ui/stundenpopup.js';
 import {stundeOeffnen, stundeOeffnenNachId} from './ui/stundenpopup.js';
@@ -51,6 +52,7 @@ initSuche1();
 initHilfeTasten1();
 initStundenpopup();
 initStundenUi();
+initMethoden();
 initVersion();
 
 document.addEventListener('click', async ev => {

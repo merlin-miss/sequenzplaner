@@ -7,7 +7,13 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 ### Stundenplanung
 - Im Fenster „Stunde bearbeiten“ gibt es den Knopf „✦ Mit KI erstellen“. Er öffnet einen Konfigurator in drei Schritten: grobe Ideen eintragen, den Prompt kopieren und die Antwort der KI einfügen, dann den Vorschlag prüfen und übernehmen. Die Phasen (Ziel, Methode, Ablauf, Material, Ergebnis) landen in der Stunde, gespeichert wird mit „Speichern“.
 - Die Zeiten der Phasen müssen zur Gesamtzeit der Stunde passen, sonst bleibt „Übernehmen“ aus.
-- Einrichtung › Fächer: je Fach eine Methoden-Datei hinterlegen. Der Konfigurator legt sie dem Prompt bei.
+- Einrichtung › Methoden (eigener Reiter neben „Operatoren“): je Fach eine Methoden-Datei hinterlegen. Der Konfigurator legt sie dem Prompt bei.
+
+### Methoden
+- Die Methoden je Fach stehen nicht mehr unter „Fächer und Lehrplan“, sondern in einem eigenen Reiter „Methoden“ neben „Operatoren“, als Tabelle je Fach mit „Bearbeiten“. Eine Methode pro Absatz mit Name und Beschreibung; die Dauer steht in der Beschreibung („Dauer: …“), ein eigenes Zeitfeld gibt es nicht. Eine eingefügte Tabelle (Methode | Zeit | Beschreibung) wird beim Speichern in Text umgewandelt. Bereits gespeicherte Texte bleiben erhalten.
+- Nichts ist im Programm vorbelegt. Die Methoden gibst du ein, fügst sie ein oder liest eine Datei ein (.txt, .md, .csv, .json); sie liegen wie Lehrplaninhalte und Operatoren in deinen Daten und in der Datensicherung. Eine Beispieldatei mit 16 Informatik-Methoden liegt unter `docs/beispiele/methoden-informatik.md`.
+- Der KI-Prompt der Sequenz enthält die Methoden des Fachs und bittet die KI, passende Methoden in Klammern am Ende des Stundenthemas zu nennen.
+- Die Desktop-App speichert jetzt auch Operatorenlisten und Dienste (sie standen nicht in der Liste der erlaubten Sammlungen).
 
 ### Stundendetails
 - In den Details einer Stunde entfallen die Knöpfe „Vertretungsblatt“, „Thema kopieren“ und „Nur teilweise geschafft“. Das Vertretungsblatt bei eigener Abwesenheit (Termin „Fortbildung“) bleibt. Schon eingetragene Teil-Stände und Vertretungsblätter bleiben in den Daten und werden angezeigt bzw. mitgeführt.

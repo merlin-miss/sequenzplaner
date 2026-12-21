@@ -20,7 +20,7 @@ export const app = {store: null, ki: null, downloads: null, ctl: null, toastT: u
 export const VIEWS = ['woche', 'planung', 'kalender', 'einrichtung'];
 /* alte Adressen auf die neuen Bereiche umleiten */
 export const ALIAS = {sequenz: ['planung'], termine: ['kalender'], klassen: ['einrichtung', 'klassen'], regeln: ['einrichtung', 'ln'], schuljahr: ['einrichtung', 'sj']};
-export const EIN = [['klassen', 'Klassen'], ['ln', 'Leistungsnachweise'], ['sj', 'Schuljahr und Ferien'], ['lehrplan', 'Fächer und Lehrplan'], ['operatoren', 'Operatoren'], ['sonst', 'Sonstiges']];
+export const EIN = [['klassen', 'Klassen'], ['ln', 'Leistungsnachweise'], ['sj', 'Schuljahr und Ferien'], ['lehrplan', 'Fächer und Lehrplan'], ['operatoren', 'Operatoren'], ['methoden', 'Methoden'], ['sonst', 'Sonstiges']];
 /* Bereiche im Einstellungen-Menü (Zahnrad oben rechts) */
 export const ES = [['darst', 'Darstellung'], ['start', 'Start und Woche'], ['planung', 'Planung und Stundenzeiten'], ['funk', 'Funktionen'], ['tasten', 'Tastenkürzel'], ['app', 'App und KI'], ['daten', 'Datensicherung']];
 export const STD = 10;

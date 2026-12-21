@@ -34,7 +34,7 @@ function schritt1(ki, ctx) {
   const m = ctx.methoden;
   const methode = m
     ? `<div class="kp-methode"><span>Methoden-Datei</span><b>${esc(ctx.fachName)}</b><span class="kp-mut">wird dem Prompt beigelegt</span><button type="button" class="kp-link" data-sp="ki-methode" aria-expanded="${!!ki.methodeOffen}">${ki.methodeOffen ? 'Schließen' : 'Ansehen'}</button></div>${ki.methodeOffen ? `<textarea class="kp-area mid" readonly aria-label="Methoden-Datei ${esc(ctx.fachName)}">${esc(m)}</textarea>` : ''}`
-    : `<div class="kp-methode"><span>Methoden-Datei</span><b>${esc(ctx.fachName)}</b><span class="kp-mut">Keine Methoden-Datei hinterlegt.</span><button type="button" class="kp-link" data-sp="ki-einricht">Einrichtung › Fächer</button></div>`;
+    : `<div class="kp-methode"><span>Methoden-Datei</span><b>${esc(ctx.fachName)}</b><span class="kp-mut">Keine Methoden-Datei hinterlegt.</span><button type="button" class="kp-link" data-sp="ki-einricht">Einrichtung › Methoden</button></div>`;
   return `<div class="kp-schritt">
     <div class="kp-gz"><span>Gesamtzeit der Stunde</span><span class="kp-ok">${ctx.gesamt} Min.</span></div>
     <div><label class="lbl" for="kp-ideen">Grobe Ideen</label>

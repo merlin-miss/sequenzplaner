@@ -5,6 +5,7 @@ import {klassenSj} from '../core/stunden.js';
 import {listen, plan} from '../core/zustand.js';
 import {renderKlassen, renderRegeln, renderSchuljahr, sjAlle} from './einrichtung.js';
 import {renderDienste} from './dienste.js';
+import {renderMethoden} from './methoden.js';
 import {renderOperatoren} from './operatoren.js';
 import {renderEinst, renderKalender, renderLehrplan} from './einstellungen.js';
 import {$, ALIAS, EIN, VIEWS, esc, opts, pk, saveUi, ui} from './helfer.js';
@@ -60,5 +61,5 @@ function renderEinrichtung() {
   if (!EIN.some(([k]) => k === ui.ein)) ui.ein = 'klassen';
   $('einTabs').innerHTML = reiterHtml(EIN, ui.ein);
   document.querySelectorAll('#v-einrichtung .sub').forEach(x => x.classList.toggle('on', x.dataset.sub === ui.ein));
-  ({klassen: renderKlassen, ln: renderRegeln, sj: renderSchuljahr, lehrplan: renderLehrplan, operatoren: renderOperatoren, sonst: renderDienste})[ui.ein]();
+  ({klassen: renderKlassen, ln: renderRegeln, sj: renderSchuljahr, lehrplan: renderLehrplan, operatoren: renderOperatoren, methoden: renderMethoden, sonst: renderDienste})[ui.ein]();
 }

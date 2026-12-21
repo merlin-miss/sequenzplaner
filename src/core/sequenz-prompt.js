@@ -22,13 +22,14 @@ export function themenText(themen) {
 
 /* d: {fach, jgst, kurs, klasse, schuljahr, stundenplan, einheiten: [{datum, len}], doppel,
         themen: [{lernbereich, titel, std, inhalte}], vorjahre: [{jgst, themen}], ln: [{name, hj, wunsch}],
-        sequenz: [{datum, titel, art}] | null, operatoren: {name} | null} */
+        sequenz: [{datum, titel, art}] | null, operatoren: {name} | null, methoden: Text der Methoden des Fachs | ''} */
 export function sequenzPrompt(d = {}) {
   const fach = zeile(d.fach), jgst = zeile(d.jgst), kurs = zeile(d.kurs);
   const ln = (d.ln || []).map(x => `- ${x.name}, ${x.hj}. Halbjahr${x.wunsch ? `, Wunschtermin ${x.wunsch}` : ', Termin offen'}`);
   const einh = (d.einheiten || []).map((e, i) => `${i + 1}. ${e.datum}${e.len > 1 ? ' (Doppelstunde)' : ''}`);
   const n = (d.einheiten || []).length;
   const vor = (d.vorjahre || []).filter(v => (v.themen || []).length);
+  const meth = String(d.methoden ?? '').trim();
   const seq = d.sequenz && d.sequenz.length ? d.sequenz.map(s => `- ${s.datum}: ${zeile(s.titel)} (${s.art})`) : null;
 
   const rahmen = lines([
@@ -85,7 +86,12 @@ Bei Unterricht steht im Thema der Name des Lernbereichs (ohne Nummer), dann das 
 Kürzungen gegenüber den Richtwerten kennzeichne in einer Zeile am Ende des Codeblocks, die mit # beginnt.${d.operatoren ? `
 
 OPERATORENLISTE
-Die Operatorenliste des Fachs ${fach || ''} liegt als Datei bei: ${zeile(d.operatoren.name)}.` : ''}`;
+Die Operatorenliste des Fachs ${fach || ''} liegt als Datei bei: ${zeile(d.operatoren.name)}.` : ''}${meth ? `
+
+METHODEN
+Diese Unterrichtsmethoden des Fachs ${fach || ''} stehen zur Auswahl. Die Dauer steht jeweils in der Beschreibung.
+${meth}
+Setze Methoden dort ein, wo sie zum Inhalt und zur Länge der Einheit passen, nicht in jeder Stunde. Nenne die gewählte Methode in Klammern am Ende des Themas, zum Beispiel „Schleifen (PRIMM)“. Verwende nur Methoden aus dieser Liste.` : ''}`;
 }
 
 /* ----- Antwort der KI einlesen ----- */

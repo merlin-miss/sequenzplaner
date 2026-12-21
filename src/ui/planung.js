@@ -13,6 +13,7 @@ import {LNT, S, allg, plan, thema} from '../core/zustand.js';
 import {koppelText, parallelZu, seqQuellen} from './einrichtung.js';
 import {migriere, SCHEMA} from '../core/lernbereich.js';
 import {TYP_NEUTRAL, lernbereichAuswahl, lwPanelHtml, typAuswahl, typTagHtml} from '../core/stundentyp.js';
+import {methodeText} from './methoden.js';
 import {opEintrag} from './operatoren.js';
 import {istLeer} from '../core/willkommen.js';
 import {$, an, app, esc, fachName, kLabel, kursName, opts, pk, toast, ui} from './helfer.js';
@@ -178,7 +179,7 @@ export function sequenzPromptText(k) {
   return sequenzPrompt({
     fach: fachName(k.fach), jgst: k.jgst, kurs: k.kurs ? kursName(k.kurs) : '', klasse: k.name, schuljahr: sjLabel(k.sj),
     stundenplan: (k.slots || []).slice().sort((a, b) => a.tag - b.tag || a.std - b.std).map(s => `${['', 'Mo', 'Di', 'Mi', 'Do', 'Fr'][s.tag] || s.tag} ${s.std}. Std.`).join(', '),
-    doppel: allg().doppel !== false, einheiten, themen, vorjahre, ln, sequenz, operatoren: opEintrag(k.fach) ? {name: opEintrag(k.fach).name} : null
+    doppel: allg().doppel !== false, einheiten, themen, vorjahre, ln, sequenz, operatoren: opEintrag(k.fach) ? {name: opEintrag(k.fach).name} : null, methoden: methodeText(k.fach).trim()
   });
 }
 
