@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {DEF_PAUSEN, aufsichtSchluessel, kennzahlenWoche, klassenFarbe, KLASSENFARBEN, pauseZeit, pausenAus, plusMinuten, planStatus, wochenZusammenfassung} from '../../src/core/meine-woche.js';
+import {DEF_PAUSEN, aufsichtSchluessel, kennzahlenWoche, klassenFarbe, KLASSENFARBEN, pauseZeit, pausenAus, plusMinuten, planStatus, tagKopf, wochenZusammenfassung} from '../../src/core/meine-woche.js';
 
 describe('Klassenfarbe', () => {
   it('nimmt das Farbfeld des Klassenmodells, sonst die Reihenfolge', () => {
@@ -34,25 +34,34 @@ describe('Pausen', () => {
 describe('Kennzahlen der Woche', () => {
   const e = [
     {it: {typ: 'stoff'}, geplant: true},
-    {it: {typ: 'sa'}, geplant: false},
+    {it: {typ: 'sa'}, geplant: false, len: 2},
     {it: {typ: 'ka'}, geplant: true},
     {aus: 'Ferien'},
     {it: {typ: 'stoff'}, geplant: false},
   ];
-  it('zählt Stunden, Leistungsnachweise und nicht geplante ohne Ausfälle', () => {
-    expect(kennzahlenWoche(e)).toEqual({stunden: 4, ln: 2, offen: 2});
+  it('zählt Doppelstunden als zwei Stunden', () => {
+    expect(kennzahlenWoche(e)).toEqual({stunden: 5, ln: 3, offen: 3, geplant: 2});
+  });
+  it('Wochenstunden, Leistungsnachweise und nicht geplant stimmen mit der Zusammenfassung überein', () => {
+    const k = kennzahlenWoche(e);
+    expect(k.stunden - k.offen).toBe(k.geplant);
+    expect(wochenZusammenfassung(k).text).toBe('Diese Woche: 2 von 5 Stunden geplant');
   });
   it('ändert sich mit der übergebenen Woche (leere Woche)', () => {
-    expect(kennzahlenWoche([])).toEqual({stunden: 0, ln: 0, offen: 0});
+    expect(kennzahlenWoche([])).toEqual({stunden: 0, ln: 0, offen: 0, geplant: 0});
+    expect(wochenZusammenfassung(kennzahlenWoche([])).leer).toBe(true);
   });
 });
 
-describe('Zusammenfassung', () => {
-  it('nennt die geplanten von allen Stunden', () => {
-    expect(wochenZusammenfassung([{it: {}, geplant: true}, {it: {}, geplant: false}]).text).toBe('Diese Woche: 1 von 2 Stunden geplant');
+describe('Kopf eines Tages', () => {
+  it('zeigt „heute“ nur am heutigen Tag', () => {
+    expect(tagKopf('2026-12-21', '2026-12-21', null).heute).toBe(true);
+    expect(tagKopf('2026-12-22', '2026-12-21', null).heute).toBe(false);
   });
-  it('sagt bei keinen Stunden, dass nichts eingetragen ist', () => {
-    expect(wochenZusammenfassung([])).toEqual({text: 'Diese Woche sind keine Stunden eingetragen.', leer: true});
+  it('zeigt Ferien und Feiertage nur an ihrem Tag', () => {
+    expect(tagKopf('2026-12-24', '2026-12-21', {t: 'fe', n: 'Weihnachtsferien'}).ferien).toBe('Weihnachtsferien');
+    expect(tagKopf('2026-12-22', '2026-12-21', {t: 'sch'}).ferien).toBeNull();
+    expect(tagKopf('2026-12-26', '2026-12-21', {t: 'ft', n: 'Stephanstag'}).ferien).toBe('Stephanstag');
   });
 });
 

@@ -25,18 +25,23 @@ export function pauseZeit(beginn, dauer, p) {
 /* Pausenaufsicht: nur lesen. Schlüssel „YYYY-MM-DD|Stunde nach der Pause“ → Name */
 export const aufsichtSchluessel = (dkey, nach) => `${dkey}|${nach}`;
 
-/* Kennzahlen der angezeigten Woche. Stunden ohne Plan-Eintrag (Ferien, Termine) zählen nicht mit. */
+/* Kennzahlen der angezeigten Woche aus EINER Liste der Stunden. Eine Doppelstunde zählt als zwei Stunden.
+   Eintrag: {aus?: bool, it?: {typ}, geplant: bool, len?: number}. Ausfälle zählen nicht mit. */
 export function kennzahlenWoche(eintraege) {
-  const zaehl = eintraege.filter(e => !e.aus);
-  const stunden = zaehl.length;
-  const ln = zaehl.filter(e => e.it && (e.it.typ === 'sa' || e.it.typ === 'ka')).length;
-  const offen = zaehl.filter(e => !e.geplant).length;
-  return {stunden, ln, offen};
+  const zaehl = eintraege.filter(e => !e.aus), len = e => Number(e.len) || 1;
+  const sum = L => L.reduce((a, e) => a + len(e), 0);
+  const stunden = sum(zaehl);
+  const ln = sum(zaehl.filter(e => e.it && (e.it.typ === 'sa' || e.it.typ === 'ka')));
+  const offen = sum(zaehl.filter(e => !e.geplant));
+  return {stunden, ln, offen, geplant: stunden - offen};
 }
-/* Zusammenfassung unter der Legende */
-export function wochenZusammenfassung(eintraege) {
-  const k = kennzahlenWoche(eintraege);
-  return k.stunden ? {text: `Diese Woche: ${k.stunden - k.offen} von ${k.stunden} Stunden geplant`, leer: false} : {text: 'Diese Woche sind keine Stunden eingetragen.', leer: true};
+/* Zusammenfassung unter der Legende, aus denselben Kennzahlen wie die Karten */
+export function wochenZusammenfassung(k) {
+  return k.stunden ? {text: `Diese Woche: ${k.geplant} von ${k.stunden} Stunden geplant`, leer: false} : {text: 'Diese Woche sind keine Stunden eingetragen.', leer: true};
+}
+/* Kopf eines Tages: „heute“ nur am heutigen Tag, Ferien- oder Feiertagsname nur an seinem Tag */
+export function tagKopf(d, heuteTag, x) {
+  return {heute: d === heuteTag, ferien: x && (x.t === 'fe' || x.t === 'ft') ? (x.n || '') : null};
 }
 /* Planstatus der Klasse für den Chip: im Plan oder nicht im Plan */
 export function planStatus(k, p) {

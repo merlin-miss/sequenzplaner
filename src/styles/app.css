@@ -1178,3 +1178,31 @@ dialog.vtdlg[open]{display:flex;flex-direction:column}
 .wsum.leer{font-style:italic}
 .ampc.nicht{border-color:var(--accent,#e0475b);color:var(--accent,#e0475b)}
 .ampc.nicht b{color:var(--ink)}
+
+/* Meine Woche – Angleichung an den Entwurf: Raster, Kopf, Karten, Legende in einer Zeile, Abstände */
+#v-woche .wr{border-collapse:collapse;table-layout:fixed;width:100%;font-size:13px}
+#v-woche .wr th,#v-woche .wr td{border:1px solid var(--line,#e8dfe1);padding:6px;vertical-align:top}
+#v-woche .wr .wr-z{width:110px}
+#v-woche .wr td{min-width:0;height:64px}
+#v-woche .wr thead th{height:58px;text-align:center;vertical-align:middle;font-weight:400}
+#v-woche .wr thead .dt{display:block;font-size:15px;font-weight:700}
+#v-woche .wr thead th.heute .dt{color:var(--accent,#e0475b)}
+#v-woche .wr thead .wd{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut,#6b5f63)}
+#v-woche .wr-heute{display:inline-block;font-style:normal;font-size:10px;font-weight:700;color:#fff;background:#e0475b;border-radius:999px;padding:2px 8px;margin-top:4px}
+#v-woche .wr-ferien{display:inline-block;font-style:normal;font-size:11px;font-weight:500;color:#6b5f63;background:#f6f3f2;border-radius:999px;padding:2px 8px;margin-top:4px;white-space:nowrap}
+#v-woche .wr .wr-z b{display:block;font-size:13px;font-weight:700;color:var(--ink,#1d1418)}
+#v-woche .wr .wr-z span{display:block;font-size:12px;color:var(--mut,#6b5f63)}
+#v-woche .wr tr.wr-p th,#v-woche .wr tr.wr-p td{height:36px;padding:4px 6px}
+#v-woche .wr tr.wr-p th{font-size:11px;font-weight:500;color:var(--mut,#6b5f63);white-space:nowrap;vertical-align:middle}
+#v-woche .wr td.wr-pause{vertical-align:middle}
+#v-woche .wr .wz{border-radius:10px;padding:7px 9px}
+#v-woche .wr .wz .wzs{font-size:11px;font-weight:500}
+#v-woche .wr .wz.no .wzs{font-weight:700}
+#v-woche .wlegzeile{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 24px;padding:16px 16px 0}
+#v-woche .wlegzeile .wleg{padding:0}
+#v-woche .wlegzeile .wsum{margin:0}
+#wStats{gap:14px}
+#wKlassen .kwahl{margin:0 0 14px}
+#wBody .ampl{margin:0 0 14px}
+#wBody .wplan{margin:0 0 14px}
+#wBody .wtodo{padding:16px;margin:0}

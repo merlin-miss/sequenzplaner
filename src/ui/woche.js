@@ -1,6 +1,6 @@
 /* Sequenzplaner – Ansicht „Woche“, Ist-Stand, Klassenbuch, Heute-Karte (aus app.js ausgelagert) */
 import {ampel, ausfallEintragen, ausfallFolgen} from '../core/alltag.js';
-import {P, add, heute, key, kurzD, kurzT, kw, langD, newId, stdLabel, sumL, wd} from '../core/datum.js';
+import {P, add, heute, key, kurzD, kurzT, kw, langD, newId, stdLabel, wd} from '../core/datum.js';
 import {pin, zuordnen} from '../core/sequenz.js';
 import {klassenSj, stunden} from '../core/stunden.js';
 import {sjInfo, sjLabel, sjNachDatum, tage} from '../core/schuljahr.js';
@@ -13,7 +13,7 @@ import {verlaufDlg} from './ki.js';
 import {lnWochen} from './ln.js';
 import {themenVon} from './material.js';
 import {TYPEN, WT, zeiten} from './planung.js';
-import {aufsichtSchluessel, klassenFarbe, pausenAus, pauseZeit, planStatus, wochenZusammenfassung} from '../core/meine-woche.js';
+import {aufsichtSchluessel, kennzahlenWoche, klassenFarbe, pausenAus, pauseZeit, planStatus, tagKopf, wochenZusammenfassung} from '../core/meine-woche.js';
 import {put} from './speicher.js';
 import {merk, planSetzen} from './verschieben.js';
 
@@ -151,6 +151,8 @@ function klassenWahl(sj) {
   const ks = klassenSj(sj), el = $('wKlassen');
   el.innerHTML = ks.length ? klassenfilter({klassen: ks.map(k => ({id: k.id, text: kLabel(k)})), aktiv: ui.klasse, alle: true}) : '';
 }
+/* Eine Liste für Kennzahlen und Zusammenfassung: dieselben Stunden der angezeigten Woche */
+const zahlenVon = out => kennzahlenWoche(out.map(o => ({aus: planAus(o), it: o.it, geplant: istGeplant(o), len: o.r.len || 1})));
 /* Planungsstatus einer Stunde: geplant = Plan-Eintrag mit gesetztem Attribut `geplant` oder schon gehalten */
 const planAus = o => !!o.aus || o.it?.ist === 'weg';
 const istGeplant = o => !!(o.it && !planAus(o) && (o.it.geplant || o.it.gehalten));
@@ -181,13 +183,13 @@ const klassenReihe = k => Math.max(0, klassenSj(k.sj).indexOf(k));
 function pauseZeile(p, mo, beginn, dauer) {
   const z = pauseZeit(beginn, dauer, p), tage5 = [0, 1, 2, 3, 4].map(i => add(mo, i)), hd = heute();
   const zellen = tage5.map(d => { const a = (S.einstellungen.find(x => x.id === 'aufsicht')?.map || {})[aufsichtSchluessel(d, p.nach)]; return `<td class="wr-pause${d === hd ? ' heute' : ''}">${a ? `<span class="wr-aufs">${esc(a)}</span>` : ''}</td>`; }).join('');
-  return `<tr class="wr-p"><th scope="row" class="wr-z">Pause <span>${esc(z.von)} – ${esc(z.bis)}</span></th>${zellen}</tr>`;
+  return `<tr class="wr-p"><th scope="row" class="wr-z">Pause ${esc(z.von)}–${esc(z.bis)}</th>${zellen}</tr>`;
 }
 /* Wochenraster wie im Stundenplan: Zeilen Stunden mit Uhrzeit, Spalten Mo–Fr, oben Termine und Notizen */
 function wochenRasterHtml(mo, out, kSel, T) {
   const hd = heute(), {beginn} = zeiten(), tage5 = [0, 1, 2, 3, 4].map(i => add(mo, i));
   const maxStd = Math.max(6, ...out.map(o => (o.r.std || 0) + (o.r.len || 1) - 1));
-  const kopf = `<tr><th scope="col" class="wr-z"><span class="sr">Stunde</span></th>${tage5.map(d => { const x = T[d] || {t: 'vor'}; return `<th scope="col"${d === hd ? ' class="heute"' : ''}><b>${WT[wd(d)]}</b><span>${P(d).getDate()}.${P(d).getMonth() + 1}.</span>${x.t === 'fe' || x.t === 'ft' ? `<em>${esc(x.n || '')}</em>` : ''}</th>`; }).join('')}</tr>`;
+  const kopf = `<tr><th scope="col" class="wr-z"><span class="sr">Stunde</span></th>${tage5.map(d => { const x = T[d] || {t: 'vor'}, t5 = tagKopf(d, hd, x); return `<th scope="col"${t5.heute ? ' class="heute"' : ''}><b class="wd">${WT[wd(d)]}</b><span class="dt">${P(d).getDate()}.${P(d).getMonth() + 1}.</span>${t5.heute ? '<em class="wr-heute">heute</em>' : ''}${t5.ferien !== null ? `<em class="wr-ferien">${esc(t5.ferien)}</em>` : ''}</th>`; }).join('')}</tr>`;
   /* Keine Termin- oder Notizzeile. Pausen stehen als eigene Zeilen zwischen den Stunden. */
   const {dauer} = zeiten(), pausen = pausenAus(zeiten());
   const zeilen = Array.from({length: maxStd}, (_, i) => i + 1).map(std => {
@@ -211,8 +213,8 @@ function wochenplanHtml(mo, out, kSel, T) {
     const body = x.t === 'sch' && l.length ? `<div class="wslots">${l.map(o => slotHtml(o, kSel)).join('')}</div>` : '<div class="wleer">Kein Unterricht</div>';
     cols += `<section class="wcol${d === hd ? ' heute' : ''}" aria-label="${esc(WT[wd(d)])}, ${esc(langD(d))}"><div class="wdk"><b>${WT[wd(d)]}</b><span>${P(d).getDate()}.${P(d).getMonth() + 1}.</span>${d === hd ? '<span class="tag blue">heute</span>' : ''}${feiertag}</div>${body}</section>`;
   }
-  const zus = wochenZusammenfassung(out.map(o => ({aus: planAus(o), it: o.it, geplant: istGeplant(o)})));
-  return `<section class="panel wplan" aria-label="Wochenplan">${kopf}${leg}<p class="wsum${zus.leer ? ' leer' : ''}" aria-live="polite">${esc(zus.text)}</p><div class="wcols">${cols}</div>${wochenRasterHtml(mo, out, kSel, T)}</section>`;
+  const zus = wochenZusammenfassung(zahlenVon(out));
+  return `<section class="panel wplan" aria-label="Wochenplan">${kopf}<div class="wlegzeile">${leg}<p class="wsum${zus.leer ? ' leer' : ''}" aria-live="polite">${esc(zus.text)}</p></div><div class="wcols">${cols}</div>${wochenRasterHtml(mo, out, kSel, T)}</section>`;
 }
 function renderWocheInnen() {
   const mo = wocheStart(), sjW = wocheSj(mo), T = tage(sjInfo(sjW));
@@ -221,11 +223,11 @@ function renderWocheInnen() {
   $('wHead').classList.add('neu'); $('wStats').hidden = false;
   $('wEyebrow').textContent = ''; $('wSub').textContent = '';
   $('wTitel').innerHTML = `Meine Woche <span class="range">${esc(zeitraum(mo))}</span>`;
-  const zaehl = out.filter(o => !planAus(o));
+  const zahl = zahlenVon(out);
   fuelleKennzahlen($('wStats'), [
-    {wert: sumL(zaehl.map(o => o.r)), label: 'Wochenstunden', akzent: true},
-    {wert: sumL(zaehl.filter(o => o.it && (o.it.typ === 'sa' || o.it.typ === 'ka')).map(o => o.r)), label: 'Leistungsnachweise diese Woche'},
-    {wert: sumL(zaehl.filter(o => !istGeplant(o)).map(o => o.r)), label: 'Noch nicht geplant', akzent: true, zahlAkzent: true},
+    {wert: zahl.stunden, label: 'Wochenstunden', akzent: true},
+    {wert: zahl.ln, label: 'Leistungsnachweise diese Woche'},
+    {wert: zahl.offen, label: 'Noch nicht geplant', akzent: true, zahlAkzent: true},
   ]);
   /* Ohne Klassen in diesem Schuljahr bleibt der Wochenplan mit Pfeilen sichtbar, nur mit Leerzustand und Hinweis */
   const hinweis = sel.length ? '' : `<div class="panel wleerhinweis"><p class="hint" style="margin:0">Für das Schuljahr ${esc(sjLabel(sjW))} gibt es noch keine Klassen. Unter Einrichtung › Klassen lassen sie sich anlegen.</p></div>`;
