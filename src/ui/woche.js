@@ -12,7 +12,8 @@ import {openForm} from './ical.js';
 import {verlaufDlg} from './ki.js';
 import {lnWochen} from './ln.js';
 import {themenVon} from './material.js';
-import {TYPEN, WT, zeiten} from './planung.js';
+import {TYPEN, WT, farbe, zeiten} from './planung.js';
+import {farbeCss} from '../core/planung-farben.js';
 import {put} from './speicher.js';
 import {merk, planSetzen} from './verschieben.js';
 
@@ -161,6 +162,32 @@ function slotHtml(o, kSel) {
     const aria = `${stdName(r)}, ${fach}${kSel ? '' : ', Klasse ' + k.name}${ln ? ', ' + TYPEN[it.typ].n : ''}, ${ok ? 'geplant' : it ? 'nicht geplant' : 'nicht geplant, noch nicht verplant'}. Öffnet die Stundenplanung.`;
   return `<button type="button" class="slot ${ok ? 'ok' : 'no'}" data-act="wSlot" data-v="${esc(k.id + '|' + key(r))}" aria-label="${esc(aria)}"><span class="sh">${esc(stdName(r))}</span><span class="ss">${esc(fach)}</span>${kl ? `<span class="sc">${kl}</span>` : ''}${thema ? `<span class="sti">${esc(kurzT(thema, 60))}</span>` : ''}<span class="sst"><span aria-hidden="true">${ok ? '✓' : '!'}</span> ${ok ? 'Geplant' : 'Offen, nicht geplant'}</span>${ln ? '<span class="sln">Leistungsnachweis</span>' : ''}</button>`;
 }
+/* Eine Stunde im Raster: Klasse als Etikett, darunter Stundenthema, Farbe vom Lernbereich */
+function wzHtml(o, kSel) {
+  const {k, r, it} = o, kl = kSel ? '' : esc(k.name), fach = fachName(k.fach);
+  if (planAus(o)) return `<div class="wz aus"><span class="wzk">${kl || esc(fach)}</span><b>${esc(o.aus || it?.titel || 'Fällt aus')}</b></div>`;
+  const ok = istGeplant(o), c = it?.themaId && (it.typ === 'stoff' || it.typ === 'uebung') ? farbe(k, it.themaId) : null;
+  const titel = it && it.titel && it.typ !== 'puffer' ? it.titel : 'Noch nicht verplant';
+  const stil = c ? ` style="--c:${c};background:${farbeCss(c, .14)}"` : '';
+  const aria = `${stdName(r)}, ${fach}${kSel ? '' : ', Klasse ' + k.name}, ${titel}. Öffnet die Stundenplanung.`;
+  return `<button type="button" class="wz ${ok ? 'ok' : 'no'}"${stil} data-act="wSlot" data-v="${esc(k.id + '|' + key(r))}" aria-label="${esc(aria)}"><span class="wzk">${kl || esc(fach)}</span><b>${esc(kurzT(titel, 70))}</b></button>`;
+}
+/* Wochenraster wie im Stundenplan: Zeilen Stunden mit Uhrzeit, Spalten Mo–Fr, oben Termine und Notizen */
+function wochenRasterHtml(mo, out, kSel, T, tm) {
+  const hd = heute(), {beginn} = zeiten(), tage5 = [0, 1, 2, 3, 4].map(i => add(mo, i));
+  const maxStd = Math.max(6, ...out.map(o => (o.r.std || 0) + (o.r.len || 1) - 1));
+  const kopf = `<tr><th scope="col" class="wr-z"><span class="sr">Stunde</span></th>${tage5.map(d => { const x = T[d] || {t: 'vor'}; return `<th scope="col"${d === hd ? ' class="heute"' : ''}><b>${WT[wd(d)]}</b><span>${P(d).getDate()}.${P(d).getMonth() + 1}.</span>${x.t === 'fe' || x.t === 'ft' ? `<em>${esc(x.n || '')}</em>` : ''}</th>`; }).join('')}</tr>`;
+  const termine = `<tr class="wr-tm"><th scope="row" class="wr-z">Termine &amp; Notizen</th>${tage5.map(d => {
+    const x = T[d] || {t: 'vor'}, tt = tm.filter(t => t.von <= d && (t.bis || t.von) >= d);
+    const notes = [x.t === 'fe' || x.t === 'ft' ? `<span class="tag ${x.t === 'ft' ? 'red' : ''}">${esc(x.n)}</span>` : '', ...tt.map(t => `<span class="tag ${ARTEN[t.art]?.aus ? 'red' : 'amber'}">${esc(t.titel)}</span>`), d === sjInfo(wocheSj(mo)).hj ? '<span class="tag blue">Zwischenzeugnis</span>' : ''].filter(Boolean).join(' ');
+    return `<td>${notes}</td>`;
+  }).join('')}</tr>`;
+  const zeilen = Array.from({length: maxStd}, (_, i) => i + 1).map(std => `<tr><th scope="row" class="wr-z"><b>${std}. Std.</b>${beginn[std - 1] ? `<span>${esc(beginn[std - 1])}</span>` : ''}</th>${tage5.map(d => {
+    const x = T[d] || {t: 'vor'}, l = x.t === 'sch' ? out.filter(o => o.r.d === d && o.r.std === std) : [];
+    return `<td>${l.map(o => wzHtml(o, kSel)).join('')}</td>`;
+  }).join('')}</tr>`).join('');
+  return `<div class="wras"><table class="wr" aria-label="Wochenraster"><thead>${kopf}</thead><tbody>${termine}${zeilen}</tbody></table></div>`;
+}
 function wochenplanHtml(mo, out, kSel, T, tm) {
   const hd = heute(), sj = sjInfo(wocheSj(mo));
   const kopf = `<div class="wkopf"><button type="button" class="btn wpf" data-act="wk" data-v="-1" aria-label="Vorige Woche">‹</button><div class="wkw"><span class="kwl">KW ${kw(mo)}</span><span class="zr">${esc(zeitraum(mo))}</span></div><button type="button" class="btn wpf" data-act="wk" data-v="1" aria-label="Nächste Woche">›</button><button type="button" class="btn" data-act="wk" data-v="0" aria-label="Zur aktuellen Woche springen"${mo === aktWoche() ? ' aria-current="date"' : ''}>Heute</button></div>`;
@@ -172,7 +199,7 @@ function wochenplanHtml(mo, out, kSel, T, tm) {
     const body = x.t === 'sch' && l.length ? `<div class="wslots">${l.map(o => slotHtml(o, kSel)).join('')}</div>` : '<div class="wleer">Kein Unterricht</div>';
     cols += `<section class="wcol${d === hd ? ' heute' : ''}" aria-label="${esc(WT[wd(d)])}, ${esc(langD(d))}"><div class="wdk"><b>${WT[wd(d)]}</b><span>${P(d).getDate()}.${P(d).getMonth() + 1}.</span>${d === hd ? '<span class="tag blue">heute</span>' : ''}</div>${notes ? `<div class="wdn">${notes}</div>` : ''}${body}</section>`;
   }
-  return `<section class="panel wplan" aria-label="Wochenplan">${kopf}${leg}<div class="wcols">${cols}</div></section>`;
+  return `<section class="panel wplan" aria-label="Wochenplan">${kopf}${leg}<div class="wcols">${cols}</div>${wochenRasterHtml(mo, out, kSel, T, tm)}</section>`;
 }
 function renderWocheInnen() {
   const mo = wocheStart(), sjW = wocheSj(mo), T = tage(sjInfo(sjW));
