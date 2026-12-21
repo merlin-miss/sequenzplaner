@@ -23,7 +23,7 @@ describe('Inhaltsbreite', () => {
     expect(css).not.toMatch(/#v-[a-z]+ \.wrap\{[^}]*padding-inline/);
   });
   it('jede Seite nutzt den gemeinsamen Container', () => {
-    for (const v of ['woche', 'stundenplan', 'planung', 'kalender', 'einrichtung']) {
+    for (const v of ['woche', 'planung', 'kalender', 'einrichtung']) {
       expect(html).toMatch(new RegExp(`id="v-${v}"><div class="wrap`));
     }
   });
@@ -61,9 +61,8 @@ describe('Kennzahl-Karten', () => {
     expect(css).not.toMatch(/\.stat:nth-child/);
     expect(css).not.toMatch(/\.stat\.offen/);
   });
-  it('Woche, Stundenplan und Planung nutzen die Komponente, die Kopfzeile stapelt Titel und Karten', () => {
-    for (const id of ['wStats', 'spStats', 'sqStats']) expect(html).toMatch(new RegExp(`class="kennzahlen" id="${id}"`));
-    expect(html).toMatch(/class="head neu" id="spHead"/);
+  it('Woche und Planung nutzen die Komponente, die Kopfzeile stapelt Titel und Karten', () => {
+    for (const id of ['wStats', 'sqStats']) expect(html).toMatch(new RegExp(`class="kennzahlen" id="${id}"`));
     expect(html).toMatch(/class="head neu" id="sqHead"/);
   });
 });
@@ -89,6 +88,6 @@ describe('Klassenfilter', () => {
     expect(html).not.toMatch(/id="kChips"/);
     expect(html).not.toMatch(/>Klasse<\/span>/);
     expect(css).not.toMatch(/\.ctx\b/);
-    for (const id of ['wKlassen', 'spKlassen', 'sqKlassen', 'kKlassen']) expect(html).toMatch(new RegExp(`id="${id}"`));
+    for (const id of ['wKlassen', 'sqKlassen', 'kKlassen']) expect(html).toMatch(new RegExp(`id="${id}"`));
   });
 });

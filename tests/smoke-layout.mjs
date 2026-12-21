@@ -11,7 +11,7 @@ const fehler = [];
 const pruefe = (ok, was) => { if (!ok) fehler.push(was); console.log((ok ? '✓ ' : '✗ ') + was); };
 const ACCENT = 'rgb(224, 71, 91)'; /* #e0475b */
 const LINIE = 'rgb(232, 223, 225)'; /* #e8dfe1 */
-const SEITEN = ['woche', 'stundenplan', 'planung', 'kalender', 'einrichtung'];
+const SEITEN = ['woche', 'planung', 'kalender', 'einrichtung'];
 
 const b = await chromium.launch();
 const p = await b.newPage({viewport: {width: 1402, height: 900}});
@@ -63,14 +63,14 @@ pruefe(kz.length === 3 && kz.every(k => k.spalten === 3), 'Kennzahlen: drei glei
 /* Klassenfilter: aktiver Chip, „Alle Klassen“ ist ohne Auswahl aktiv, die Kopfzeile „Klasse“ ist weg */
 const aktiv = async v => p.evaluate(v => [...document.querySelectorAll('.view.on .kwahl .chip[aria-pressed=true]')].map(c => c.dataset.v), v);
 pruefe(await p.locator('#ctxRow').count() === 0, 'Keine Kopfzeile „Klasse“ mehr');
-for (const v of ['woche', 'stundenplan', 'planung', 'kalender']) {
+for (const v of ['woche', 'planung', 'kalender']) {
   await p.goto(BASE + '#' + v); await p.waitForTimeout(250);
   const a = await aktiv(v);
   pruefe(a.length === 1, `${v}: genau ein aktiver Chip (${JSON.stringify(a)})`);
 }
-await p.goto(BASE + '#stundenplan'); await p.waitForTimeout(250);
+await p.goto(BASE + '#planung'); await p.waitForTimeout(250);
 await p.click('.view.on .kwahl [data-v=k9a]'); await p.waitForTimeout(250);
-pruefe((await aktiv('stundenplan')).join() === 'k9a', 'Stundenplan: nach Klick auf 9a ist genau dieser Chip aktiv');
+pruefe((await aktiv('planung')).join() === 'k9a', 'Planung: nach Klick auf 9a ist genau dieser Chip aktiv');
 const chip = await p.evaluate(() => {
   const c = document.querySelector('.view.on .kwahl .chip[aria-pressed=true]');
   const cs = getComputedStyle(c);
