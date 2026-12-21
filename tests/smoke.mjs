@@ -166,17 +166,13 @@ for (const v of ['pdf', 'xlsx', 'doc', 'csv', 'json']) {
 }
 const saved = await p.evaluate(() => window.__saved);
 for (const ext of ['pdf', 'xlsx', 'doc', 'csv', 'json']) pruefe(saved.some(([n, s]) => n.endsWith('.' + ext) && s > 1000), `Export ${ext}`);
-/* Alltagsfunktionen: Ausfall mit einem Klick, Vertretungsblatt, Ampel, Wochenübersicht, Raster-PDF, Parallelklassen */
+/* Alltagsfunktionen: Ausfall mit einem Klick, Ampel, Wochenübersicht, Raster-PDF, Parallelklassen */
 await p.click('.view.on [data-v=k9a]'); await p.waitForTimeout(300);
 pruefe(await p.locator('main .stand .sb[class*=amp-]').count() === 1, 'Planung zeigt die Ampel „Ist gegen Soll“');
 await p.locator('main tr:not(.done) [data-act=ist][data-a=weg]').first().evaluate(b => b.click()); await p.waitForTimeout(400);
 pruefe(!await p.locator('#dlg').evaluate(d => d.open) && /fällt aus/.test(await p.textContent('#toast')) && await p.locator('main tr.weg').count() === 1, 'Stundenausfall mit einem Klick, Meldung zum nächsten Leistungsnachweis');
 await p.click('#toast [data-act=undo]'); await p.waitForTimeout(400);
 pruefe(await p.locator('main tr.weg').count() === 0, 'Ausfall lässt sich rückgängig machen');
-await p.locator('main [data-act=vtStunde]').first().evaluate(b => b.click()); await p.waitForTimeout(300);
-pruefe(await p.locator('#dlg').evaluate(d => d.open) && /Vertretungsblatt/.test(await p.innerText('#dlg')), 'Vertretungsblatt-Dialog für eine Stunde');
-await p.locator('#dlg button:text("Speichern und PDF erstellen")').click(); await p.waitForTimeout(1500);
-pruefe((await p.evaluate(() => window.__saved)).some(([n, s]) => /^Vertretung_9a_.*\.pdf$/.test(n) && s > 1000), 'Vertretungsblatt als PDF');
 /* Parallelklasse 9b mit 9a koppeln, dann ändert eine Stunde in 9a auch 9b */
 await p.click('.view.on [data-v=k9b]'); await p.waitForTimeout(300);
 await p.locator('main [data-act=koppeln]').first().click(); await p.waitForTimeout(300);

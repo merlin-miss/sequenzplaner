@@ -38,7 +38,7 @@ export const HILFE = [
     <ul>
       <li><b>Stundenausfall mit einem Klick:</b> in der Woche unter <i>Mehr › Fällt aus</i> (oder in der Planung bei der Stunde). Das geht auch im Voraus, etwa wenn du morgen krank bist. Der Stoff rückt eine Stunde nach, und eine Meldung sagt dir sofort, ob der Prüfungsstoff noch vor die nächste Schulaufgabe passt. Liegt davor ein Puffer, fängt <i>Puffer nutzen</i> den Ausfall auf. <i>Rückgängig</i> oder <i>Zurücknehmen</i> macht alles wieder rückgängig.</li>
       <li><b>Ist gegen Soll:</b> Die Ampel je Klasse steht oben in der Woche und in der Planung. Grün heißt im Plan, Gelb heißt Rückstand, der sich mit den Puffern bis zum Halbjahr aufholen lässt (oder es wird vor dem nächsten Leistungsnachweis knapp), Rot heißt, dass bis zum Halbjahr bzw. Schuljahresende Stunden fehlen. Dazu siehst du, wie viele Stunden bis dahin noch bleiben.</li>
-      <li><b>Vertretungsblatt:</b> <i>Mehr › Vertretungsblatt</i> macht aus einer Stunde eine Seite für die Vertretung: Thema, Ziel, Arbeitsauftrag, Hinweise, Material und Aufgaben, unten Platz für eine Rückmeldung. Bei eigener Abwesenheit (Termin „Fortbildung“) gibt es das für alle betroffenen Stunden auf einmal.</li>
+      <li><b>Vertretung:</b> Bei eigener Abwesenheit (Termin „Fortbildung“) macht der Planer für alle betroffenen Stunden auf einmal ein Blatt für die Vertretung: Thema, Ziel, Arbeitsauftrag, Hinweise, Material und Aufgaben, unten Platz für eine Rückmeldung.</li>
     </ul>
     <p class="hint">Rückstand zählt Ausfälle und nachgeholte Reste, die du eingetragen hast, abzüglich genutzter Puffer. Ausfälle durch Termine im Kalender plant die Sequenz ohnehin neu ein.</p>`],
   ['parallel', 'Parallelklassen', `

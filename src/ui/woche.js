@@ -20,7 +20,7 @@ import {put} from './speicher.js';
 import {merk, planSetzen} from './verschieben.js';
 
 
-/* ---------- Ist-Stand: abhaken, teilweise, ausgefallen ---------- */
+/* ---------- Ist-Stand: abhaken, ausgefallen ---------- */
 const CKSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 export const ckBtn = (k, r) => r.it.ist === 'weg' ? `<button class="ck" aria-pressed="false" disabled aria-label="ausgefallen"></button>` : `<button class="ck" data-act="ist" data-a="ok" data-v="${esc(k.id + '|' + key(r))}" aria-pressed="${!!r.it.gehalten}" title="${r.it.gehalten ? 'Abgehakt. Klicken zum Zurücknehmen' : 'Als gehalten abhaken'}" aria-label="${r.it.gehalten ? 'Abhaken zurücknehmen' : 'Als gehalten abhaken'}">${CKSVG}</button>`;
 function istStand(k, p, Z) {
@@ -54,7 +54,7 @@ export function standHtml(k, p, Z) {
 export async function ist(kid, kk, art) {
   const k = S.klassen.find(x => x.id === kid), p = plan(kid); if (!k || !p) return;
   const r = zuordnen(k, p).rows.find(x => key(x) === kk); if (!r?.it) return;
-  const items = p.items.map(x => ({...x})), it = items.find(x => x.id === r.it.id), i = items.indexOf(it);
+  const items = p.items.map(x => ({...x})), it = items.find(x => x.id === r.it.id);
   if (it.ist === 'weg') return planSetzen(p, items.filter(x => x !== it), 'Ausfall zurückgenommen. Der Stoff rückt wieder nach vorn.');
   if (art === 'reset' || (art === 'ok' && it.gehalten)) {
     const fort = items.find(x => x.vonId === it.id && !x.gehalten);
@@ -63,16 +63,9 @@ export async function ist(kid, kk, art) {
   }
   if (art === 'ok') { it.gehalten = kk; it.ist = 'ok'; return planSetzen(p, items, 'Als gehalten abgehakt.'); }
   if (art === 'weg') return ausfall(k, p, r);
-  const teil = art === 'teil';
-  openForm(teil ? 'Nur teilweise geschafft' : 'Ausgefallen oder anderes gemacht', [{k: 'notiz', l: teil ? 'Was wurde geschafft? (optional)' : 'Was war stattdessen? (optional, z. B. Vertretung, Klassenleiterstunde)', full: true}], {notiz: ''}, async v => {
-    if (teil) {
-      it.gehalten = kk; it.ist = 'teil'; it.istNotiz = v.notiz.trim();
-      items.splice(i + 1, 0, {id: newId('i'), typ: it.typ, themaId: it.themaId, titel: 'Fortsetzung: ' + it.titel.replace(/^Fortsetzung: /, ''), inhalte: it.inhalte || [], ziele: [], nach: true, vonId: it.id, ...(it.verteilt === false ? {verteilt: false} : {})});
-      await planSetzen(p, items, 'Rest wird in der nächsten Stunde nachgeholt, alles danach rückt eine Einheit weiter.');
-    } else {
-      items.unshift({id: newId('i'), typ: 'puffer', titel: v.notiz.trim() || 'Ausgefallen / anderes gemacht', gehalten: kk, ist: 'weg'});
-      await planSetzen(p, items, 'Eingetragen. Der geplante Stoff rückt eine Einheit nach hinten.');
-    }
+  openForm('Ausgefallen oder anderes gemacht', [{k: 'notiz', l: 'Was war stattdessen? (optional, z. B. Vertretung, Klassenleiterstunde)', full: true}], {notiz: ''}, async v => {
+    items.unshift({id: newId('i'), typ: 'puffer', titel: v.notiz.trim() || 'Ausgefallen / anderes gemacht', gehalten: kk, ist: 'weg'});
+    await planSetzen(p, items, 'Eingetragen. Der geplante Stoff rückt eine Einheit nach hinten.');
   });
 }
 /* Stundenausfall mit einem Klick: Platzhalter auf die Stunde, der Stoff rückt nach. Danach sofort zeigen, ob der nächste Leistungsnachweis noch passt. */

@@ -4,6 +4,9 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 
 ## 0.5.0 (in Vorbereitung)
 
+### Stundendetails
+- In den Details einer Stunde entfallen die Knöpfe „Vertretungsblatt“, „Thema kopieren“ und „Nur teilweise geschafft“. Das Vertretungsblatt bei eigener Abwesenheit (Termin „Fortbildung“) bleibt. Schon eingetragene Teil-Stände und Vertretungsblätter bleiben in den Daten und werden angezeigt bzw. mitgeführt.
+
 ### Erster Start
 - Beim ersten Öffnen der leeren App (Web-App und Desktop-Programm) erscheint ein Willkommensfenster mit zwei Wegen: „Neu einrichten“ öffnet den Assistenten „Klasse anlegen und planen“, „Sicherung wiederherstellen“ liest eine Gesamtsicherung ein. Darunter lädt der Link „Lehrplan einer Kollegin oder eines Kollegen schon als Datei?“ eine Lehrplan-Datei (`.sqlehrplan.json`) mit Vorschau und öffnet danach den Assistenten mit Fach, Stufe und Kursart aus der Datei.
 - „Später“ (oder Esc) merkt sich das Gerät: das Fenster kommt nicht von selbst wieder. Auf der leeren Planung steht dann ein Hinweis „Jetzt einrichten“, und unter Hilfe lässt es sich erneut öffnen.
