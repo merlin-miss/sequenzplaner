@@ -30,7 +30,7 @@ Jeder Eintrag einer Sammlung hat ein Feld `id`. Wiederherstellen ergänzt und ü
 - `themen` hat IDs wie `wr-12-ea-1-2` (Fach, Jahrgangsstufe, Kurs, Lernbereich).
 - Ein Thema kann ein optionales Feld `kurzname` haben (höchstens 24 Zeichen). Die Stundenliste zeigt es statt des vollen Namens; fehlt es oder ist es leer, gilt der volle Name (gekürzt, wenn nötig).
 - Jede Stunde (`plaene[].items[]`) hat ein Feld `themaId`: die ID des Lernbereichs (Thema) oder `null`, wenn kein Lernbereich gewählt ist.
-- `einstellungen` mit `{"id": "schema", "version": 2}` markiert den Datenstand. Version 2 ergänzt `themaId: null` bei allen Stunden, die das Feld noch nicht haben (Migration in `src/core/lernbereich.js`). Bestehende Zuordnungen bleiben unverändert; es wird nichts automatisch zugewiesen. Die Migration läuft beim Laden einmal und ist danach ein No-op.
+- `einstellungen` mit `{"id": "schema", "version": 3}` markiert den Datenstand. Version 2 ergänzt `themaId: null` bei allen Stunden, die das Feld noch nicht haben. Version 3 entfernt das Präfix „Lernbereich N: “ aus Stundennamen und kürzt „Übung und Sicherung: …“ auf „Übung und Sicherung“ (Migration in `src/core/lernbereich.js`). Bestehende Zuordnungen bleiben unverändert; es wird nichts automatisch zugewiesen. Die Migration läuft beim Laden einmal und ist danach ein No-op.
 
 Sicherungsdateien enthalten persönliche Planungsdaten und werden nicht eingecheckt (`.gitignore`).
 

@@ -2,7 +2,7 @@
    Alles hängt an data-sw (nicht data-act), damit der zentrale Verteiler in app.js nicht eingreift. */
 import {heute, key, kurzD, newId, stdLabel} from '../core/datum.js';
 import {PFLICHT_ARTEN, STANDARD_ARTEN, artenListe, ersteStunden} from '../core/stundenarten.js';
-import {doppelTeilen, doppelZusammen, lbTitel, lnEinfuegen, lnEntfernen, lnKandidaten, stundenTitel, zuordnen} from '../core/sequenz.js';
+import {doppelTeilen, doppelZusammen, lnEinfuegen, lnEntfernen, lnKandidaten, stundenTitel, zuordnen} from '../core/sequenz.js';
 import {stundeAendern} from '../core/stundentyp.js';
 import {S, plan, thema} from '../core/zustand.js';
 import {$, esc, pk, toast, ui} from './helfer.js';
@@ -77,7 +77,7 @@ function titelEdit(id) {
     const cur = plan(k.id), x = cur?.items.find(y => y.id === id); if (!x) return;
     let neu = {...x, titel: v};
     if (!v) { /* leer = zurück auf das, was die Inhalte (oder der Lernbereich) hergeben */
-      const t = thema(x.themaId); neu = {...x, titel: x.inhalte?.length ? stundenTitel(x.inhalte) : t ? lbTitel(t) : alt};
+      const t = thema(x.themaId); neu = {...x, titel: x.inhalte?.length ? stundenTitel(x.inhalte) : t ? '' : alt};
       if (t && !x.inhalte?.length && x.typ === 'stoff' && (t.inhalte || []).length) neu.verteilt = false;
     } else delete neu.verteilt;
     await planSetzen(cur, cur.items.map(y => y.id === id ? neu : y));

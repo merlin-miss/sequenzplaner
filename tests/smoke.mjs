@@ -63,7 +63,7 @@ for (const kid of ['k9a', 'k10b']) {
   await p.click('.view.on [data-v=k9a]'); await p.waitForTimeout(300);
   const offenN = () => p.locator('.seq tr.offen-v').count();
   const n0 = await offenN();
-  pruefe(n0 > 0 && await p.locator('.seq tr.offen-v .it').first().evaluate(e => /^Lernbereich \d: /.test(e.textContent)), 'Neue Sequenz: Stunden tragen nur den Lernbereich, „noch nicht verteilt“');
+  pruefe(n0 > 0 && await p.locator('.seq tr.offen-v .it').first().evaluate(e => !/Lernbereich/.test(e.textContent)), 'Neue Sequenz: Stundennamen enthalten keinen Lernbereich, „noch nicht verteilt“');
   pruefe(/noch nichts verteilt/.test(await p.innerText('.abd')), 'Abdeckung: noch nichts verteilt, keine Lücken gemeldet');
   const pille = p.locator('.seq .vt:visible').first(); await pille.scrollIntoViewIfNeeded(); await pille.click(); await p.waitForTimeout(300);
   pruefe(await p.locator('dialog.vtdlg[open]').count() === 1 && await p.locator('.vt-c').count() > 0, 'Fenster „Stunden verteilen“ öffnet mit den Inhalten des Lernbereichs');
