@@ -256,7 +256,7 @@ function todoKarte(mo, sel, ks) {
   /* Etikett: Klassenname, bei Alle Klassen auch „Allgemein“; in einer Klassenansicht bleiben allgemeine To-dos ohne Etikett */
   const etikett = x => x.kl ? `<span class="todo-kl ${todoFarbe(ks.find(k => k.id === x.kl))}">${esc(namen.get(x.kl))}</span>` : ui.klasse ? '' : `<span class="todo-kl ${todoFarbe(null)}">Allgemein</span>`;
   const todos = sichtbar.map(x => x.auto
-    ? `<li class="${x.done ? 'done' : ''}"><label><input type="checkbox" data-todo-auto="${esc(x.key)}" ${x.done ? 'checked' : ''}><span>${esc(x.t)}${x.eilt && !x.done ? ' <span class="tag red">diese Woche</span>' : ''}</span></label>${etikett(x)}${x.ank && !x.done ? `<button class="x" style="width:auto;padding:0 8px;font-size:12px" data-act="ankKopie" data-v="${esc(x.ank)}" title="Ankündigungstext kopieren">Text</button>` : ''}</li>`
+    ? `<li class="${x.done ? 'done' : ''}"><label><input type="checkbox" data-todo-auto="${esc(x.key)}" ${x.done ? 'checked' : ''}><span>${esc(x.t)}${x.eilt && !x.done ? ' <span class="tag red">diese Woche</span>' : ''}</span></label>${etikett(x)}</li>`
     : `<li class="${x.done ? 'done' : ''}"><label><input type="checkbox" data-todo="${esc(x.id)}" ${x.done ? 'checked' : ''}><span>${esc(x.t)}</span></label>${etikett(x)}<details class="menu re"><summary class="x" title="Weitere Aktionen" aria-label="Weitere Aktionen für ${esc(x.t)}">⋯</summary><div class="pop"><button type="button" data-act="todoDel" data-v="${esc(x.id)}">Löschen</button></div></details></li>`).join('');
   const kName = ks.find(k => k.id === ui.klasse)?.name;
   const klVor = opts([['', 'Allgemein'], ...ks.map(k => [k.id, kLabel(k)])], todoVorwahl(ui.klasse, ks));
