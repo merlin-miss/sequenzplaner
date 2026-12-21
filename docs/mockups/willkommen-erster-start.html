@@ -42,57 +42,120 @@ input,select{width:100%;border:1px solid var(--line);background:var(--card);bord
 .sk{font-size:13px;color:var(--mut)}
 @media(max-width:560px){.grid{grid-template-columns:1fr}.steps li small{display:none}}
 
+.note{position:relative;z-index:10}
 .app{max-width:980px;margin:0 auto;padding:16px}
 .bar{display:flex;gap:14px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0;font-weight:600;color:var(--mut)}.bar b{color:var(--ink)}
-.ghost{opacity:.35;pointer-events:none;padding:24px 0}.ghost .box{background:var(--card)}
-.scrim{position:fixed;inset:0;background:rgb(34 16 26/.45);display:grid;place-items:center;padding:16px;z-index:5}
-.wel{width:min(560px,100%);background:var(--card);border-radius:var(--r);box-shadow:var(--sh2);overflow:hidden;border:1px solid var(--line)}
-.wel .hero{background:var(--grad);color:#fff;padding:26px 28px}.wel .hero h2{font-size:26px}.wel .hero p{margin:8px 0 0;opacity:.92}
-.wel .in{padding:20px 28px}.wel ol{margin:0;padding:0;list-style:none;display:grid;gap:12px}
-.wel li{display:flex;gap:12px;align-items:flex-start}.wel li i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--blue);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px}
-.wel li b{display:block}.wel li span{color:var(--mut);font-size:14px}
+.ghost{opacity:.35;pointer-events:none;padding:24px 0}
+.scrim{position:fixed;inset:0;background:rgb(34 16 26/.45);display:grid;place-items:center;padding:16px;z-index:5;overflow:auto}
+.wel{width:min(640px,100%);background:var(--card);border-radius:var(--r);box-shadow:var(--sh2);overflow:hidden;border:1px solid var(--line)}
+.wel .hero{background:var(--grad);color:#fff;padding:24px 28px}.wel .hero h2{font-size:26px}.wel .hero p{margin:6px 0 0;opacity:.92}
+.wel .in{padding:20px 28px}
 .wel .df{padding:14px 28px}
-.dim{font-size:13px;color:var(--mut);margin-top:14px}
-.hintbar{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:14px;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
-.hintbar .sp{flex:1}
+.scr{display:none}.scr.on{display:block}
+.opt{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:10px;cursor:pointer;font:inherit;color:inherit}
+.opt:hover{border-color:var(--blue)}.opt.rec{border-color:var(--blue);background:var(--soft)}
+.opt .ic{flex:none;width:44px;height:44px;border-radius:12px;background:var(--pan);display:grid;place-items:center;font-size:22px}.opt.rec .ic{background:var(--grad)}
+.opt b{display:block;font-size:16px}.opt span{display:block;color:var(--mut);font-size:14px}
+.opt .go{margin-left:auto;color:var(--blue);font-size:22px}
+.opt .tag{color:#fff;font-size:11.5px;display:inline-block;background:var(--blue);color:#fff;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700;margin-left:6px;vertical-align:2px}
+.drop{border:1.5px dashed var(--line);border-radius:16px;padding:22px;text-align:center;background:var(--pan);color:var(--mut)}.drop b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}.drop .btn{margin-top:10px}
+.or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px;margin:12px 0}.or:before,.or:after{content:"";flex:1;border-top:1px solid var(--line)}
+textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;background:var(--card)}
+.res{border:1px solid var(--ok-line);background:var(--ok-bg);border-radius:14px;padding:14px 16px}.res h3{font-size:16px;color:var(--ok-ink);margin-bottom:6px}
+.res ul{margin:6px 0 0;padding-left:18px;font-size:14px}.res li{margin:2px 0}
+.back{background:none;border:0;color:var(--mut);cursor:pointer;font-size:14px;padding:0 0 12px}
+.dim{font-size:13px;color:var(--mut);margin:12px 0 0}
+.hintbar{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:14px;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.hintbar .sp{flex:1}
 .hero2{border:1px solid var(--line);border-radius:var(--r);padding:24px;background:var(--card)}.hero2 h2{font-size:22px;margin-bottom:6px}
 .helpitem{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--card);margin-bottom:8px}.helpitem div{flex:1}.helpitem small{display:block;color:var(--mut)}
-.note{position:relative;z-index:10}.pane{display:none}.pane.on{display:block}
+.pane{display:none}.pane.on{display:block}
 </style></head><body>
-<div class="note"><b>Mockup: Willkommen beim ersten Start.</b> Das Fenster erscheint von selbst, wenn es im Schuljahr noch keine Klasse gibt und du es nicht abgelehnt hast. Schalte die Zustände um:
+<div class="note"><b>Mockup: Willkommen beim ersten Start (Version 2).</b> Das Fenster erscheint von selbst, wenn es noch keine Daten gibt. Es bietet drei gleich große Wege an. Klick dich durch: erst eine Karte wählen, dann in den Teilfenstern auf „Datei wählen“ oder „Einlesen“, um das Ergebnis zu sehen.
 <div class="demo"><button data-p="w" aria-pressed="true">1 Erster Start</button><button data-p="s" aria-pressed="false">2 Nach „Später“</button><button data-p="h" aria-pressed="false">3 Hilfe</button></div></div>
 
 <div class="pane on" id="p-w">
  <div class="app"><div class="bar"><b>Sequenzplaner</b><span>Woche</span><span>Stundenplan</span><span>Kalender</span><span>Planung</span></div>
   <div class="ghost"><div class="hero2"><h2>Deine Jahresplanung in vier Schritten</h2><p>Ferien und Feiertage sind schon da …</p></div></div></div>
  <div class="scrim"><div class="wel" role="dialog" aria-label="Willkommen">
-  <div class="hero"><h2>Willkommen im Sequenzplaner</h2><p>In fünf Minuten von der leeren App zur ersten Jahresplanung. Ferien und Feiertage sind schon da.</p></div>
-  <div class="in"><ol>
-   <li><i>1</i><div><b>Klasse und Stundenplan</b><span>Fach, Jahrgangsstufe, Name und deine Stunden in der Woche.</span></div></li>
-   <li><i>2</i><div><b>Lehrplan einlesen</b><span>Kopiere die Lernbereiche von lehrplanplus.bayern.de und füge sie ein. Die App merkt sie sich für dieses Fach und diese Stufe, auch für spätere Klassen. Ohne Lehrplan trägst du Themen selbst ein.</span></div></li>
-   <li><i>3</i><div><b>Leistungsnachweise und Sequenz</b><span>Schulaufgaben, Kurzarbeiten und Stegreifaufgaben festlegen, dann entsteht die Sequenz bis zum letzten Schultag.</span></div></li>
-  </ol>
-  <p class="dim">Alles bleibt auf diesem Gerät. KI ist nie nötig. Du kannst den Assistenten jederzeit unter Hilfe erneut starten.</p></div>
-  <div class="df"><button class="later" data-p="s">Später</button><span class="sp"></span><button class="btn pri">Los geht’s</button></div>
+
+  <div class="scr on" id="s-wahl">
+   <div class="hero"><h2>Willkommen im Sequenzplaner</h2><p>Womit möchtest du anfangen?</p></div>
+   <div class="in">
+    <button class="opt rec" data-s="neu"><div class="ic">✦</div><div><b>Neu anfangen <span class="tag" style="display:inline">empfohlen</span></b><span>Klasse anlegen, Lehrplan einfügen, Sequenz planen lassen.</span></div><div class="go">›</div></button>
+    <button class="opt" data-s="lp"><div class="ic">📖</div><div><b>Lehrplan importieren</b><span>Text von lehrplanplus.bayern.de einfügen oder Datei einer Kollegin oder eines Kollegen laden.</span></div><div class="go">›</div></button>
+    <button class="opt" data-s="bk"><div class="ic">⤓</div><div><b>Sicherung wiederherstellen</b><span>Alle Klassen, Termine und Lehrpläne aus einer Sicherungsdatei, etwa vom Mac aufs Handy.</span></div><div class="go">›</div></button>
+    <p class="dim">Alles bleibt auf diesem Gerät. KI ist nie nötig.</p>
+   </div>
+   <div class="df"><button class="later" data-p="s">Später</button><span class="sp"></span></div>
+  </div>
+
+  <div class="scr" id="s-lp">
+   <div class="hero"><h2>Lehrplan importieren</h2><p>Der Lehrplan gilt für dieses Fach und diese Stufe, auch für spätere Klassen.</p></div>
+   <div class="in">
+    <button class="back" data-s="wahl">‹ Zurück</button>
+    <div id="lp-vor">
+     <div class="drop"><b>Datei hierher ziehen</b>Lehrplan-Datei (.sqlehrplan.json)<br><button class="btn sm" data-show="lp">Datei wählen …</button></div>
+     <div class="or">oder Text einfügen</div>
+     <textarea placeholder="Lernbereiche von lehrplanplus.bayern.de hier einfügen"></textarea>
+     <div style="margin-top:10px"><button class="btn sm" data-show="lp">Text einlesen</button></div>
+    </div>
+    <div id="lp-nach" style="display:none">
+     <div class="res"><h3>✓ Gefunden: Informatik · Jahrgangsstufe 10 · NTG</h3>6 Lernbereiche, 78 Stunden, 41 Kompetenzen
+      <ul><li>Lernbereich 1: Objektorientierte Modellierung</li><li>Lernbereich 2: Algorithmen und Datenstrukturen</li><li>… 4 weitere</li></ul></div>
+     <p class="dim">Fach, Stufe und Kursart stimmen nicht? Dann ändere sie vor dem Speichern.</p>
+    </div>
+   </div>
+   <div class="df"><button class="later" data-p="s">Später</button><span class="sp"></span><button class="btn" id="lp-mehr" style="display:none">Noch einen Lehrplan</button><button class="btn pri" id="lp-ok" style="display:none">Speichern und Klasse anlegen ›</button></div>
+  </div>
+
+  <div class="scr" id="s-bk">
+   <div class="hero"><h2>Sicherung wiederherstellen</h2><p>Deine Daten kommen aus einer Gesamtsicherung zurück.</p></div>
+   <div class="in">
+    <button class="back" data-s="wahl">‹ Zurück</button>
+    <div id="bk-vor">
+     <div class="drop"><b>Sicherungsdatei hierher ziehen</b>Gesamtsicherung (.json), auch aus der alten Artifact-Fassung<br><button class="btn sm" data-show="bk">Datei wählen …</button></div>
+     <p class="dim">Die Sicherung findest du auf dem anderen Gerät unter Einstellungen › Datensicherung › „Gesamtsicherung herunterladen“.</p>
+    </div>
+    <div id="bk-nach" style="display:none">
+     <div class="res"><h3>✓ Sicherung vom 18.12.2026 gelesen</h3>
+      <ul><li>5 Klassen in 2 Schuljahren</li><li>4 Lehrpläne, 3 Sequenzen</li><li>12 Termine, 9 Regeln</li></ul></div>
+     <p class="dim">Beim Wiederherstellen wird nichts gelöscht. Vorhandene Einträge mit gleicher Kennung werden überschrieben, hier ist die App noch leer.</p>
+    </div>
+   </div>
+   <div class="df"><button class="later" data-p="s">Später</button><span class="sp"></span><button class="btn pri" id="bk-ok" style="display:none">Wiederherstellen</button></div>
+  </div>
+
+  <div class="scr" id="s-neu">
+   <div class="hero"><h2>Neu anfangen</h2><p>Gleich öffnet sich der Assistent „Klasse anlegen und planen“.</p></div>
+   <div class="in"><button class="back" data-s="wahl">‹ Zurück</button><p style="margin:0 0 8px">Vier Schritte: Klasse und Stundenplan, Lehrplan, Leistungsnachweise, Sequenz. Den Lehrplan kannst du im zweiten Schritt einfügen; ohne ihn trägst du Themen selbst ein.</p></div>
+   <div class="df"><button class="later" data-p="s">Später</button><span class="sp"></span><button class="btn pri">Assistent starten</button></div>
+  </div>
+
  </div></div>
 </div>
 
 <div class="pane" id="p-s">
  <div class="app"><div class="bar"><b>Sequenzplaner</b><span>Woche</span><span>Stundenplan</span><span>Kalender</span><b style="color:var(--blue)">Planung</b></div>
   <div style="padding-top:16px">
-   <div class="hintbar"><span>Noch keine Klasse angelegt. Der Willkommensdialog erscheint nicht mehr von selbst.</span><span class="sp"></span><button class="btn sm pri">Jetzt einrichten</button></div>
+   <div class="hintbar"><span>Noch nichts eingerichtet. Das Willkommensfenster erscheint nicht mehr von selbst.</span><span class="sp"></span><button class="btn sm pri" data-p="w">Jetzt einrichten</button></div>
    <div class="hero2"><span class="sk">Schuljahr 2026/27</span><h2>Deine Jahresplanung in vier Schritten</h2><p class="lead">Ferien und Feiertage sind schon da, für jedes Fach. Du legst die Klasse an und trägst deine Themen ein, der Planer macht daraus eine Sequenz bis zum letzten Schultag.</p><button class="btn pri">Erste Klasse anlegen und planen</button></div>
   </div></div>
- <p class="note">Der Hinweis bleibt, bis eine Klasse existiert. Er lässt sich nicht wegklicken, damit der Einstieg nicht verloren geht; das Fenster selbst kommt aber nicht wieder.</p>
+ <p class="note">Der Hinweis bleibt, bis es eine Klasse gibt. „Jetzt einrichten“ öffnet dasselbe Fenster wie beim ersten Start.</p>
 </div>
 
 <div class="pane" id="p-h">
  <div class="app"><div class="bar"><b>Hilfe</b></div><div style="padding-top:16px">
-  <div class="helpitem"><div><b>Einrichtung erneut starten</b><small>Öffnet den Assistenten „Klasse anlegen und planen“ mit dem Willkommensfenster.</small></div><button class="btn sm pri">Starten</button></div>
-  <div class="helpitem"><div><b>Lehrplan einfügen</b><small>Lernbereiche von lehrplanplus.bayern.de einlesen</small></div><button class="btn sm">Öffnen</button></div>
+  <div class="helpitem"><div><b>Willkommensfenster erneut öffnen</b><small>Neu anfangen, Lehrplan importieren oder Sicherung wiederherstellen</small></div><button class="btn sm pri" data-p="w">Öffnen</button></div>
   <div class="helpitem"><div><b>So startest du mit deinem Fach</b><small>Kurzanleitung</small></div><button class="btn sm">Lesen</button></div>
  </div></div>
 </div>
 <script>
-document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=b.dataset.p;document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.id==='p-'+p));document.querySelectorAll('.demo button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.p===p))});
+const $=s=>document.querySelector(s);
+function pane(p){document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.id==='p-'+p));document.querySelectorAll('.demo button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.p===p));if(p==='w')scr('wahl')}
+function scr(s){document.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));
+ $('#lp-vor').style.display='';$('#lp-nach').style.display='none';$('#lp-ok').style.display=$('#lp-mehr').style.display='none';
+ $('#bk-vor').style.display='';$('#bk-nach').style.display='none';$('#bk-ok').style.display='none'}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>pane(b.dataset.p));
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>scr(b.dataset.s));
+document.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{const k=b.dataset.show;$('#'+k+'-vor').style.display='none';$('#'+k+'-nach').style.display='';$('#'+k+'-ok').style.display='';if(k==='lp')$('#lp-mehr').style.display=''});
 </script></body></html>
