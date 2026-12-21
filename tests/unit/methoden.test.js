@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {methodenParsen, methodenAlsText, methodenNormieren} from '../../src/core/methoden.js';
+import {methodenParsen, methodenAlsText, methodenNormieren, methodenAbsaetze, methodenAusAbsaetzen, methodenFormatPrompt} from '../../src/core/methoden.js';
 import {readFileSync} from 'node:fs';
 const METHODEN_INFORMATIK = readFileSync(new URL('../../docs/beispiele/methoden-informatik.md', import.meta.url), 'utf8');
 import {sequenzPrompt} from '../../src/core/sequenz-prompt.js';
@@ -38,5 +38,23 @@ describe('sequenzPrompt mit Methoden', () => {
     const t = sequenzPrompt({...d, methoden: 'PRIMM\nDauer: 20–30 Min\nZweck: Lesen'});
     expect(t).toContain('METHODEN'); expect(t).toContain('PRIMM\nDauer: 20–30 Min'); expect(t).toContain('Verwende nur Methoden aus dieser Liste');
     expect(sequenzPrompt(d)).not.toContain('METHODEN'); expect(sequenzPrompt({...d, methoden: ''})).not.toContain('METHODEN');
+  });
+});
+
+describe('Methoden einzeln', () => {
+  const text = 'PRIMM\nDauer: 20 Min\nZweck: Lesen vor Schreiben.\n\nBlitzlicht\nDauer: 3 Min';
+  it('Absätze → Methoden mit Name und Beschreibung', () => {
+    expect(methodenAbsaetze(text)).toEqual([{name: 'PRIMM', beschreibung: 'Dauer: 20 Min\nZweck: Lesen vor Schreiben.'}, {name: 'Blitzlicht', beschreibung: 'Dauer: 3 Min'}]);
+    expect(methodenAbsaetze('  \n ')).toEqual([]);
+  });
+  it('Hin und zurück ändert den Text nicht', () => { expect(methodenAusAbsaetzen(methodenAbsaetze(text))).toBe(text); });
+  it('Leerzeilen in der Beschreibung bleiben in einer Methode, leerer Name entfällt', () => {
+    const t = methodenAusAbsaetzen([{name: 'A', beschreibung: 'x\n\ny'}, {name: ' ', beschreibung: 'z'}]);
+    expect(t).toBe('A\nx\ny'); expect(methodenAbsaetze(t)).toHaveLength(1);
+  });
+  it('Format-Prompt erklärt das Format und nennt das Fach', () => {
+    const p = methodenFormatPrompt('Informatik');
+    expect(p).toContain('für das Fach Informatik'); expect(p).toContain('Dauer:'); expect(p).toContain('Leerzeile'); expect(p).toContain('BEISPIEL');
+    expect(methodenFormatPrompt()).not.toContain('für das Fach');
   });
 });

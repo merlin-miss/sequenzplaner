@@ -1307,3 +1307,7 @@ dialog.willkommen form.wk{margin:0;padding:0}
 /* Methoden je Fach (Einrichtung › Methoden) */
 dialog.medlg{width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
 .medlg textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);color:var(--ink);resize:vertical}
+.me-in p{margin:3px 0;font-size:13.5px;line-height:1.45}
+.me-acts{margin:8px 0 0}
+#meList .fl-fach{margin-bottom:10px}
+#meList .lv-lb>summary .lv-tt{flex:1;min-width:0}
