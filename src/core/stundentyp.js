@@ -3,15 +3,17 @@
 import {artFuer, artStandard} from './stundenarten.js';
 import {lernbereichOptionen} from './lernbereich.js';
 
-/* feste Breite aller Stundentyp-Tags, auch in der Bearbeitung */
+/* feste Breite aller Stundentyp-Tags, auch im Auswahlfenster */
 export const TYP_BREITE = 128;
+/* Tag ohne Lernbereich: neutral */
+export const TYP_NEUTRAL = 'background:#f3f1f1;color:#6b5f63';
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /* Stundentyp-Tag als Schaltfläche: feste Breite, zentriert, einzeilig, Ellipsis; voller Name im Tooltip und im aria-label */
 export function typTagHtml({txt, stil = '', id, aktiv = false}) {
   const voll = String(txt ?? '');
   const style = `${stil};width:${TYP_BREITE}px;text-align:center;box-sizing:border-box`;
-  return `<button type="button" class="tag typtag" style="${esc(style)}" data-sw="art" data-v="${esc(id)}" aria-haspopup="true" aria-expanded="${aktiv}" title="${esc(voll)}" aria-label="Stundentyp: ${esc(voll)}. Bearbeiten">${esc(voll)}</button>`;
+  return `<button type="button" class="tag typtag" style="${esc(style)}" data-sw="art" data-v="${esc(id)}" aria-haspopup="dialog" aria-expanded="${aktiv}" title="${esc(voll)}" aria-label="Stundentyp: ${esc(voll)}. Bearbeiten">${esc(voll)}</button>`;
 }
 /* Nicht anklickbares Typ-Tag (z. B. „fällt aus“) mit derselben Breite */
 export function typTagText({txt, stil = ''}) {
@@ -19,10 +21,19 @@ export function typTagText({txt, stil = ''}) {
   return `<span class="tag typtag" style="${esc(style)}" title="${esc(txt)}">${esc(txt)}</span>`;
 }
 
-/* Lernbereich-Anzeige in der Zeile: nur Anzeige, kein Klickziel, kein Stift */
-export function lernbereichAnzeige({thema, farbe, kurz}) {
-  if (!thema) return `<span class="lbchip leer" title="Kein Lernbereich">+ Lernbereich</span>`;
-  return `<span class="lbchip" title="${esc(thema.titel)}"><i class="lbd" style="background:${esc(farbe)}" aria-hidden="true"></i><span class="lbt">${esc(kurz)}</span></span>`;
+/* Inhalt des Auswahlfensters am Stundentyp: links der Stundentyp, rechts der Lernbereich.
+   typ: {editierbar, optionen: [{id, name}], wert}; lb: [{id, label, voll, farbe}] mit „Kein Lernbereich“ (id null) zuletzt;
+   aktuell: angezeigter Lernbereich oder null. Gibt HTML zurück, ohne Zustand. */
+export function lwPanelHtml({id, typ, lb, aktuell}) {
+  const e = esc, sid = e(id);
+  const opt = (cls, attrs, sel, inner) => `<button type="button" class="lw-opt${cls ? ' ' + cls : ''}" ${attrs} aria-pressed="${sel}">${inner}${sel ? '<span class="lw-haken" aria-hidden="true">✓</span>' : ''}</button>`;
+  const links = typ.editierbar
+    ? typ.optionen.map(o => { const sel = o.id === typ.wert; return opt('', `data-sw="lwTyp" data-v="${e(o.id)}" data-id="${sid}" aria-label="Stundentyp: ${e(o.name)}${sel ? ', ausgewählt' : ''}"`, sel, `<span class="lw-name">${e(o.name)}</span>`); }).join('')
+    : `<div class="lw-fest">${e(typ.optionen[0]?.name)}</div>`;
+  const themen = lb.filter(o => o.id).map(o => { const sel = o.id === aktuell; return opt('', `data-sw="lwThema" data-v="${e(o.id)}" data-id="${sid}" title="${e(o.voll)}" aria-label="Lernbereich: ${e(o.voll)}${sel ? ', ausgewählt' : ''}"`, sel, `<i class="lw-punkt" style="background:${e(o.farbe)}" aria-hidden="true"></i><span class="lw-kurz">${e(o.label)}</span>`); }).join('');
+  const kein = opt('lw-kein', `data-sw="lwThema" data-v="" data-id="${sid}" aria-label="Kein Lernbereich${!aktuell ? ', ausgewählt' : ''}"`, !aktuell, `<i class="lw-kreis" aria-hidden="true"></i><span class="lw-kurz">Kein Lernbereich</span>`);
+  return `<div class="lw"><div class="lw-spalte lw-links"><h4 class="lw-h">Stundentyp</h4>${links}<hr class="lw-trenn"><button type="button" class="lw-link" data-sw="artenDlg">Arten anpassen …</button></div>`
+    + `<div class="lw-spalte lw-rechts"><h4 class="lw-h">Lernbereich</h4>${themen}<hr class="lw-trenn">${kein}</div></div>`;
 }
 
 /* Auswahl des Stundentyps in der Bearbeitung. Nur Stunden mit Art (Stoff, Übung) lassen sich ändern;

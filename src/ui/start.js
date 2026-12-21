@@ -72,10 +72,11 @@ const SKELETT = `<form method="dialog" class="wzform" tabindex="-1">
   </div>
 </form>`;
 
-export function startAssistent() {
+export function startAssistent(vorgabe = {}) {
   const L = listen(), dlg = $('dlg');
   const d = {fach: L.faecher[0].k, fachNeu: '', jgst: 8, kurs: L.kurse[0].k, name: 'a', zeitraum: 'jahr', slots: [], wechsel: false, slots2: [],
     lehrplanText: '', themenText: '', von: '', ln: null, lnFuer: ''};
+  Object.assign(d, vorgabe);
   const spec = {};            /* Felder je Schritt, wie zuletzt gebaut */
   let N = 1;
 

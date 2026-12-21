@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup · Willkommen beim ersten Start</title>
+<style>
+:root{color-scheme:light;--bg:#faf6f5;--card:#fff;--ink:#22101a;--mut:#6e5a63;--line:#efe3e5;--pan:#f8eff0;--blue:#e11d48;--violet:#f97316;--grad:linear-gradient(135deg,var(--violet),var(--blue));--ok-bg:#e3f6ec;--ok-line:#9fdcbb;--ok-ink:#17724a;--warn-bg:#fff6e0;--warn-line:#f3d58a;--soft:color-mix(in srgb,var(--blue) 9%,var(--card));--r:20px;--sh2:0 10px 30px -12px rgb(90 20 45/.22),0 2px 6px rgb(15 20 40/.06)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:Sora,Inter,system-ui,sans-serif;margin:0;letter-spacing:-.02em;line-height:1.15}
+.note{max-width:980px;margin:18px auto 0;padding:0 16px;color:var(--mut);font-size:14px}
+.note b{color:var(--ink)}.demo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.demo button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+.demo button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.stage{min-height:70vh;display:grid;place-items:center;padding:20px 12px}
+.dlg{width:min(760px,100%);background:var(--card);border-radius:var(--r);box-shadow:var(--sh2);overflow:hidden;border:1px solid var(--line)}
+.dh{padding:20px 24px 0}.dh h2{font-size:22px}
+.steps{display:flex;gap:6px;margin:16px 0 0;padding:0;list-style:none}
+.steps li{flex:1;font-size:12.5px;font-weight:600;color:var(--mut);border-top:4px solid var(--line);padding-top:7px}
+.steps li.on{color:var(--blue);border-color:var(--blue)}.steps li.done{color:var(--ok-ink);border-color:var(--ok-line)}
+.steps li small{display:block;font-weight:400}
+.db{padding:20px 24px;min-height:360px}.db p.lead{margin:0 0 14px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}.full{grid-column:1/-1}
+label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:4px}
+input,select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:44px}
+.pl{display:grid;grid-template-columns:34px repeat(5,1fr);gap:4px;font-size:12px;color:var(--mut)}
+.pl b{text-align:center;font-weight:600;align-self:center}
+.pl span{height:26px;border-radius:7px;background:var(--pan);border:1px solid var(--line)}.pl span.on{background:var(--grad);border-color:transparent}
+.foto{border:1.5px dashed var(--line);border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;color:var(--mut);font-size:14px;margin-bottom:10px}
+.box{border-radius:14px;padding:14px 16px;border:1px solid var(--line);background:var(--pan);margin-bottom:12px}
+.box.ok{background:var(--ok-bg);border-color:var(--ok-line)}.box.warn{background:var(--warn-bg);border-color:var(--warn-line)}
+.box h3{font-size:16px;margin-bottom:4px}.box p{margin:2px 0 8px;font-size:14px}
+.lb{display:grid;gap:4px;margin:8px 0 0;padding:0;list-style:none;font-size:14px}
+.lb li{display:flex;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px}.lb li i{margin-left:auto;font-style:normal;color:var(--mut)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 16px;min-height:44px;font-weight:600;cursor:pointer}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.btn.pri{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 8px 20px -8px color-mix(in srgb,var(--blue) 70%,transparent)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.ln{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:6px;background:var(--card)}
+.ln .t{font-weight:600}.ln .w{margin-left:auto;color:var(--mut);font-size:14px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:8px}.chk input{width:18px;min-height:0}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.facts span{background:var(--soft);border-radius:12px;padding:8px 14px;font-size:13px;color:var(--mut)}.facts b{display:block;font-size:20px;color:var(--ink)}
+.df{display:flex;gap:8px;padding:14px 24px;border-top:1px solid var(--line);background:var(--pan);align-items:center}.df .sp{flex:1}
+.later{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;font-size:14px}
+.sk{font-size:13px;color:var(--mut)}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.steps li small{display:none}}
+
+.note{position:relative;z-index:10}
+.app{max-width:980px;margin:0 auto;padding:16px}
+.bar{display:flex;gap:14px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0;font-weight:600;color:var(--mut)}.bar b{color:var(--ink)}
+.ghost{opacity:.35;pointer-events:none;padding:24px 0}
+.scrim{position:fixed;inset:0;background:rgb(34 16 26/.45);display:grid;place-items:center;padding:16px;z-index:5;overflow:auto}
+.wel{width:min(640px,100%);background:var(--card);border-radius:var(--r);box-shadow:var(--sh2);overflow:hidden;border:1px solid var(--line)}
+.wel .hero{background:var(--grad);color:#fff;padding:24px 28px}.wel .hero h2{font-size:26px}.wel .hero p{margin:6px 0 0;opacity:.92}
+.wel .in{padding:20px 28px}
+.wel .df{padding:14px 28px}
+.scr{display:none}.scr.on{display:block}
+.opt{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:10px;cursor:pointer;font:inherit;color:inherit}
+.opt:hover{border-color:var(--blue)}.opt.rec{border-color:var(--blue);background:var(--soft)}
+.opt .ic{flex:none;width:44px;height:44px;border-radius:12px;background:var(--pan);display:grid;place-items:center;font-size:22px}.opt.rec .ic{background:var(--grad)}
+.opt b{display:block;font-size:16px}.opt span{display:block;color:var(--mut);font-size:14px}
+.opt .go{margin-left:auto;color:var(--blue);font-size:22px}
+.opt .tag{color:#fff;font-size:11.5px;display:inline-block;background:var(--blue);color:#fff;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700;margin-left:6px;vertical-align:2px}
+.drop{border:1.5px dashed var(--line);border-radius:16px;padding:22px;text-align:center;background:var(--pan);color:var(--mut)}.drop b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}.drop .btn{margin-top:10px}
+.or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px;margin:12px 0}.or:before,.or:after{content:"";flex:1;border-top:1px solid var(--line)}
+textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;background:var(--card)}
+.res{border:1px solid var(--ok-line);background:var(--ok-bg);border-radius:14px;padding:14px 16px}.res h3{font-size:16px;color:var(--ok-ink);margin-bottom:6px}
+.res ul{margin:6px 0 0;padding-left:18px;font-size:14px}.res li{margin:2px 0}
+.back{background:none;border:0;color:var(--mut);cursor:pointer;font-size:14px;padding:0 0 12px}
+.dim{font-size:13px;color:var(--mut);margin:12px 0 0}
+.hintbar{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:14px;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.hintbar .sp{flex:1}
+.hero2{border:1px solid var(--line);border-radius:var(--r);padding:24px;background:var(--card)}.hero2 h2{font-size:22px;margin-bottom:6px}
+.helpitem{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--card);margin-bottom:8px}.helpitem div{flex:1}.helpitem small{display:block;color:var(--mut)}
+.mini{margin:6px 0 0;padding-left:18px;color:var(--mut);font-size:14px}.mini li{margin:1px 0}.link{background:none;border:0;padding:0;color:var(--blue);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}.lnk{margin:14px 0 0;font-size:14px}.pane{display:none}.pane.on{display:block}
+</style></head><body>
+<div class="note"><b>Mockup: Willkommen beim ersten Start (Version 3).</b> Das Fenster erscheint von selbst, wenn es noch keine Daten gibt. Es bietet zwei Wege an, dazu den Link für einen vorhandenen Lehrplan. „Neu einrichten“ öffnet den Assistenten (hier nicht gezeichnet, siehe klasse-anlegen-assistent.html). In den Teilfenstern auf „Datei wählen“ klicken, um das Ergebnis zu sehen.
+<div class="demo"><button data-p="w" aria-pressed="true">1 Erster Start</button><button data-p="s" aria-pressed="false">2 Nach „Später“</button><button data-p="h" aria-pressed="false">3 Hilfe</button></div></div>
+
+<div class="pane on" id="p-w">
+ <div class="app"><div class="bar"><b>Sequenzplaner</b><span>Woche</span><span>Stundenplan</span><span>Kalender</span><span>Planung</span></div>
+  <div class="ghost"><div class="hero2"><h2>Deine Jahresplanung in vier Schritten</h2><p>Ferien und Feiertage sind schon da …</p></div></div></div>
+ <div class="scrim"><div class="wel" role="dialog" aria-label="Willkommen">
+
+  <div class="scr on" id="s-wahl">
+   <div class="hero"><h2>Willkommen im Sequenzplaner</h2><p>Wie möchtest du starten?</p></div>
+   <div class="in">
+    <button class="opt rec" data-s="neu"><div class="ic">✦</div><div><b>Neu einrichten <span class="tag" style="display:inline">empfohlen</span></b><span>In vier Schritten zur ersten Jahresplanung:</span>
+      <ol class="mini"><li>Klasse und Stundenplan</li><li>Lehrplan einlesen</li><li>Leistungsnachweise</li><li>Sequenz</li></ol></div><div class="go">›</div></button>
+    <button class="opt" data-s="bk"><div class="ic">⤓</div><div><b>Sicherung wiederherstellen</b><span>Alle Daten aus einer Sicherungsdatei zurückholen.</span></div><div class="go">›</div></button>
+    <p class="dim lnk">Lehrplan einer Kollegin oder eines Kollegen schon als Datei? <button class="link" data-s="lp">Jetzt importieren</button></p>
+    <p class="dim">Alles bleibt auf diesem Gerät. KI ist nie nötig.</p>
+   </div>
+   <div class="df"><button class="later" data-p="s">Später</button><span class="sp"></span></div>
+  </div>
+
+  <div class="scr" id="s-lp">
+   <div class="hero"><h2>Lehrplan importieren</h2><p>Er gilt für dieses Fach und diese Stufe, auch für spätere Klassen.</p></div>
+   <div class="in">
+    <button class="back" data-s="wahl">‹ Zurück</button>
+    <div id="lp-vor">
+     <div class="drop"><b>Datei hierher ziehen</b>Lehrplan-Datei (.sqlehrplan.json)<br><button class="btn sm" data-show="lp">Datei wählen …</button></div>
+     <p class="dim">Den Text von lehrplanplus.bayern.de fügst du im Assistenten ein, sobald Fach und Stufe feststehen.</p>
+    </div>
+    <div id="lp-nach" style="display:none">
+     <div class="res"><h3>✓ Gefunden: 6 Lernbereiche, 78 Stunden, 41 Kompetenzen</h3>
+      <ul><li>Lernbereich 1: Objektorientierte Modellierung</li><li>Lernbereich 2: Algorithmen und Datenstrukturen</li><li>… 4 weitere</li></ul></div>
+     <div class="grid" style="margin-top:12px">
+      <div><label>Fach</label><select><option>Informatik</option></select></div>
+      <div><label>Jahrgangsstufe</label><select><option>10</option></select></div>
+      <div class="full"><label>Kursart</label><select><option>NTG</option></select></div>
+     </div>
+     <p class="dim">Stimmt das? Die Angaben stammen aus der Datei und sind hier änderbar.</p>
+    </div>
+   </div>
+   <div class="df"><button class="later" data-p="s">Später</button><span class="sp"></span><button class="btn pri" id="lp-ok" style="display:none">Speichern und weiter zum Assistenten ›</button></div>
+  </div>
+
+  <div class="scr" id="s-bk">
+   <div class="hero"><h2>Sicherung wiederherstellen</h2><p>Deine Daten kommen aus einer Gesamtsicherung zurück.</p></div>
+   <div class="in">
+    <button class="back" data-s="wahl">‹ Zurück</button>
+    <div id="bk-vor">
+     <div class="drop"><b>Sicherungsdatei hierher ziehen</b>Gesamtsicherung (.json), auch aus der alten Artifact-Fassung<br><button class="btn sm" data-show="bk">Datei wählen …</button></div>
+     <p class="dim">Eine Sicherung erzeugst du unter Einstellungen › Datensicherung › „Gesamtsicherung herunterladen“.</p>
+    </div>
+    <div id="bk-nach" style="display:none">
+     <div class="res"><h3>✓ Sicherung vom 18.12.2026 gelesen</h3>
+      <ul><li>5 Klassen in 2 Schuljahren</li><li>4 Lehrpläne, 3 Sequenzen</li><li>12 Termine, 9 Regeln</li></ul></div>
+     <p class="dim">Beim Wiederherstellen wird nichts gelöscht. Vorhandene Einträge mit gleicher Kennung werden überschrieben, hier ist die App noch leer.</p>
+    </div>
+   </div>
+   <div class="df"><button class="later" data-p="s">Später</button><span class="sp"></span><button class="btn pri" id="bk-ok" style="display:none">Wiederherstellen</button></div>
+  </div>
+
+ </div></div>
+</div>
+
+<div class="pane" id="p-s">
+ <div class="app"><div class="bar"><b>Sequenzplaner</b><span>Woche</span><span>Stundenplan</span><span>Kalender</span><b style="color:var(--blue)">Planung</b></div>
+  <div style="padding-top:16px">
+   <div class="hintbar"><span>Noch nichts eingerichtet. Das Willkommensfenster erscheint nicht mehr von selbst.</span><span class="sp"></span><button class="btn sm pri" data-p="w">Jetzt einrichten</button></div>
+   <div class="hero2"><span class="sk">Schuljahr 2026/27</span><h2>Deine Jahresplanung in vier Schritten</h2><p class="lead">Ferien und Feiertage sind schon da, für jedes Fach. Du legst die Klasse an und trägst deine Themen ein, der Planer macht daraus eine Sequenz bis zum letzten Schultag.</p><button class="btn pri">Erste Klasse anlegen und planen</button></div>
+  </div></div>
+ <p class="note">Der Hinweis bleibt, bis es eine Klasse gibt. „Jetzt einrichten“ öffnet dasselbe Fenster wie beim ersten Start.</p>
+</div>
+
+<div class="pane" id="p-h">
+ <div class="app"><div class="bar"><b>Hilfe</b></div><div style="padding-top:16px">
+  <div class="helpitem"><div><b>Willkommensfenster erneut öffnen</b><small>Neu einrichten oder Sicherung wiederherstellen</small></div><button class="btn sm pri" data-p="w">Öffnen</button></div>
+  <div class="helpitem"><div><b>So startest du mit deinem Fach</b><small>Kurzanleitung</small></div><button class="btn sm">Lesen</button></div>
+ </div></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+function pane(p){document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.id==='p-'+p));document.querySelectorAll('.demo button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.p===p));if(p==='w')scr('wahl')}
+function scr(s){document.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));
+ $('#lp-vor').style.display='';$('#lp-nach').style.display='none';$('#lp-ok').style.display='none';
+ $('#bk-vor').style.display='';$('#bk-nach').style.display='none';$('#bk-ok').style.display='none'}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>pane(b.dataset.p));
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>scr(b.dataset.s));
+document.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{const k=b.dataset.show;$('#'+k+'-vor').style.display='none';$('#'+k+'-nach').style.display='';$('#'+k+'-ok').style.display=''});
+</script></body></html>
