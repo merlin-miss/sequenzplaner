@@ -42,10 +42,10 @@ describe('Stundenarten', () => {
 });
 
 describe('Stunden verteilen', () => {
-  it('neue Klasse: jede Unterrichtsstunde trägt nur den Lernbereich und gilt als nicht verteilt', () => {
+  it('neue Klasse: jede Unterrichtsstunde hat keinen Lernbereich im Titel und gilt als nicht verteilt', () => {
     const {p} = neuerPlan('k9a'), st = p.items.filter(x => x.typ === 'stoff');
     expect(st.length).toBeGreaterThan(0);
-    expect(st.every(x => x.verteilt === false && x.inhalte.length === 0 && /^Lernbereich \d: /.test(x.titel))).toBe(true);
+    expect(st.every(x => x.verteilt === false && x.inhalte.length === 0 && x.titel === '')).toBe(true);
     expect(unverteilt(p.items, st[0].themaId)).toBe(true);
   });
   it('stundenTitel nimmt die Köpfe der Inhalte, ohne Fachbegriffe', () => {
@@ -65,7 +65,7 @@ describe('Stunden verteilen', () => {
     const neu = verteilenAnwenden(items, t, [{id: items[0].id, inhalte: ['A: x']}, {id: items[1].id, inhalte: ['B'], eigen: true, titel: 'Mein Titel'}, {id: items[2].id, inhalte: []}]);
     expect(neu[0]).toMatchObject({titel: 'A', inhalte: ['A: x']}); expect('verteilt' in neu[0]).toBe(false);
     expect(neu[1].titel).toBe('Mein Titel');
-    expect(neu[2]).toMatchObject({verteilt: false, titel: 'Lernbereich 2: Wirtschaft', inhalte: ['Fachbegriffe: f1']});
+    expect(neu[2]).toMatchObject({verteilt: false, titel: '', inhalte: ['Fachbegriffe: f1']});
     expect(unverteilt(neu, 't')).toBe(true);
   });
   it('eigene Themen ohne Inhalte haben nichts zu verteilen', () => {
