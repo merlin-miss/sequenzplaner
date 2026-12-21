@@ -1142,14 +1142,13 @@ dialog.vtdlg[open]{display:flex;flex-direction:column}
 
 /* Lernbereich in der Stundenliste: kompakter Chip mit Farbpunkt, einzeilig; Stift daneben */
 .pl-art{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0}
-.pl-tab td.pl-t .pl-art>.tag{flex:0 0 auto;white-space:nowrap;max-width:none;overflow:visible}
+.pl-tab td.pl-t .pl-art>.tag{flex:0 0 auto;white-space:nowrap;max-width:none;overflow:hidden;text-overflow:ellipsis}
 .pl-art>.lbgruppe,.pl-art>.lbchip{flex:0 1 auto;min-width:0}
 .lbgruppe{display:inline-flex;align-items:center;gap:2px;max-width:100%;min-width:0}
 .lbchip[aria-expanded=true]{border-color:var(--ink)}
 .lbchip{display:inline-flex;align-items:center;gap:6px;max-width:170px;min-height:28px;padding:3px 8px;border:1px solid var(--rand,#e3dcdf);border-radius:999px;background:#fff;font:inherit;font-size:12px;line-height:1.2;color:var(--ink);cursor:pointer;white-space:nowrap}
 .lbchip .lbt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .lbchip.leer{color:#6b5f63;border-style:dashed}
-.lbchip:hover,.lbchip:focus-visible,.lbstift:hover,.lbstift:focus-visible{background:var(--pan)}
 .lbd{display:inline-block;flex:0 0 10px;width:10px;height:10px;border-radius:50%}
 .lbstift{display:inline-grid;place-items:center;width:26px;height:26px;border:0;border-radius:8px;background:none;color:#6b5f63;cursor:pointer;font-size:13px;flex:0 0 auto}
 .vp.lbmenu button{font-size:14px}
@@ -1213,3 +1212,12 @@ dialog.vtdlg[open]{display:flex;flex-direction:column}
 #v-woche .wr .wr-z span{white-space:nowrap}
 /* Pausenzeile: Wort „Pause“ und darunter die Zeit */
 #v-woche .wr tr.wr-p th span{display:block;font-size:11px;color:var(--mut,#6b5f63)}
+
+/* Stundentyp-Tags: feste Breite, zentriert, einzeilig, Ellipsis (Breite im Markup, auch in der Bearbeitung) */
+.tag.typtag{display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+/* Bearbeitung in der Zeile: Typ und Lernbereich nebeneinander */
+.pl-bearb{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;min-width:0}
+.pl-bearb select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:4px 6px;background:var(--card);color:var(--ink);min-width:0}
+.pl-bearb select[data-bf=typ]{flex:0 0 128px;width:128px}
+.pl-bearb select[data-bf=thema]{flex:1 1 0;min-width:90px;max-width:none}
+.pl-bearb .arten-knopf{flex:0 0 auto;min-height:0;width:30px;padding:0;justify-content:center}
