@@ -90,7 +90,7 @@ export function dienstAusFormular(v, alt = null, heuteD = '') {
     start: wieder ? v.start : '',
     ende: wieder ? v.ende : '',
     tage: wieder ? [...v.tage].map(Number).sort((a, b) => a - b) : [],
-    uhrzeit: v.uhrzeit || '',
+    pause: Number(v.pause) || 0,
     erstellt: alt?.erstellt || heuteD
   };
 }
@@ -98,8 +98,8 @@ export function dienstAusFormular(v, alt = null, heuteD = '') {
 /* Termine aller Dienste zwischen zwei Daten (jeweils inklusive), nach Datum, Uhrzeit und Name sortiert */
 export function dienstEintraege(von, bis) {
   const out = [];
-  for (const d of S.dienste || []) for (const t of dienstTage(d)) if (t >= von && t <= bis) out.push({d: t, id: d.id, name: d.name, ort: d.ort || '', uhrzeit: d.uhrzeit || ''});
-  return out.sort((a, b) => a.d.localeCompare(b.d) || a.uhrzeit.localeCompare(b.uhrzeit) || a.name.localeCompare(b.name, 'de'));
+  for (const d of S.dienste || []) for (const t of dienstTage(d)) if (t >= von && t <= bis) out.push({d: t, id: d.id, name: d.name, ort: d.ort || '', pause: d.pause || 0});
+  return out.sort((a, b) => a.d.localeCompare(b.d) || (a.pause - b.pause) || a.name.localeCompare(b.name, 'de'));
 }
 
 /* Einträge nach Tag gruppiert: {„JJJJ-MM-TT“: [Eintrag, …]} */

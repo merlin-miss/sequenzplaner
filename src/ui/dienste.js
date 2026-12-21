@@ -1,8 +1,10 @@
 /* Sequenzplaner – Dienste (Einrichtung › Sonstiges): Liste, Dialog zum Anlegen und Bearbeiten, Löschen mit Rückfrage */
 import {heute} from '../core/datum.js';
+import {pausenAus, pauseZeit} from '../core/meine-woche.js';
+import {zeiten} from './planung.js';
 import {DIENST_NAME_MAX, DIENST_ORT_MAX, dienstAusFormular, dienstFehler, dienstListe, dienstRegel, dienstVorschau, terminTage} from '../core/dienste.js';
 import {S} from '../core/zustand.js';
-import {$, esc, toast} from './helfer.js';
+import {$, esc, opts, toast} from './helfer.js';
 import {closeDlg} from './ical.js';
 import {wochentagDatum} from '../core/kalender.js';
 import {del, put} from './speicher.js';
@@ -10,7 +12,14 @@ import {render} from './ansichten.js';
 
 const WT = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr'], WT_LANG = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'];
 const anz = n => `${n} ${n === 1 ? 'Termin' : 'Termine'}`;
-const zeitOrt = d => [d.uhrzeit ? d.uhrzeit + ' Uhr' : '', d.ort].filter(Boolean).join(' · ');
+/* Pausen aus den Zeiteinstellungen: Stunde nach der Pause und Zeitfenster. Die Zeit wird jedes Mal neu berechnet. */
+const pausenListe = () => { const z = zeiten(); return pausenAus(z).map(p => ({nach: p.nach, ...pauseZeit(z.beginn, z.dauer, p)})); };
+/* „Pause 09:30–09:45“, leer ohne Pause oder wenn die Pause nicht mehr existiert */
+export function pauseText(nach) {
+  const p = nach ? pausenListe().find(x => x.nach === Number(nach)) : null;
+  return p ? `Pause ${p.von}–${p.bis}` : '';
+}
+const zeitOrt = d => [pauseText(d.pause), d.ort].filter(Boolean).join(' · ');
 
 /* ---------- Liste im Abschnitt „Sonstiges“ ---------- */
 export function renderDienste() {
@@ -38,7 +47,7 @@ const q = (form, id) => form.querySelector('#' + id);
 function lese(form) {
   state.name = q(form, 'd-name').value;
   state.ort = q(form, 'd-ort').value;
-  state.uhrzeit = q(form, 'd-zeit').value;
+  state.pause = q(form, 'd-pause').value;
   if (state.typ === 'einmalig') state.datum = q(form, 'd-datum').value;
   else {
     state.start = q(form, 'd-start').value;
@@ -69,8 +78,8 @@ function formHtml(neu) {
     <div class="dienstfeld" data-feld="name"><label class="lbl" for="d-name">Name des Dienstes</label><input id="d-name" type="text" maxlength="${DIENST_NAME_MAX}" value="${esc(state.name)}" placeholder="z. B. Pausenaufsicht Hof"></div>
     <div class="dienstfeld"><span class="lbl" id="d-art-l">Termin-Art</span><div class="dpill" role="group" aria-labelledby="d-art-l">${art}</div></div>
     ${zeitraum}
-    <div class="dzeile"><div class="dienstfeld" data-feld="uhrzeit"><label class="lbl" for="d-zeit">Uhrzeit (optional)</label><input type="time" id="d-zeit" value="${esc(state.uhrzeit)}"></div>
-    <div class="dienstfeld" data-feld="ort"><label class="lbl" for="d-ort">Ort (optional)</label><input id="d-ort" type="text" maxlength="${DIENST_ORT_MAX}" value="${esc(state.ort)}" placeholder="z. B. Pausenhof Nord"></div></div>
+    <div class="dienstfeld" data-feld="pause"><label class="lbl" for="d-pause">Pause (optional)</label><select id="d-pause">${opts([['', 'keine feste Pause'], ...pausenListe().map(p => [String(p.nach), `nach der ${p.nach}. Stunde · ${p.von}–${p.bis}`])], String(state.pause || ''))}</select></div>
+    <div class="dienstfeld" data-feld="ort"><label class="lbl" for="d-ort">Ort (optional)</label><input id="d-ort" type="text" maxlength="${DIENST_ORT_MAX}" value="${esc(state.ort)}" placeholder="z. B. Pausenhof Nord"></div>
     <div class="acts dfoot"><button class="btn pri" value="save">Dienst speichern</button><button class="btn" value="x">Abbrechen</button>${neu ? '' : '<button class="btn red" value="del" style="margin-left:auto">Löschen</button>'}</div>
   </form>`;
 }
@@ -107,8 +116,8 @@ function zeichne(focusSel) {
 export function dienstDlg(d) {
   alt = d || null;
   state = d
-    ? {typ: d.typ, name: d.name, ort: d.ort || '', uhrzeit: d.uhrzeit || '', datum: d.datum || '', start: d.start || '', ende: d.ende || '', tage: [...(d.tage || [])]}
-    : {typ: 'einmalig', name: '', ort: '', uhrzeit: '', datum: heute(), start: heute(), ende: '', tage: []};
+    ? {typ: d.typ, name: d.name, ort: d.ort || '', pause: d.pause || 0, datum: d.datum || '', start: d.start || '', ende: d.ende || '', tage: [...(d.tage || [])]}
+    : {typ: 'einmalig', name: '', ort: '', pause: 0, datum: heute(), start: heute(), ende: '', tage: []};
   const dl = $('dlg'); dl.className = 'dienstdlg';
   dl.innerHTML = formHtml(!d);
   verdrahte(dl.querySelector('form'));

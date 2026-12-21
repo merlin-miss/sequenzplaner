@@ -3,6 +3,7 @@ import {TAGE, add, key, stdLabel} from '../core/datum.js';
 import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
 import {dienstEintraege} from '../core/dienste.js';
+import {pauseText} from './dienste.js';
 import {plan} from '../core/zustand.js';
 import {render} from './ansichten.js';
 import {exportZeilen, speichern} from './export.js';
@@ -46,7 +47,7 @@ function icsGanztags(ks, sj, stamp) {
   for (const f of sj.ferien) ev.push(mk(`fe-${f.von}`, f.von, f.bis, f.n, 'Ferien'));
   for (const f of sj.ft) if (f.aktiv) ev.push(mk(`ft-${f.d}`, f.d, f.d, f.n, 'Feiertag'));
   for (const t of termineSj(ui.sj)) if (ks.some(k => betrifft(t, k))) ev.push(mk(`tm-${t.id}`, t.von, t.bis || t.von, t.titel + ((t.klassen || []).length ? ' (' + ks.filter(k => t.klassen.includes(k.id)).map(kLabel).join(', ') + ')' : ''), 'Termin'));
-  for (const e of dienstEintraege(sj.start, sj.ende)) ev.push(mk(`ds-${e.id}-${e.d}`, e.d, e.d, e.name + (e.uhrzeit ? ' · ' + e.uhrzeit + ' Uhr' : '') + (e.ort ? ' · ' + e.ort : ''), 'Dienst'));
+  for (const e of dienstEintraege(sj.start, sj.ende)) ev.push(mk(`ds-${e.id}-${e.d}`, e.d, e.d, e.name + (e.pause ? ' · ' + pauseText(e.pause) : '') + (e.ort ? ' · ' + e.ort : ''), 'Dienst'));
   return ev;
 }
 const icsCal = (name, farbe, evs) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Sequenzplaner//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + icsE(name), 'X-WR-TIMEZONE:Europe/Berlin', ...(farbe ? ['X-APPLE-CALENDAR-COLOR:' + farbe] : []), ...VTZ, ...evs.flat(), 'END:VCALENDAR'].map(icsFold).join('\r\n') + '\r\n';
