@@ -182,9 +182,10 @@ function wzHtml(o, kSel) {
 /* Position der Klasse im Schuljahr, für die Standardfarbe */
 const klassenReihe = k => Math.max(0, klassenSj(k.sj).indexOf(k));
 /* Pausenzeile im Raster: Zeitfenster links, je Tag die Aufsicht als Chip (nur lesen) */
-function pauseZeile(p, mo, beginn, dauer) {
+function pauseZeile(p, mo, beginn, dauer, dAm) {
   const z = pauseZeit(beginn, dauer, p), tage5 = [0, 1, 2, 3, 4].map(i => add(mo, i)), hd = heute();
-  const zellen = tage5.map(d => { const a = (S.einstellungen.find(x => x.id === 'aufsicht')?.map || {})[aufsichtSchluessel(d, p.nach)]; return `<td class="wr-pause${d === hd ? ' heute' : ''}">${a ? `<span class="wr-aufs">${esc(a)}</span>` : ''}</td>`; }).join('');
+  const zellen = tage5.map(d => { const a = (S.einstellungen.find(x => x.id === 'aufsicht')?.map || {})[aufsichtSchluessel(d, p.nach)]; const dl = (dAm[d] || []).filter(e => e.pause === p.nach).map(e => `<span class="wr-dienst">${esc(e.name)}</span>`).join('');
+    return `<td class="wr-pause${d === hd ? ' heute' : ''}">${a ? `<span class="wr-aufs">${esc(a)}</span>` : ''}${dl}</td>`; }).join('');
   return `<tr class="wr-p"><th scope="row" class="wr-z">Pause<span>${esc(z.von)}–${esc(z.bis)}</span></th>${zellen}</tr>`;
 }
 /* Wochenraster wie im Stundenplan: Zeilen Stunden mit Uhrzeit, Spalten Mo–Fr, oben Termine und Notizen */
@@ -192,15 +193,14 @@ function wochenRasterHtml(mo, out, kSel, T, dAm) {
   const hd = heute(), {beginn} = zeiten(), tage5 = [0, 1, 2, 3, 4].map(i => add(mo, i));
   const maxStd = Math.max(6, ...out.map(o => (o.r.std || 0) + (o.r.len || 1) - 1));
   const kopf = `<tr><th scope="col" class="wr-z"><span class="sr">Stunde</span></th>${tage5.map(d => { const x = T[d] || {t: 'vor'}, t5 = tagKopf(d, hd, x); return `<th scope="col"${t5.heute ? ' class="heute"' : ''}><b class="wd">${WT[wd(d)]}</b><span class="dt">${P(d).getDate()}.${P(d).getMonth() + 1}.</span>${t5.heute ? '<em class="wr-heute">heute</em>' : ''}${t5.ferien !== null ? `<em class="wr-ferien">${esc(t5.ferien)}</em>` : ''}</th>`; }).join('')}</tr>`;
-  /* Dienste stehen oben, eine Zeile für die Woche (ohne feste Stunde). Pausen stehen als eigene Zeilen zwischen den Stunden. */
-  const dienstZeile = Object.keys(dAm).length ? `<tr class="wr-dn"><th scope="row" class="wr-z"><b>Dienste</b></th>${tage5.map(d => `<td class="wr-tag wr-dn-z">${dAm[d] ? dienstHtml(dAm[d]) : ''}</td>`).join('')}</tr>` : '';
+  /* Pausen stehen als eigene Zeilen zwischen den Stunden; Dienste erscheinen in der Pause, nach der sie liegen. */
   const {dauer} = zeiten(), pausen = pausenAus(zeiten());
-  const zeilen = dienstZeile + Array.from({length: maxStd}, (_, i) => i + 1).map(std => {
+  const zeilen = Array.from({length: maxStd}, (_, i) => i + 1).map(std => {
     const zeile = `<tr><th scope="row" class="wr-z"><b>${std}. Std.</b>${beginn[std - 1] ? `<span>${esc(beginn[std - 1])} – ${esc(plusMinuten(beginn[std - 1], dauer))}</span>` : ''}</th>${tage5.map(d => {
       const x = T[d] || {t: 'vor'}, l = x.t === 'sch' ? out.filter(o => o.r.d === d && o.r.std === std) : [], cls = ['wr-tag', (x.t === 'fe' || x.t === 'ft') ? 'ferien' : '', d === hd ? 'heute' : ''].filter(Boolean).join(' ');
       return `<td class="${cls}">${l.map(o => wzHtml(o, kSel)).join('')}</td>`;
     }).join('')}</tr>`;
-    const nach = pausen.filter(p => p.nach === std).map(p => pauseZeile(p, mo, beginn, dauer)).join('');
+    const nach = pausen.filter(p => p.nach === std).map(p => pauseZeile(p, mo, beginn, dauer, dAm)).join('');
     return zeile + nach;
   }).join('');
   return `<div class="wras"><table class="wr" aria-label="Wochenraster"><thead>${kopf}</thead><tbody>${zeilen}</tbody></table></div>`;

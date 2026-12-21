@@ -78,7 +78,7 @@ function formHtml(neu) {
     <div class="dienstfeld" data-feld="name"><label class="lbl" for="d-name">Name des Dienstes</label><input id="d-name" type="text" maxlength="${DIENST_NAME_MAX}" value="${esc(state.name)}" placeholder="z. B. Pausenaufsicht Hof"></div>
     <div class="dienstfeld"><span class="lbl" id="d-art-l">Termin-Art</span><div class="dpill" role="group" aria-labelledby="d-art-l">${art}</div></div>
     ${zeitraum}
-    <div class="dienstfeld" data-feld="pause"><label class="lbl" for="d-pause">Pause (optional)</label><select id="d-pause">${opts([['', 'keine feste Pause'], ...pausenListe().map(p => [String(p.nach), `nach der ${p.nach}. Stunde · ${p.von}–${p.bis}`])], String(state.pause || ''))}</select></div>
+    <div class="dienstfeld" data-feld="pause"><label class="lbl" for="d-pause">Pause (optional)</label><select id="d-pause">${opts([['', 'Bitte Pause wählen'], ...pausenListe().map(p => [String(p.nach), `nach der ${p.nach}. Stunde · ${p.von}–${p.bis}`])], String(state.pause || ''))}</select></div>
     <div class="dienstfeld" data-feld="ort"><label class="lbl" for="d-ort">Ort (optional)</label><input id="d-ort" type="text" maxlength="${DIENST_ORT_MAX}" value="${esc(state.ort)}" placeholder="z. B. Pausenhof Nord"></div>
     <div class="acts dfoot"><button class="btn pri" value="save">Dienst speichern</button><button class="btn" value="x">Abbrechen</button>${neu ? '' : '<button class="btn red" value="del" style="margin-left:auto">Löschen</button>'}</div>
   </form>`;
@@ -91,10 +91,10 @@ function fehlerZeigen(form, fehler) {
   let erst = null;
   for (const [feld, msg] of Object.entries(fehler)) {
     const box = form.querySelector(`[data-feld="${feld}"]`); if (!box) continue;
-    const el = box.querySelector('input, [data-dtag]') || box;
+    const el = box.querySelector('input, select, [data-dtag]') || box;
     const p = document.createElement('p'); p.className = 'fehl'; p.setAttribute('role', 'alert'); p.textContent = msg;
     box.appendChild(p);
-    if (el.matches('input')) { el.classList.add('ungueltig'); el.setAttribute('aria-invalid', 'true'); }
+    if (el.matches('input, select')) { el.classList.add('ungueltig'); el.setAttribute('aria-invalid', 'true'); }
     erst = erst || el;
   }
   erst?.focus?.({preventScroll: true});

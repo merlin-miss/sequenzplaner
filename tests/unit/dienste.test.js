@@ -8,8 +8,8 @@ const sjOhneFerien = (ferien = []) => [{id: '2026-27', start: '2026-09-14', ende
 
 beforeEach(() => { leeren(); S.schuljahre = sjOhneFerien(); S.dienste = []; });
 
-const wied = (o = {}) => ({id: 'd1', name: 'Pausenaufsicht', ort: '', typ: 'wiederholend', start: '2026-09-14', ende: '2026-09-30', tage: [1, 3], pause: 0, erstellt: '2026-12-21', ...o});
-const einm = (o = {}) => ({id: 'd2', name: 'Schulfest-Aufbau', ort: '', typ: 'einmalig', datum: '2026-09-18', start: '', ende: '', tage: [], pause: 0, erstellt: '2026-12-21', ...o});
+const wied = (o = {}) => ({id: 'd1', name: 'Pausenaufsicht', ort: '', typ: 'wiederholend', start: '2026-09-14', ende: '2026-09-30', tage: [1, 3], pause: 2, erstellt: '2026-12-21', ...o});
+const einm = (o = {}) => ({id: 'd2', name: 'Schulfest-Aufbau', ort: '', typ: 'einmalig', datum: '2026-09-18', start: '', ende: '', tage: [], pause: 2, erstellt: '2026-12-21', ...o});
 
 describe('Termine eines wiederholenden Dienstes', () => {
   it('erzeugt für Mo und Mi zwischen 14.09. und 30.09.2026 genau sechs Termine (Beispiel aus der Spezifikation)', () => {
@@ -65,22 +65,25 @@ describe('Schultag', () => {
 
 describe('Validierung', () => {
   it('meldet alle Fehler zugleich', () => {
-    expect(dienstFehler({typ: 'einmalig', name: '  ', datum: ''})).toEqual({name: 'Bitte einen Namen eingeben', datum: 'Bitte ein Datum wählen'});
+    expect(dienstFehler({typ: 'einmalig', name: '  ', datum: ''})).toEqual({name: 'Bitte einen Namen eingeben', datum: 'Bitte ein Datum wählen', pause: 'Bitte eine Pause wählen'});
     expect(dienstFehler({typ: 'wiederholend', name: '', start: '', ende: '', tage: []})).toEqual({
-      name: 'Bitte einen Namen eingeben', start: 'Bitte ein Startdatum wählen', ende: 'Bitte ein Enddatum wählen', tage: 'Bitte mindestens einen Wochentag wählen'
+      name: 'Bitte einen Namen eingeben', pause: 'Bitte eine Pause wählen', start: 'Bitte ein Startdatum wählen', ende: 'Bitte ein Enddatum wählen', tage: 'Bitte mindestens einen Wochentag wählen'
     });
   });
   it('verlangt ein Enddatum am oder nach dem Startdatum', () => {
-    expect(dienstFehler({typ: 'wiederholend', name: 'X', start: '2026-09-30', ende: '2026-09-14', tage: [1]})).toEqual({ende: 'Das Enddatum muss nach dem Startdatum liegen'});
-    expect(dienstFehler({typ: 'wiederholend', name: 'X', start: '2026-09-14', ende: '2026-09-14', tage: [1]})).toEqual({});
+    expect(dienstFehler({typ: 'wiederholend', name: 'X', pause: 2, start: '2026-09-30', ende: '2026-09-14', tage: [1]})).toEqual({ende: 'Das Enddatum muss nach dem Startdatum liegen'});
+    expect(dienstFehler({typ: 'wiederholend', name: 'X', pause: 2, start: '2026-09-14', ende: '2026-09-14', tage: [1]})).toEqual({});
+  });
+  it('verlangt eine Pause', () => {
+    expect(dienstFehler(wied({pause: 0}))).toEqual({pause: 'Bitte eine Pause wählen'});
   });
   it('ist gültig, wenn alles stimmt; ein Dienst ohne Termin bleibt speicherbar', () => {
     expect(dienstFehler(wied())).toEqual({});
-    expect(dienstFehler({typ: 'einmalig', name: 'X', datum: '2026-09-19'})).toEqual({});
+    expect(dienstFehler({typ: 'einmalig', name: 'X', pause: 2, datum: '2026-09-19'})).toEqual({});
   });
   it('begrenzt Name und Ort auf 80 Zeichen', () => {
-    expect(dienstFehler({typ: 'einmalig', name: 'a'.repeat(81), datum: '2026-09-18'}).name).toBe('Höchstens 80 Zeichen');
-    expect(dienstFehler({typ: 'einmalig', name: 'X', ort: 'o'.repeat(81), datum: '2026-09-18'}).ort).toBe('Höchstens 80 Zeichen');
+    expect(dienstFehler({typ: 'einmalig', name: 'a'.repeat(81), pause: 2, datum: '2026-09-18'}).name).toBe('Höchstens 80 Zeichen');
+    expect(dienstFehler({typ: 'einmalig', name: 'X', pause: 2, ort: 'o'.repeat(81), datum: '2026-09-18'}).ort).toBe('Höchstens 80 Zeichen');
   });
 });
 
