@@ -4,7 +4,7 @@
 import {FAECHER_LISTE} from './fachvorlagen.js';
 /* plaene {id = Klassen-ID, items:[{id, typ, titel, …, gehalten (abgehakt), mat (vorbereitet), geplant (fertig geplant, boolean, fehlt = nicht geplant), ablauf (optional {einstieg, erarbeitung, sicherung, uebung} als Text)}]} */
 /* operatoren: je Fach eine PDF-Operatorenliste {id = Fach-Kürzel, fach, name, groesse, daten (Base64), hochgeladen} */
-/* dienste {id, name, ort, typ: einmalig | wiederholend, datum | start, ende, tage [1–5], uhrzeit, erstellt} (Termine: src/core/dienste.js) */
+/* dienste {id, name, ort, typ: einmalig | wiederholend, datum | start, ende, tage [1–5], pause (Stunde nach der Pause, 0 = keine), erstellt} (Termine: src/core/dienste.js) */
 export const COLL = ['klassen', 'termine', 'regeln', 'schuljahre', 'einstellungen', 'themen', 'plaene', 'material', 'operatoren', 'dienste'];
 export const ARTEN = {
   fahrt: {n: 'Klassenfahrt / Exkursion', c: 'red', aus: true},

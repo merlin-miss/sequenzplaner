@@ -8,8 +8,8 @@ const sjOhneFerien = (ferien = []) => [{id: '2026-27', start: '2026-09-14', ende
 
 beforeEach(() => { leeren(); S.schuljahre = sjOhneFerien(); S.dienste = []; });
 
-const wied = (o = {}) => ({id: 'd1', name: 'Pausenaufsicht', ort: '', typ: 'wiederholend', start: '2026-09-14', ende: '2026-09-30', tage: [1, 3], uhrzeit: '', erstellt: '2026-12-21', ...o});
-const einm = (o = {}) => ({id: 'd2', name: 'Schulfest-Aufbau', ort: '', typ: 'einmalig', datum: '2026-09-18', start: '', ende: '', tage: [], uhrzeit: '', erstellt: '2026-12-21', ...o});
+const wied = (o = {}) => ({id: 'd1', name: 'Pausenaufsicht', ort: '', typ: 'wiederholend', start: '2026-09-14', ende: '2026-09-30', tage: [1, 3], pause: 0, erstellt: '2026-12-21', ...o});
+const einm = (o = {}) => ({id: 'd2', name: 'Schulfest-Aufbau', ort: '', typ: 'einmalig', datum: '2026-09-18', start: '', ende: '', tage: [], pause: 0, erstellt: '2026-12-21', ...o});
 
 describe('Termine eines wiederholenden Dienstes', () => {
   it('erzeugt für Mo und Mi zwischen 14.09. und 30.09.2026 genau sechs Termine (Beispiel aus der Spezifikation)', () => {
@@ -86,8 +86,8 @@ describe('Validierung', () => {
 
 describe('Speichern', () => {
   it('bildet den Datensatz aus den Formularwerten und behält Kennung und Erstellungsdatum', () => {
-    const r = dienstAusFormular({typ: 'wiederholend', name: ' Pausenaufsicht ', ort: 'Hof', start: '2026-09-14', ende: '2026-09-30', tage: [3, 1], uhrzeit: '08:00', datum: '2026-01-01'}, wied({erstellt: '2026-01-02'}), '2026-12-21');
-    expect(r).toMatchObject({id: 'd1', name: 'Pausenaufsicht', ort: 'Hof', typ: 'wiederholend', datum: '', tage: [1, 3], uhrzeit: '08:00', erstellt: '2026-01-02'});
+    const r = dienstAusFormular({typ: 'wiederholend', name: ' Pausenaufsicht ', ort: 'Hof', start: '2026-09-14', ende: '2026-09-30', tage: [3, 1], pause: 2, datum: '2026-01-01'}, wied({erstellt: '2026-01-02'}), '2026-12-21');
+    expect(r).toMatchObject({id: 'd1', name: 'Pausenaufsicht', ort: 'Hof', typ: 'wiederholend', datum: '', tage: [1, 3], pause: 2, erstellt: '2026-01-02'});
   });
   it('speichert bei einmaligen Diensten keine Wochentage', () => {
     const r = dienstAusFormular({typ: 'einmalig', name: 'X', datum: '2026-09-18', start: '2026-09-01', ende: '2026-09-30', tage: [1]}, null, '2026-12-21');
@@ -109,10 +109,10 @@ describe('Wochentage-Text', () => {
 
 describe('Anzeige in Woche und Kalender', () => {
   it('liefert die Termine eines Zeitraums, nach Datum sortiert', () => {
-    S.dienste = [wied(), einm({uhrzeit: '08:00', ort: 'Aula'})];
+    S.dienste = [wied(), einm({pause: 2, ort: 'Aula'})];
     const e = dienstEintraege('2026-09-14', '2026-09-18');
     expect(e.map(x => x.d)).toEqual(['2026-09-14', '2026-09-16', '2026-09-18']);
-    expect(e[2]).toMatchObject({name: 'Schulfest-Aufbau', uhrzeit: '08:00', ort: 'Aula'});
+    expect(e[2]).toMatchObject({name: 'Schulfest-Aufbau', pause: 2, ort: 'Aula'});
   });
   it('gruppiert nach Tag', () => {
     S.dienste = [wied({ende: '2026-09-16'}), einm({datum: '2026-09-16'})];
