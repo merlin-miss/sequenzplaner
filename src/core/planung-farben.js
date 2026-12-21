@@ -66,3 +66,6 @@ export function farbenNachholenWerte(themen = [], plaene = []) {
   }
   return neu;
 }
+
+/* Stunden ohne Lernbereich im Jahresverlauf: neutrales Segment */
+export const SEG_LEER = '#d9d1d4';

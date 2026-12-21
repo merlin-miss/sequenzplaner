@@ -1,7 +1,7 @@
 /* Sequenzplaner – Sequenzplanung, Lehrplan-Abdeckung (aus app.js ausgelagert) */
 import {partner} from '../core/alltag.js';
 import {MONLANG, P, add, heute, key, kurzD, kurzT, langD, stdLabel, sumL} from '../core/datum.js';
-import {FEST, PALETTE_NAMEN, aufhellen, farbeCss, farbenNachholenWerte, themenFarbe} from '../core/planung-farben.js';
+import {FEST, PALETTE_NAMEN, SEG_LEER, aufhellen, farbeCss, farbenNachholenWerte, themenFarbe} from '../core/planung-farben.js';
 import {kennzahlen, monatOffen, naechsteStunde, segmentArt, themaFuerSegmente, verschiebbar} from '../core/planung-ansicht.js';
 import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
 import {hjsVon, lbNr, lbTitel, lnStandard, offeneThemen as offeneThemenKern, pruef, regelFuer, stdVorschlag, themenFuer, zuordnen} from '../core/sequenz.js';
@@ -11,6 +11,8 @@ import {hatDoppel, klassenSj, stunden, stundenPlan} from '../core/stunden.js';
 import {fuelleKennzahlen, klassenfilter} from './bausteine.js';
 import {LNT, S, allg, plan, thema} from '../core/zustand.js';
 import {koppelText, parallelZu, seqQuellen} from './einrichtung.js';
+import {anzeigeKurz, migriere, SCHEMA} from '../core/lernbereich.js';
+import {TYP_BREITE, lernbereichAnzeige, lernbereichAuswahl, typAuswahl, typTagHtml} from '../core/stundentyp.js';
 import {opEintrag} from './operatoren.js';
 import {istLeer} from '../core/willkommen.js';
 import {$, an, app, esc, fachName, kLabel, kursName, opts, pk, toast, ui} from './helfer.js';
@@ -28,7 +30,7 @@ export const TYPEN = {stoff: {n: 'Unterricht', c: 'blue'}, uebung: {n: 'Übung /
 export const FARBEN = ['#e11d48', '#0891b2', '#7c3aed', '#0d9488', '#c026d3', '#65a30d', '#0284c7', '#9333ea'];
 export const WT = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const DEF_ZEITEN = {beginn: ['08:00', '08:45', '09:45', '10:30', '11:30', '12:15', '13:15', '14:00', '14:45', '15:30'], dauer: 45};
-export const zeiten = () => { const z = S.einstellungen.find(x => x.id === 'zeiten') || {}; return {beginn: DEF_ZEITEN.beginn.map((b, i) => (z.beginn || [])[i] || b), dauer: Number(z.dauer) || DEF_ZEITEN.dauer}; };
+export const zeiten = () => { const z = S.einstellungen.find(x => x.id === 'zeiten') || {}; return {beginn: DEF_ZEITEN.beginn.map((b, i) => (z.beginn || [])[i] || b), dauer: Number(z.dauer) || DEF_ZEITEN.dauer, pausen: Array.isArray(z.pausen) ? z.pausen : undefined}; };
 export const cfgEdit = {};
 
 export function cfgFuer(k) {
@@ -50,6 +52,18 @@ const kurzDz = s => kurzD(s).replace(/(\d+)\.(\d+)\.$/, (_, t, m) => t.padStart(
 /* Themenfarben stehen am Thema (Feld farbe). Fehlende Werte holt farbenNachholen() einmalig nach. */
 const nrVon = id => thema(id)?.farbe;
 const schreibt = new Set();
+/* Einmalige Schema-Anpassung der gespeicherten Daten (siehe core/lernbereich.js). Schreibt nur, wenn das Schema älter ist. */
+export function schemaPruefen() {
+  const v = S.einstellungen.find(x => x.id === 'schema')?.version || 1;
+  if (v >= SCHEMA || schreibt.has('schema')) return;
+  schreibt.add('schema');
+  (async () => {
+    try {
+      for (const p of migriere(S.plaene, v)) await put('plaene', p);
+      await put('einstellungen', {id: 'schema', version: SCHEMA});
+    } finally { schreibt.delete('schema'); }
+  })();
+}
 export function farbenNachholen() {
   for (const [id, nr] of Object.entries(farbenNachholenWerte(S.themen, S.plaene))) {
     const t = thema(id);
@@ -70,8 +84,8 @@ const LEER = `background:transparent;color:${farbeCss(FEST.puffer.text)};border:
 /* Füllung eines Balkensegments: Unterricht und Übung in der Themenfarbe (Übung ohne Thema neutral), Puffer schraffiert */
 function segStil(art, nr) {
   switch (art) {
-    case 'stoff': return `background:${themenFarbe(nr ?? 0).voll}`;
-    case 'uebung': return `background:${nr == null ? FEST.neutral : themenFarbe(nr).voll}`;
+    case 'stoff': return `background:${nr == null ? SEG_LEER : themenFarbe(nr).voll}`;
+    case 'uebung': return `background:${nr == null ? SEG_LEER : themenFarbe(nr).voll}`;
     case 'ka': return `background:${festFarbe(FEST.ka)}`;
     case 'sa': return `background:${festFarbe(FEST.sa)}`;
     case 'puffer': return `background:${PUFFER}`;
@@ -165,6 +179,13 @@ export function sequenzPromptText(k) {
   });
 }
 
+/* Stunde in der Bearbeitung (Typ und Lernbereich über den Stundentyp): nur die ID, die Oberfläche bleibt in der Liste */
+export const bearb = {id: null};
+/* Lernbereich-Anzeige in der Zeile: nur Anzeige, kein Klickziel, kein Stift */
+export function lbChip(k, it) {
+  const t = thema(it.themaId);
+  return lernbereichAnzeige({thema: t, farbe: t ? farbe(k, it.themaId) : '', kurz: t ? anzeigeKurz(t) : ''});
+}
 export function renderSequenz() {
   popZu();
   const k = pk();
@@ -221,7 +242,8 @@ export function renderSequenz() {
     const klick = l.art === 'stoff' ? ` data-act="fTh" data-v="${esc(l.tid)}"` : '', name = l.x.it ? l.x.it.titel : 'nicht verplant';
     const sep = i > 0 && (farbSchl(laeufe[i - 1]) !== farbSchl(l) || laeufe[i - 1].ende !== l.start);
     const titel = l.n === 1 ? kurzD(l.start) + ' ' + stdLabel(l.x) + ': ' + name : name + ': ' + kurzD(l.start) + ' bis ' + kurzD(l.ende) + ' (' + l.n + ' Einheiten)';
-    return `<i class="${l.art}${l.art === 'uebung' ? ' ue' : ''}${l.hj ? ' hjg' : ''}${sep ? ' sep' : ''}${fTh && l.tid !== fTh ? ' dim' : ''}"${klick} style="flex-grow:${l.len};${segStil(l.art, l.nr)}" title="${esc(titel)}"></i>`; }).join('');
+    const titelOhne = l.nr == null && (l.art === 'stoff' || l.art === 'uebung') ? 'Kein Lernbereich · ' + titel : titel;
+    return `<i class="${l.art}${l.art === 'uebung' ? ' ue' : ''}${l.hj ? ' hjg' : ''}${sep ? ' sep' : ''}${fTh && l.tid !== fTh ? ' dim' : ''}"${klick} style="flex-grow:${l.len};${segStil(l.art, l.nr)}" title="${esc(titelOhne)}"></i>`; }).join('');
   const stoffR = rows.filter(y => y.it?.typ === 'stoff' || y.it?.typ === 'uebung'), gehG = sumL(stoffR.filter(y => y.it.gehalten && y.it.ist !== 'weg')), plG = sumL(stoffR);
   const themen = cfg.themen.filter(x => x.on && thema(x.id));
   const legend = `<div class="pl-leg">${themen.map(x => { const ist = sumL(rows.filter(y => y.it?.typ === 'stoff' && y.it.themaId === x.id)), soll = Number(x.std) || 0, aktiv = fTh === x.id;
@@ -260,7 +282,11 @@ export function renderSequenz() {
       : !vorbei && it.typ !== 'sa' && it.typ !== 'ka' && !it.fix ? `<button class="btn sm" data-act="ist" data-a="weg" data-v="${esc(k.id + '|' + key(x))}" title="Der geplante Stoff rückt eine Stunde nach hinten">Fällt aus</button>` : '';
     const vtB = an('vertretung') && it.typ !== 'sa' && it.typ !== 'ka' && it.typ !== 'puffer' ? `<button class="btn sm" data-act="vtStunde" data-v="${esc(k.id + '|' + key(x))}">Vertretungsblatt</button>` : '';
     const lk = it.typ === 'sa' || it.typ === 'ka', cls = ['pl-r', lk ? 'lk' : '', it.verteilt === false ? 'offen-v' : '', it.fix ? 'fix' : '', it.gehalten ? 'done' : '', past ? 'past' : '', key(x) === nxtKey ? 'pl-next' : '', offen.has(it.id) ? 'open' : ''].filter(Boolean).join(' ');
-    const artKnopf = it.typ === 'stoff' || (it.typ === 'uebung' && tids[x.i]) ? `<button type="button" class="tag" style="${tagStil}" data-sw="art" data-v="${esc(it.id)}" aria-haspopup="dialog" aria-expanded="false" title="Art der Stunde ändern">${esc(tagTxt)}</button>` : `<span class="tag" style="${tagStil}">${esc(tagTxt)}</span>`;
+    const bearbeitet = bearb.id === it.id, artKnopf = typTagHtml({txt: tagTxt, stil: tagStil, id: it.id, aktiv: bearbeitet});
+    const ta = typAuswahl(it, arten, erste.has(it.id), tagTxt), lo = lernbereichAuswahl(themenFuer(k));
+    const typSel = `<select data-bf="typ" data-v="${esc(it.id)}" aria-label="Stundentyp"${ta.editierbar ? '' : ' disabled'} style="width:${TYP_BREITE}px">${ta.optionen.map(o => `<option value="${esc(o.id)}"${o.id === ta.wert ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select>`;
+    const lbSel = `<select data-bf="thema" data-v="${esc(it.id)}" aria-label="Lernbereich">${lo.map(o => `<option value="${esc(o.id ?? '')}"${(o.id ?? '') === (it.themaId ?? '') ? ' selected' : ''}${o.id ? ` style="color:${esc(farbe(k, o.id))}"` : ''}>${o.id ? '● ' : ''}${esc(o.label)}</option>`).join('')}</select>`;
+    const editor = `<div class="pl-bearb" role="group" aria-label="Stundentyp und Lernbereich bearbeiten">${typSel}${lbSel}<button type="button" class="btn sm arten-knopf" data-sw="artenDlg" title="Arten anpassen" aria-label="Arten anpassen">⚙</button></div>`;
     const vtPille = it.verteilt === false ? `<button type="button" class="vt vt-n" data-sw="verteilen" data-v="${esc(it.themaId)}" title="Inhalte dieses Lernbereichs auf die Stunden verteilen">noch nicht verteilt</button>` : '';
     const lnWeg = (it.typ === 'sa' || it.typ === 'ka') && it.fix && verschiebbar(x, hd) ? `<button type="button" class="pl-ed" data-sw="lnWeg" data-v="${esc(it.id)}" aria-haspopup="dialog" aria-expanded="false" title="${esc(tagTxt)} entfernen" aria-label="${esc(tagTxt)} entfernen">${SVG_TONNE}</button>` : '';
     /* Doppelstunde teilen / geteilte Einzelstunden wieder zusammenlegen (nur ab heute, nicht für Leistungsnachweise und abgehakte Stunden) */
@@ -268,8 +294,8 @@ export function renderSequenz() {
     const dpKnopf = !past && x.len === 2 && !it.fix && !it.gehalten ? `<button type="button" class="pl-ed" data-sw="teilen" data-v="${key(x)}" title="In zwei Einzelstunden teilen" aria-label="Doppelstunde in zwei Einzelstunden teilen">${SVG_TEILEN}</button>`
       : geteiltPaar ? `<button type="button" class="pl-ed" data-sw="zusammen" data-v="${key(x)}" title="Mit der folgenden Stunde zur Doppelstunde zusammenlegen" aria-label="Mit der folgenden Stunde zur Doppelstunde zusammenlegen">${SVG_ZUSAMMEN}</button>` : '';
     const mk = (it.ziele || []).length ? '<span class="mk" title="hat Lernziele">✓</span>' : '';
-    h += `<tr class="${cls}"${hid} data-k="${key(x)}">${dz(g)}<td class="pl-t" data-l="Art">${artKnopf}${istH}${Z.konflikt.has(it.id) ? '<div class="pl-mt"><span class="tag red">verschoben, prüfen</span></div>' : ''}</td>
-      <td class="pl-th" data-l="Inhalt"><div class="pl-tr"><button class="tt" data-act="auf" data-v="${esc(it.id)}" aria-expanded="${offen.has(it.id)}"><span class="it">${esc(it.titel)}</span>${mk}</button>${vtPille.replace('vt-n', 'vt-w')}</div><div class="pl-tm">${artKnopf}${vtPille}</div><div class="det">${th && it.typ === 'stoff' ? `<div class="sm">${esc(th.titel)}</div>` : ''}${(it.ziele || []).length ? `<ul class="lz">${it.ziele.map(z => `<li>${esc(z)}</li>`).join('')}</ul>` : (it.typ === 'stoff' || it.typ === 'uebung') && app.ki ? '<div class="leerz">Noch keine Lernziele.<button class="btn" data-act="kiTitel">Mit KI ergänzen</button></div>' : ''}${(it.inhalte || []).length ? `<div class="sm">${esc(it.inhalte.join(' · '))}</div>` : ''}${verlaufHtml(it)}${it.notiz ? `<div class="sm" style="color:var(--ink)">${esc(it.notiz)}</div>` : ''}${it.istNotiz ? `<div class="sm" style="color:var(--ink)"><b>Gemacht:</b> ${esc(it.istNotiz)}</div>` : ''}${it.ha ? `<div class="sm" style="color:var(--ink)"><b>Hausaufgabe:</b> ${esc(it.ha)}</div>` : ''}${matChips(it)}${vjHtml(it)}${ergHtml(it)}${it.fb || it.fbNotiz ? `<div class="sm"><b>Rückmeldung:</b> ${esc([FB[it.fb], it.fbNotiz].filter(Boolean).join(' · '))}</div>` : ''}${ank}${prH}<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="itEdit" data-v="${esc(it.id)}">Stunde bearbeiten</button>${lnArt(it) ? `<details class="menu"><summary class="btn sm">${it.typ === 'sa' || it.typ === 'ka' ? 'Leistungsnachweis' : 'Stegreifaufgabe'}</summary><div class="pop">${lnMenu(k, x, it, esc(k.id + '|' + key(x)))}</div></details>` : ''}<button class="btn sm" data-act="kbIt" data-v="${esc(k.id + '|' + key(x))}" title="Stundenthema in die Zwischenablage, z. B. fürs digitale Klassenbuch">Thema kopieren</button>${vtB}${istA}</div></div></td>
+    h += `<tr class="${cls}"${hid} data-k="${key(x)}">${dz(g)}<td class="pl-t" data-l="Art"><div class="pl-art">${bearbeitet ? editor : artKnopf + lbChip(k, it)}</div>${istH}${Z.konflikt.has(it.id) ? '<div class="pl-mt"><span class="tag red">verschoben, prüfen</span></div>' : ''}</td>
+      <td class="pl-th" data-l="Inhalt"><div class="pl-tr"><button class="tt" data-act="auf" data-v="${esc(it.id)}" aria-expanded="${offen.has(it.id)}"><span class="it">${it.titel ? esc(it.titel) : '<span class="hint">Stundenthema offen</span>'}</span>${mk}</button>${vtPille.replace('vt-n', 'vt-w')}</div><div class="pl-tm">${artKnopf}${vtPille}</div><div class="det">${(it.ziele || []).length ? `<ul class="lz">${it.ziele.map(z => `<li>${esc(z)}</li>`).join('')}</ul>` : (it.typ === 'stoff' || it.typ === 'uebung') && app.ki ? '<div class="leerz">Noch keine Lernziele.<button class="btn" data-act="kiTitel">Mit KI ergänzen</button></div>' : ''}${(it.inhalte || []).length ? `<div class="sm">${esc(it.inhalte.join(' · '))}</div>` : ''}${verlaufHtml(it)}${it.notiz ? `<div class="sm" style="color:var(--ink)">${esc(it.notiz)}</div>` : ''}${it.istNotiz ? `<div class="sm" style="color:var(--ink)"><b>Gemacht:</b> ${esc(it.istNotiz)}</div>` : ''}${it.ha ? `<div class="sm" style="color:var(--ink)"><b>Hausaufgabe:</b> ${esc(it.ha)}</div>` : ''}${matChips(it)}${vjHtml(it)}${ergHtml(it)}${it.fb || it.fbNotiz ? `<div class="sm"><b>Rückmeldung:</b> ${esc([FB[it.fb], it.fbNotiz].filter(Boolean).join(' · '))}</div>` : ''}${ank}${prH}<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="itEdit" data-v="${esc(it.id)}">Stunde bearbeiten</button>${lnArt(it) ? `<details class="menu"><summary class="btn sm">${it.typ === 'sa' || it.typ === 'ka' ? 'Leistungsnachweis' : 'Stegreifaufgabe'}</summary><div class="pop">${lnMenu(k, x, it, esc(k.id + '|' + key(x)))}</div></details>` : ''}<button class="btn sm" data-act="kbIt" data-v="${esc(k.id + '|' + key(x))}" title="Stundenthema in die Zwischenablage, z. B. fürs digitale Klassenbuch">Thema kopieren</button>${vtB}${istA}</div></div></td>
       <td class="pl-c"><div class="pl-ci">${lnWeg}${dpKnopf}<button type="button" class="pl-ed" data-sw="titel" data-v="${esc(it.id)}" title="Stundenthema ändern" aria-label="Stundenthema ändern">${SVG_STIFT}</button><button class="chev" data-act="auf" data-v="${esc(it.id)}" aria-expanded="${offen.has(it.id)}" aria-label="Details ein- und ausklappen"><span aria-hidden="true">⌄</span></button></div></td></tr>`;
     if (sicht.details) h += `<tr class="pl-dz"${hid}><td></td><td colspan="4"><b>Stundenthema:</b> ${esc(th?.titel || '–')} · <b>Ziel:</b> ${esc((it.ziele || []).join(' ') || 'noch nicht hinterlegt')}</td></tr>`;
   }

@@ -18,13 +18,14 @@ import {exportieren, wocheDruck} from './ui/export.js';
 import {$, PRESETS, app, esc, initHelfer1, kLabel, loaded, pk, saveUi, toast, ui} from './ui/helfer.js';
 import {cfgNeu, hilfeAuf, hilfeGeh, initHilfeTasten1, initHilfeTasten2, initHilfeTasten3, menusZu, themenImport, todoNeu} from './ui/hilfe-tasten.js';
 import {closeDlg, macGo, macInfo, macOpen, openForm} from './ui/ical.js';
+import {dienstDlg, dienstLoeschenFragen} from './ui/dienste.js';
 import {startAssistent} from './ui/start.js';
 import {willkommenAuf, wkAutomatisch} from './ui/willkommen.js';
 import {initKi1, kiTitel, nachErzeugen, verlaufDlg, verlaufErzeugen, verlaufText} from './ui/ki.js';
 import {ankText, ergebnisDlg, initLn1, lnAuto, lnBau, lnDlgRender, lnPdf, lnSpeichern, lnText} from './ui/ln.js';
 import {matById, matWahl, matZeig} from './ui/material.js';
 import {sequenzKiDlg} from './ui/sequenz-antwort.js';
-import {abdeckung, cfgEdit, cfgFuer, cfgOpen, farbenNachholen, monatUm, offen, renderSequenz, sicht, zeiten} from './ui/planung.js';
+import {abdeckung, cfgEdit, cfgFuer, cfgOpen, farbenNachholen, schemaPruefen, monatUm, offen, renderSequenz, sicht, zeiten} from './ui/planung.js';
 import {abglAnwenden, abglAuto, abglExport, abglOrdnerWaehlen, abglPlan, abglPruefen, initAbgleich1} from './ui/abgleich.js';
 import {bkExport, bkPruefen, bkRestore, sbAufraeumen, sbDl, sbGestartet, sbHol, sbHolOk, sbJetzt, sbStart} from './ui/sicherung.js';
 import {dbStore, del, memStore, put} from './ui/speicher.js';
@@ -172,6 +173,9 @@ document.addEventListener('click', async ev => {
   else if (act === 'tmDel') toast(`„${S.termine.find(t => t.id === v)?.titel || 'Termin'}“ löschen?`, undefined, [['tmDelJa', v, 'Löschen']]);
   else if (act === 'tmDelJa') { const t = S.termine.find(x => x.id === v); if (await del('termine', v)) toast(`„${t?.titel || 'Termin'}“ gelöscht.`); }
   else if (act === 'preset') { const [art, titel, tage] = PRESETS[Number(b.dataset.i)]; let von = heute(); while (wd(von) > 5) von = add(von, 1); editTermin(null, {art, titel, von, bis: tage > 1 ? add(von, tage - 1) : ''}); }
+  else if (act === 'dienstNeu') dienstDlg(null);
+  else if (act === 'dienstEdit') dienstDlg(S.dienste.find(x => x.id === v));
+  else if (act === 'dienstDel') dienstLoeschenFragen(v);
   else if (act === 'rgNeu') editRegel(null);
   else if (act === 'rgEdit') editRegel(S.regeln.find(r => r.id === v));
   else if (act === 'rgStd') { const fs = listen().faecher, genutzt = fs.filter(f => S.klassen.some(k => k.fach === f.k)), neu = stdRegeln(genutzt.length ? genutzt : fs, S.regeln); for (const r of neu) await put('regeln', {id: newId('r'), ...r}); toast(neu.length ? 'Vorschläge angelegt. Bitte prüfen.' : 'Alle Fächer haben schon Regeln.'); }
@@ -215,11 +219,11 @@ let abglGestartet = false, ohGestartet = false, wkGeprueft = false;
   const {store: db, ai: sm, files: dl} = await platform.init();
   app.ki = sm || null; app.downloads = dl || null;
   let timer;
-  const onChange = () => { if (loaded.size === COLL.length) { farbenNachholen(); if (!wkGeprueft) { wkGeprueft = true; setTimeout(() => { if (wkAutomatisch() && !document.querySelector('dialog[open]')) willkommenAuf(); }, 500); } clearTimeout(timer); if (!sbGestartet) setTimeout(sbStart, 1500); abglPlan(!abglGestartet); abglGestartet = true; if (!ohGestartet) { ohGestartet = true; setTimeout(ferienAuto, 4000); } $('state').textContent = 'Synchronisiert'; $('state').title = 'Mit der Datenbank synchronisiert'; $('state').className = 'state ok'; } if (!$('dlg').open && !drag) render(); };
+  const onChange = () => { if (loaded.size === COLL.length) { farbenNachholen(); schemaPruefen(); if (!wkGeprueft) { wkGeprueft = true; setTimeout(() => { if (wkAutomatisch() && !document.querySelector('dialog[open]')) willkommenAuf(); }, 500); } clearTimeout(timer); if (!sbGestartet) setTimeout(sbStart, 1500); abglPlan(!abglGestartet); abglGestartet = true; if (!ohGestartet) { ohGestartet = true; setTimeout(ferienAuto, 4000); } $('state').textContent = 'Synchronisiert'; $('state').title = 'Mit der Datenbank synchronisiert'; $('state').className = 'state ok'; } if (!$('dlg').open && !drag) render(); };
   if (db) {
     app.store = dbStore(db, onChange, e => { clearTimeout(timer); $('state').textContent = 'Datenbank nicht erreichbar (' + (e?.code || 'Fehler') + ')'; $('state').className = 'state err'; });
     timer = setTimeout(() => { $('state').textContent = 'Datenbank antwortet noch nicht'; }, 10000);
-  } else { app.store = memStore(() => { farbenNachholen(); render(); }); $('state').textContent = 'Ohne Datenbank: Änderungen bleiben nur bis zum Schließen'; $('state').className = 'state err'; }
+  } else { app.store = memStore(() => { farbenNachholen(); schemaPruefen(); render(); }); $('state').textContent = 'Ohne Datenbank: Änderungen bleiben nur bis zum Schließen'; $('state').className = 'state err'; }
   app.store.start();
   platform.start({toast});
   updateWaechter({zeigen: anwenden => updateLeiste(anwenden)});

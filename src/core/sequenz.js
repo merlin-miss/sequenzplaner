@@ -69,7 +69,7 @@ export function inhalteGleichmaessig(t, n) {
 export function stoffItems(t, n) {
   const hat = (t.inhalte || []).some(x => !istFb(x));
   return Array.from({length: n}, (_, j) => hat
-    ? {id: newId('i'), typ: 'stoff', themaId: t.id, titel: kurzT(lbTitel(t), 90), inhalte: [], notiz: '', verteilt: false}
+    ? {id: newId('i'), typ: 'stoff', themaId: t.id, titel: '', inhalte: [], notiz: '', verteilt: false}
     : {id: newId('i'), typ: 'stoff', themaId: t.id, titel: kurzT((j === 0 && n > 1 ? 'Einstieg: ' : '') + (j ? 'Fortsetzung: ' : '') + t.titel, 90), inhalte: [], notiz: ''});
 }
 /* Zuordnung aus dem Dialog „Stunden verteilen“ auf die Stunden eines Themas anwenden.
@@ -80,7 +80,7 @@ export function verteilenAnwenden(items, t, zuord) {
   return items.map(x => {
     const z = nach.get(x.id); if (!z) return x;
     const inh = (z.inhalte || []).filter(c => !istFb(c)), hat = inh.length > 0 || !!z.eigen, neu = {...x, inhalte: [...inh, ...(x.id === letzte ? fb : [])]};
-    neu.titel = z.eigen && String(z.titel || '').trim() ? kurzT(String(z.titel).trim(), 90) : inh.length ? stundenTitel(inh) : kurzT(lbTitel(t), 90);
+    neu.titel = z.eigen && String(z.titel || '').trim() ? kurzT(String(z.titel).trim(), 90) : inh.length ? stundenTitel(inh) : '';
     if (hat) delete neu.verteilt; else neu.verteilt = false;
     return neu;
   });
@@ -177,7 +177,7 @@ export function erzeugen(k, cfg) {
   }
   let puffer = Math.max(0, F - H - (ueb ? sel.length : 0));
   const inhalt = [];
-  for (const x of sel) { inhalt.push(...stoffItems(x.t, x.std)); if (ueb) inhalt.push({id: newId('i'), typ: 'uebung', themaId: x.t.id, titel: 'Übung und Sicherung: ' + x.t.titel, inhalte: [], notiz: ''}); }
+  for (const x of sel) { inhalt.push(...stoffItems(x.t, x.std)); if (ueb) inhalt.push({id: newId('i'), typ: 'uebung', themaId: x.t.id, titel: 'Übung und Sicherung', inhalte: [], notiz: ''}); }
   const q = pufferVerteilen(inhalt, puffer, pufferAnker(sj, L, fixed));
   /* fixe Termine einsortieren */
   const items = []; let qi = 0;

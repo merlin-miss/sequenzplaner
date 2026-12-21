@@ -8,6 +8,12 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 - Beim ersten Öffnen der leeren App (Web-App und Desktop-Programm) erscheint ein Willkommensfenster mit zwei Wegen: „Neu einrichten“ öffnet den Assistenten „Klasse anlegen und planen“, „Sicherung wiederherstellen“ liest eine Gesamtsicherung ein. Darunter lädt der Link „Lehrplan einer Kollegin oder eines Kollegen schon als Datei?“ eine Lehrplan-Datei (`.sqlehrplan.json`) mit Vorschau und öffnet danach den Assistenten mit Fach, Stufe und Kursart aus der Datei.
 - „Später“ (oder Esc) merkt sich das Gerät: das Fenster kommt nicht von selbst wieder. Auf der leeren Planung steht dann ein Hinweis „Jetzt einrichten“, und unter Hilfe lässt es sich erneut öffnen.
 
+### Dienste
+- Neu unter Einrichtung › Sonstiges: Dienste wie Pausenaufsicht, Schulfest-Aufbau oder Elternsprechtag, einmalig oder wiederholend an gewählten Wochentagen zwischen Start- und Enddatum. Uhrzeit und Ort sind optional.
+- Termine in Ferien und an Feiertagen werden nicht angelegt. Die Vorschau im Dialog rechnet dieselbe Regel wie das Speichern.
+- Dienste erscheinen in der Woche (Tageskarten und Zeile „Dienste“ im Wochenraster), im Kalender und im Kalenderexport als ganztägige Einträge.
+- Die Gesamtsicherung und der Abgleich enthalten die neue Sammlung „Dienste“.
+
 ### App-Symbol
 - Neues Standard-Symbol „Pillen“: die Formen des alten Symbols in der Farbwelt des neuen (rote Kachel, Creme, Weinrot).
 - Unter Einstellungen › Darstellung lassen sich „Straße“ (das Symbol vom 15.12.) und „Verlauf“ (das alte) wählen. Die Wahl gilt je Gerät und ändert Browser-Tab, Logo in der Kopfzeile, auf dem Mac das Dock und in der Windows-App Fenster und Taskleiste.

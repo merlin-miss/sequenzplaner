@@ -63,7 +63,7 @@ for (const kid of ['k9a', 'k10b']) {
   await p.click('.view.on [data-v=k9a]'); await p.waitForTimeout(300);
   const offenN = () => p.locator('.seq tr.offen-v').count();
   const n0 = await offenN();
-  pruefe(n0 > 0 && await p.locator('.seq tr.offen-v .it').first().evaluate(e => /^Lernbereich \d: /.test(e.textContent)), 'Neue Sequenz: Stunden tragen nur den Lernbereich, „noch nicht verteilt“');
+  pruefe(n0 > 0 && await p.locator('.seq tr.offen-v .it').first().evaluate(e => !/Lernbereich/.test(e.textContent)), 'Neue Sequenz: Stundennamen enthalten keinen Lernbereich, „noch nicht verteilt“');
   pruefe(/noch nichts verteilt/.test(await p.innerText('.abd')), 'Abdeckung: noch nichts verteilt, keine Lücken gemeldet');
   const pille = p.locator('.seq .vt:visible').first(); await pille.scrollIntoViewIfNeeded(); await pille.click(); await p.waitForTimeout(300);
   pruefe(await p.locator('dialog.vtdlg[open]').count() === 1 && await p.locator('.vt-c').count() > 0, 'Fenster „Stunden verteilen“ öffnet mit den Inhalten des Lernbereichs');
@@ -74,13 +74,14 @@ for (const kid of ['k9a', 'k10b']) {
   pruefe(/Alle Inhalte sind verteilt/.test(await p.innerText('.vt-f')), '„Gleichmäßig verteilen“ verteilt alle Inhalte');
   await p.click('[data-sw=vtOk]'); await p.waitForTimeout(900);
   pruefe(await offenN() < n0, 'Fertig: verteilte Stunden verlieren die Markierung „noch nicht verteilt“');
-  /* Art der Stunde: Menü am Etikett, Standardart nach Lage, Wahl gilt nur dort */
-  const tag = p.locator('.seq button.tag[data-sw=art]:visible').first(); await tag.scrollIntoViewIfNeeded();
+  /* Art der Stunde: Klick auf den Stundentyp öffnet Typ und Lernbereich in derselben Zeile, Wahl wird sofort gespeichert */
+  const tag = p.locator('.seq tr.pl-r:not(.lk):has(.lbchip:not(.leer)) button.tag[data-sw=art]:visible').first(); await tag.scrollIntoViewIfNeeded();
   const vorher = await tag.textContent(); await tag.click(); await p.waitForTimeout(200);
-  pruefe(await p.locator('.vp button[data-sw=artWahl]').count() === 6 && await p.locator('.vp [data-sw=artenDlg]').count() === 1, 'Etikett öffnet ein Menü mit sechs Arten und „Arten anpassen“');
-  await p.locator('.vp button[data-sw=artWahl]', {hasText: 'Projekt'}).click(); await p.waitForTimeout(600);
-  pruefe((await p.locator('.seq button.tag[data-sw=art]:visible').first().textContent()) === 'Projekt' && vorher !== 'Projekt', `Art „Projekt“ gewählt (vorher ${vorher})`);
-  await p.locator('.seq button.tag[data-sw=art]:visible').first().click(); await p.click('.vp [data-sw=artenDlg]'); await p.waitForTimeout(250);
+  pruefe(await p.locator('.pl-bearb select[data-bf=typ] option').count() === 6 && await p.locator('.pl-bearb .arten-knopf').count() === 1, 'Stundentyp öffnet die Bearbeitung mit sechs Arten und „Arten anpassen“');
+  await p.locator('.pl-bearb select[data-bf=typ]:visible').first().selectOption({label: 'Projekt'}); await p.waitForTimeout(600);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  pruefe((await p.locator('.seq tr.pl-r:not(.lk):has(.lbchip:not(.leer)) button.tag[data-sw=art]:visible').first().textContent()) === 'Projekt' && vorher !== 'Projekt', `Art „Projekt“ gewählt (vorher ${vorher})`);
+  await p.locator('.seq tr.pl-r:not(.lk):has(.lbchip:not(.leer)) button.tag[data-sw=art]:visible').first().click(); await p.waitForTimeout(200); await p.click('.pl-bearb .arten-knopf'); await p.waitForTimeout(250);
   await p.locator('#dlg input[data-swn]').first().fill('Einstieg'); await p.click('#dlg [data-sw=arOk]'); await p.waitForTimeout(600);
   pruefe(await p.locator('.seq button.tag[data-sw=art]', {hasText: 'Einstieg'}).count() > 0, 'Arten anpassen: umbenannte Art erscheint im Etikett');
   /* Stift: Titel in der Zeile ändern, ohne Fenster */
@@ -116,7 +117,7 @@ for (const kid of ['k9a', 'k10b']) {
   await p.locator('.seq [data-sw=zusammen]').first().evaluate(e => e.click()); await p.waitForTimeout(700);
   pruefe(await zeilen() === z0 && await tbtn.count() === nT, 'Zusammenlegen stellt die Doppelstunde wieder her');
   await p.keyboard.press('Control+z'); await p.keyboard.press('Control+z'); await p.waitForTimeout(600);
-  await p.locator('.seq button.tag[data-sw=art]:visible').first().click(); await p.click('.vp [data-sw=artenDlg]'); await p.waitForTimeout(250);
+  await p.locator('.seq button.tag[data-sw=art]:visible').first().click(); await p.click('.pl-bearb .arten-knopf'); await p.waitForTimeout(250);
   await p.click('#dlg [data-sw=arStd]'); await p.click('#dlg [data-sw=arOk]'); await p.waitForTimeout(500);
   pruefe(await p.locator('.seq button.tag[data-sw=art]', {hasText: 'Einstieg'}).count() === 0, 'Standard wiederherstellen setzt die Namen der Arten zurück');
 }
@@ -220,7 +221,7 @@ await p.evaluate(n => { for (let i = 0; i < n; i++) document.querySelector('.wpl
 pruefe(/2025/.test(await zr()) && await p.locator('.wplan [data-act=wk][data-v="-1"]').isEnabled(), `Woche: Pfeil rückwärts ohne Grenze (${await zr()})`);
 await p.click('.wplan [data-act=wk][data-v="0"]'); await p.waitForTimeout(200);
 pruefe(await p.locator('.wplan [data-act=wk][data-v="-1"]').isEnabled(), 'Woche: „Heute“ springt zurück');
-const slot = p.locator('.wplan button.slot').first();
+const slot = p.locator('.wplan .wras button.wz').first();
 if (await slot.count()) {
   /* Klick öffnet das Stundenpopup, Status wechselt erst mit „Stunde fertig geplant“ */
   await slot.click(); await p.waitForTimeout(300);
@@ -241,7 +242,7 @@ if (await slot.count()) {
     await p.click('dialog.stunde button:has-text("Abbrechen")'); await p.waitForTimeout(200);
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     pruefe(await p.locator('dialog.stunde[open]').count() === 0, 'Esc schließt das Popup');
-    pruefe((await p.locator('.wplan button.slot').first().getAttribute('class')).includes('ok'), 'Der Block wird nach dem Abschluss grün');
+    pruefe((await p.locator('.wplan .wras button.wz').first().getAttribute('class')).includes('ok'), 'Der Block wird nach dem Abschluss grün');
   } else console.log('(erste Stunde hat schon Inhalt, Leerzustand nicht geprüft)');
 } else console.log('(kein Stundenblock in dieser Woche, Popup nicht geprüft)');
 await p.fill('#todoNeu', 'Smoke-To-do'); await p.click('[data-act=todoAdd]'); await p.waitForTimeout(400);
