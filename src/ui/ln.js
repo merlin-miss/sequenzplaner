@@ -1,5 +1,5 @@
 /* Sequenzplaner – Leistungsnachweise: zusammenstellen, ankündigen, nachbereiten (aus app.js ausgelagert) */
-import {add, heute, kurzD, kw, langD, newId, stdLabel, wd} from '../core/datum.js';
+import {add, heute, kurzD, kw, langD, newId, stdLabel} from '../core/datum.js';
 import {sjLabel} from '../core/schuljahr.js';
 import {pruef, regelFuer, zuordnen} from '../core/sequenz.js';
 import {klassenSj} from '../core/stunden.js';
@@ -9,7 +9,7 @@ import {speichern} from './export.js';
 import {$, an, esc, fachName, kLabel, toast, ui} from './helfer.js';
 import {closeDlg, openForm} from './ical.js';
 import {artK, matById} from './material.js';
-import {TYPEN, WT, zeiten} from './planung.js';
+import {TYPEN} from './planung.js';
 import {planSetzen} from './verschieben.js';
 import {montag, stundeVon} from './woche.js';
 
@@ -22,7 +22,7 @@ export function lnMenu(k, r, it, v) {
   if (!an('ln')) return '';
   const a = lnArt(it); if (!a) return '';
   const ln = a !== 'ex', vorbei = r.d <= heute();
-  return `<button data-act="lnBau" data-v="${v}">${it.ln?.ids?.length ? `${LN_N[a]}: Aufgaben (${it.ln.ids.length})` : LN_N[a] + ' zusammenstellen'}<small>Aufgaben, Zeit, BE und AFB im Blick</small></button>${ln ? `<button data-act="ankKopie" data-v="${v}">Ankündigung kopieren<small>Termin und Prüfungsstoff für die Klasse</small></button><button data-act="ichKann" data-v="${v}">„Ich kann …“-Checkliste<small>Selbsteinschätzung für die Schüler</small></button>` : ''}${ln && vorbei ? `<button data-act="ergebnis" data-v="${v}">${it.ergebnis ? 'Ergebnis ändern' : 'Ergebnis eintragen'}<small>Notenspiegel, schwache Themen, Wiederholung</small></button>` : ''}`;
+  return `<button data-act="lnBau" data-v="${v}">${it.ln?.ids?.length ? `${LN_N[a]}: Aufgaben (${it.ln.ids.length})` : LN_N[a] + ' zusammenstellen'}<small>Aufgaben, Zeit, BE und AFB im Blick</small></button>${ln ? `<button data-act="ichKann" data-v="${v}">„Ich kann …“-Checkliste<small>Selbsteinschätzung für die Schüler</small></button>` : ''}${ln && vorbei ? `<button data-act="ergebnis" data-v="${v}">${it.ergebnis ? 'Ergebnis ändern' : 'Ergebnis eintragen'}<small>Notenspiegel, schwache Themen, Wiederholung</small></button>` : ''}`;
 }
 export function lnKontext(v) {
   const {k, r} = stundeVon(v); if (!r?.it) return null;
@@ -78,7 +78,7 @@ export function lnDlgRender(neu) {
     <p class="hint" style="margin:0"><b>Prüfungsstoff:</b> ${esc(c.pr.map(g => g.titel).join(' · ') || 'kein Stoff gefunden')}</p>
     <div class="row first" style="gap:10px;align-items:center"><label class="lbl" for="lnZiel" style="margin:0">Bearbeitungszeit (min)</label><input id="lnZiel" type="number" min="5" max="240" value="${lnSt.ziel}" style="width:90px"><button type="button" class="btn sm" data-act="lnAuto" style="margin-left:auto">Automatisch vorschlagen</button></div>
     <div id="lnSum">${sumH}</div>${listH}
-    <div class="acts"><button class="btn pri" type="button" data-act="lnSave">Speichern</button><button class="btn" type="button" data-act="lnPdf" data-v="${esc(lnSt.v)}" ${sel.length ? '' : 'disabled'}>PDF mit Erwartungshorizont</button><button class="btn" type="button" data-act="lnKopie" data-v="${esc(lnSt.v)}" ${sel.length ? '' : 'disabled'}>Als Text kopieren</button>${c.a !== 'ex' ? `<button class="btn" type="button" data-act="ankKopie" data-v="${esc(lnSt.v)}">Ankündigung kopieren</button>` : ''}<button class="btn" value="x">Schließen</button></div>`;
+    <div class="acts"><button class="btn pri" type="button" data-act="lnSave">Speichern</button><button class="btn" type="button" data-act="lnPdf" data-v="${esc(lnSt.v)}" ${sel.length ? '' : 'disabled'}>PDF mit Erwartungshorizont</button><button class="btn" type="button" data-act="lnKopie" data-v="${esc(lnSt.v)}" ${sel.length ? '' : 'disabled'}>Als Text kopieren</button><button class="btn" value="x">Schließen</button></div>`;
   if (neu || !d.open || !$('lnSum')) { d.className = ''; d.innerHTML = `<form method="dialog" class="lnk">${body}</form>`; if (!d.open) d.showModal(); }
   else { const sc = d.querySelector('.ml')?.scrollTop; d.querySelector('form').innerHTML = body; if (sc) d.querySelector('.ml').scrollTop = sc; }
 }
@@ -120,11 +120,6 @@ export async function lnPdf(v) {
     ms.forEach((m, i) => { zeile(`Aufgabe ${i + 1}${m.be !== '' ? `  (${m.be} BE)` : ''}${m.afb ? ' · AFB ' + m.afb : ''}`, 11, 'bold', 1); zeile(m.erwartung || 'Kein Erwartungshorizont im Material hinterlegt.', 10, 'normal', 6); });
     await speichern(`${LN_N[c.a]}_${c.k.name}_${c.r.d}.pdf`.replace(/[^\wäöüÄÖÜß.-]+/g, '_'), doc.output('blob'), lnText(v));
   } catch (e) { toast('PDF fehlgeschlagen: ' + (e?.message || 'Fehler')); }
-}
-export function ankText(k, r) {
-  const rows = zuordnen(k, plan(k.id)).rows, i = rows.findIndex(x => x.it?.id === r.it.id), pr = pruef(rows, i) || [], it = rows[i].it, z = zeiten();
-  const WTL = {Mo: 'Montag', Di: 'Dienstag', Mi: 'Mittwoch', Do: 'Donnerstag', Fr: 'Freitag'}, dauer = it.ln?.ziel || (it.typ === 'sa' ? Number(regelFuer(k).saDauer) || 45 : 30);
-  return `Ankündigung ${TYPEN[it.typ].n} in ${fachName(k.fach)} (${kLabel(k)})\n\nTermin: ${WTL[WT[wd(r.d)]] || WT[wd(r.d)]}, ${langD(r.d)}, ${stdLabel(r)}${z.beginn[r.std - 1] ? ' (ab ' + z.beginn[r.std - 1] + ' Uhr)' : ''}\nBearbeitungszeit: ${dauer} Minuten\n\nPrüfungsstoff:\n` + pr.map(g => { const inh = (thema(g.id)?.inhalte || g.inhalte).map(x => x.split(':')[0].trim()).filter(x => x && !/^fachbegriffe/i.test(x)); return `- ${g.titel}${inh.length ? ': ' + [...new Set(inh)].join(', ') : ''}`; }).join('\n') + `\n\nZur Vorbereitung eignen sich eure Hefteinträge, Arbeitsblätter und die Übungsaufgaben aus dem Unterricht.`;
 }
 /* Ergebnis eintragen */
 export function ergebnisDlg(v) {

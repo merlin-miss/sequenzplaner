@@ -6,6 +6,7 @@ import {sjInfo, sjLabel, tage} from '../core/schuljahr.js';
 import {lehrplanGruppen} from '../core/lehrplan.js';
 import {zuordnen} from '../core/sequenz.js';
 import {betrifft, klassenSj, stunden, termineSj} from '../core/stunden.js';
+import {dienstEintraege, jeTag} from '../core/dienste.js';
 import {COLL, S, allg, listen, plan} from '../core/zustand.js';
 import {platform} from '../platform/index.js';
 import {abglOrdnerNamen, abglStatus} from './abgleich.js';
@@ -79,6 +80,8 @@ export function renderKalender() {
   $('kKlassen').innerHTML = ks.length ? klassenfilter({klassen: ks.map(k => ({id: k.id, text: kLabel(k)})), aktiv: ui.klasse, alle: true}) : '';
   $('kHj').innerHTML = [['', 'Ganzes Jahr'], ['1', '1. Halbjahr'], ['2', '2. Halbjahr']].map(([v, t]) => `<button type="button" data-act="kalHj" data-v="${v}" aria-pressed="${hjF === v}">${t}</button>`).join('');
   const tm = termineSj(ui.sj).filter(t => !kSel || betrifft(t, kSel));
+  /* Dienste gelten für die ganze Schule und erscheinen deshalb bei jeder Klassenwahl */
+  const dAm = jeTag(dienstEintraege(sj.start, sj.ende));
   /* Stunden je Tag: Unterricht, und Ausfall mit Grund */
   const std = {}, aus = {}, grund = {};
   for (const k of sel) for (const s of stunden(k, sj, T)) {
@@ -99,7 +102,7 @@ export function renderKalender() {
     let g = ['Mo', 'Di', 'Mi', 'Do', 'Fr'].map(w => `<span class="wh" aria-hidden="true">${w}</span>`).join(''), sum = 0;
     for (const w of wochenRaster(m)) for (const d of w.tage) {
       if (!d) { g += '<span class="dd leer" aria-hidden="true"></span>'; continue; }
-      const mk = tagMarkierung(d, T[d] || {t: 'vor', n: ''}, {std: std[d] || 0, ausStd: aus[d] || 0, ausGrund: [...(grund[d] || [])], termine: tm.filter(t => t.von <= d && (t.bis || t.von) >= d).map(t => t.titel), leistung: lnTag[d] || [], rand: d === sj.start ? 'erster' : d === sj.ende ? 'letzter' : ''});
+      const mk = tagMarkierung(d, T[d] || {t: 'vor', n: ''}, {std: std[d] || 0, ausStd: aus[d] || 0, ausGrund: [...(grund[d] || [])], termine: [...tm.filter(t => t.von <= d && (t.bis || t.von) >= d).map(t => t.titel), ...(dAm[d] || []).map(e => e.name)], leistung: lnTag[d] || [], rand: d === sj.start ? 'erster' : d === sj.ende ? 'letzter' : ''});
       sum += mk.std;
       g += tagKachel(mk, d, d === heuteD);
     }
@@ -112,6 +115,7 @@ export function renderKalender() {
   for (const f of sj.ferien) if (f.von >= ab) nx.push([f.von, f.n, relativ(f.von, heuteD)]);
   for (const f of sj.ft) if (f.aktiv && f.d >= ab && T[f.d]?.t === 'ft') nx.push([f.d, f.n, 'Feiertag']);
   for (const t of tm) if ((t.bis || t.von) >= ab) nx.push([t.von, t.titel, relativ(t.von, heuteD)]);
+  for (const e of Object.values(dAm).flat()) if (e.d >= ab) nx.push([e.d, 'Dienst: ' + e.name, relativ(e.d, heuteD)]);
   for (const [d, lt] of Object.entries(lnTag)) if (d >= ab) for (const l of lt) if (l.typ !== 'ex') nx.push([d, l.t, relativ(d, heuteD)]);
   nx.sort((a, b) => a[0].localeCompare(b[0]));
   $('kNext').innerHTML = nx.slice(0, 5).map(([d, t, r]) => `<li><time datetime="${d}">${kurzDatumZ(d)}</time><span class="t">${esc(t)}</span><span class="s">${esc(r)}</span></li>`).join('') || '<li class="hint">Nichts mehr in diesem Schuljahr.</li>';

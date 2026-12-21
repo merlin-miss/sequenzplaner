@@ -1,6 +1,8 @@
 # Roadmap und Entwicklungsplan
 
-Stand: 13.12.2026, nach Version 0.4.0 und der Ablösung der Artifact-Fassung (M5, siehe [plan.md](plan.md)).
+Stand: 21.12.2026 (abends). Version 0.4.0 ist veröffentlicht, 0.5.0 ist in Vorbereitung (siehe [CHANGELOG.md](../CHANGELOG.md)). Die Artifact-Fassung ist abgelöst (M5, siehe [plan.md](plan.md)).
+
+Seit dem 13.12. sind das Backlog A1 bis A6 und A15 erledigt; zusätzlich ist vieles entstanden, das nicht im Backlog stand (Abschnitt A0). **Als Nächstes dran: A7 (KI-Themenvorschläge)**, davor ein Release 0.5.0 (B3).
 
 Die Roadmap ist nach **Zuständigkeit** gegliedert: Zuerst das priorisierte Backlog, das Claude ohne weitere Hilfe abarbeiten kann (Abschnitt A), dann was nur Merlin tun kann (Abschnitt B), dann die Zuordnung zu Versionen (Abschnitt C).
 
@@ -23,7 +25,7 @@ Die Roadmap ist nach **Zuständigkeit** gegliedert: Zuerst das priorisierte Back
 
 # A. Backlog für Claude (priorisiert)
 
-Reihenfolge = empfohlene Abarbeitung. Aufwand: S = bis ca. 1 Stunde, M = einige Stunden, L = mehr als ein Tag. „Selbst prüfbar“ sagt, wie weit Claude ohne Merlin abnehmen kann.
+Reihenfolge = empfohlene Abarbeitung. Offen sind A7 bis A14. Aufwand: S = bis ca. 1 Stunde, M = einige Stunden, L = mehr als ein Tag. „Selbst prüfbar“ sagt, wie weit Claude ohne Merlin abnehmen kann.
 
 | Prio (✅ = erledigt am 13.12.2026) | ID | Aufgabe | Aufwand | Selbst prüfbar | Warum an dieser Stelle |
 | --- | --- | --- | --- | --- | --- |
@@ -33,14 +35,35 @@ Reihenfolge = empfohlene Abarbeitung. Aufwand: S = bis ca. 1 Stunde, M = einige 
 | ✅ 4 | A4 | Version 0.5.0 vorbereiten | S | voll | Bringt die Änderungen dieser Session zu den Nutzern |
 | ✅ 5 | A5 | Apple-Hinweis und Modellempfehlung in den Einstellungen | S | voll | Billig, nimmt Frust bei Apple Intelligence |
 | ✅ 6 | A6 | Ersteinrichtungs-Assistent | M | voll | Größter Hebel gegen Reibung für andere Fächer |
-| 7 | A7 | KI-Themenvorschläge | M | Logik voll, KI-Qualität nur mit Merlin | Der zweite große Hebel für andere Fächer |
+| 7 (**nächste**) | A7 | KI-Themenvorschläge | M | Logik voll, KI-Qualität nur mit Merlin | Der zweite große Hebel für andere Fächer; lässt sich auf „Mit KI erstellen“ (19.12.) aufbauen |
 | 8 | A8 | Kursarten und Fachvorlagen bereinigen | S–M | Code voll, Inhalt nur mit Merlin | Entfernt letzte INF/WR-Prägung |
 | 9 | A9 | Schemas für alle KI-Aufrufe | M | JS voll, Swift nur mit Merlin | Macht Apple-KI breit nutzbar |
 | 10 | A10 | Themenpakete (Export und Import) | M | voll | Basis für Austausch in der Fachschaft |
 | 11 | A11 | Sequenz als Vorlage weitergeben | M | voll | Baut auf A10 auf |
 | 12 | A12 | Assistent „Neues Schuljahr“ | M | voll | Spart jedes Jahr Zeit, baut auf vorhandener Übernahme auf |
 | 13 | A13 | Streaming und „Fortsetzen“-Knopf | L | Logik mit gefälschter KI, echte Anbieter nur mit Merlin | Wertvoll bei langsamen lokalen Modellen, aber aufwendig |
+| ✅ – | A15 | Lehrplan einfügen (Weg A) | M | voll | Erledigt am 14.12.2026, Weg B (Schulbuch-Gliederung) offen |
 | 14 | A14 | Bundesländer | L | Logik voll, Rechtsangaben nur mit Quellen | Erst nach Entscheidung B6 |
+
+## A0 Zusätzlich erledigt seit dem 13.12.2026 (nicht im Backlog geplant)
+
+Alles steht in der Änderungsliste für 0.5.0 und hat Unit- oder Rauchtests.
+
+| Datum | Bereich | Inhalt |
+| --- | --- | --- |
+| 14.12. | Klasse anlegen | Aus A6 wurde ein vierstufiger Assistent „Klasse anlegen und planen“ mit Lehrplan-Hinweis, Leistungsnachweisen und Zusammenfassung; später kompakter für Laptops (15.12.) |
+| 14.12. | Lehrpläne | Verwalten und Weitergeben in einem Bereich (Anzeigen, Bearbeiten, Löschen, Issue #46); Laden per Link in der Desktop-App; KI-Prompt für den Lehrplan überall, wo einer eingefügt werden kann |
+| 14.12. | Schuljahre | Schuljahre lassen sich hinzufügen (Issue #29) – Teilgrundlage für A12 |
+| 14.12. | Stundenplan | Eigene Ansicht neben Woche und Planung, Endzeiten, kompakt auf dem Handy; Rauchtest für das Stundenpopup |
+| 14.12. | Kalender, Woche | Kalender neu aufgebaut (Kacheln, Legende, Terminliste mit Filter, Art „Sonstiges“); To-dos je Klasse |
+| 15.12. | Planung | Neue Planungsansicht (Kennzahlen, Jahresverlauf, Stundenliste), Farbprofil und stabile Themenfarben |
+| 15.12. | Oberfläche | Farben zentral im Theme, einheitliche Inhaltsbreite, Kennzahl-Karten, Reiterleiste, Seite Leistungsnachweise und Regeln mit Filter |
+| 15.12. | Stunden verteilen | Stunden tragen zunächst nur den Lernbereich; Fenster „Stunden verteilen“, Stundenarten, Stift am Titel, Leistungsnachweise hinzufügen und verschieben, Doppelstunden teilen; keine automatischen KI-Titel mehr |
+| 15.12. | App-Symbol | Drei Symbole (Pillen, Straße, Verlauf) wählbar, auch in der Desktop-App |
+| 19.12. | Sequenz mit KI | Sequenz wird nicht mehr beim Anlegen erzeugt; Terminfrage für Leistungsnachweise; ein Knopf „Mit KI erstellen“ mit Popup (Prompt kopieren, Antwort einfügen, Vorschau), Zuordnung der Stunden über den Namen des Lernbereichs; Reiter „Operatoren“ in der Einrichtung |
+| 21.12. | Erster Start | Willkommensfenster (Neu einrichten, Sicherung wiederherstellen, Link für Lehrplan-Datei); füllt die Lücke aus A6 („beim ersten Start“); Mockup `docs/mockups/willkommen-erster-start.html` |
+
+**Folgen für das Backlog:** Das Muster „Prompt kopieren, Antwort einfügen“ ist die Grundlage für A7. Die Lehrplan-Abdeckung (A6) prüft nur noch verteilte Lernbereiche.
 
 ## A1 Lint-Warnungen beseitigen
 - **Was:** Die 7 bestehenden `no-unused-vars`-Warnungen in `src/ui/planung.js`, `src/ui/woche.js`, `src/ui/unterrichtshilfen.js` u. a. entfernen. In `package.json` `lint` auf `eslint src --max-warnings 0` stellen.
@@ -78,6 +101,7 @@ Reihenfolge = empfohlene Abarbeitung. Aufwand: S = bis ca. 1 Stunde, M = einige 
 - **B11 teilweise erledigt:** Der Parser wurde an einer echten Kopie (Informatik 10 NTG) geprüft und angepasst (Präfix „Inf10“, Stunden in der Folgezeile, Fußzeile, „Digital“); die Vorschau warnt, wenn Fach, Stufe oder Kursart im Text nicht zur Auswahl passen. Weitere Fächer (z. B. WR, Sprachen) stehen aus; Weg B (Schulbuch-Gliederung) folgt.
 
 ## A7 KI-Themenvorschläge
+- **Stand 21.12.2026:** noch nicht begonnen (`kiThemen` existiert nicht). Vorher klären: Soll es den Weg „Prompt kopieren, Antwort einfügen“ (wie bei der Sequenz) oder den direkten KI-Aufruf geben?
 - **Was:** Knopf „Themen vorschlagen“ im Dialog „Themen hinzufügen“ und im Assistenten. Eingabe: Fach, Jahrgangsstufe, Wochenstunden, optional Stichworte. Ausgabe: Themenliste mit Stundenansatz im Textfeld, vor dem Speichern bearbeitbar.
 - **Pflicht:** Sichtbarer Hinweis „Vorschlag der KI, bitte mit dem LehrplanPLUS abgleichen“; keine erfundenen Kompetenzzitate, Themen bleiben `eigen: true`.
 - **Technik:** `kiThemen(k)` in `src/ui/ki.js`; Antwortformat `{"themen":[{"titel","std","gruppe"}]}`; Prüfung: Stunden 1–40, Titel höchstens 90 Zeichen, Summe der Stunden wird gegen die verfügbaren Stunden der Klasse (`stunden()`) gespiegelt und bei Überschreitung gewarnt.
@@ -94,6 +118,7 @@ Reihenfolge = empfohlene Abarbeitung. Aufwand: S = bis ca. 1 Stunde, M = einige 
 - **Abnahme:** JS-Teil per Unit-Tests mit gefälschten Antworten; Swift-Teil baut mit Rückfall (`OHNE_SCHEMA`) immer, ob das Schema aktiv ist, prüft Merlin (B1, B2).
 
 ## A10 Themenpakete
+- **Stand 21.12.2026:** Lehrpläne (A15) lassen sich schon als `.sqlehrplan.json` weitergeben; A10 meint reine Themenlisten ohne Lehrplankopf und kann darauf aufsetzen oder entfallen.
 - **Was:** Export einer Themenliste (Fach, Jgst., Kursart, Themen, Stunden, Inhalte) als `.sqthemen.json`; Import mit Vorschau („12 neu, 3 vorhanden“) und Zuordnung zu einer Klasse. Grundlage: `themenImport` in `src/ui/hilfe-tasten.js`.
 - **Abnahme:** Roundtrip-Unit-Test (Export, Import ergibt gleiche Themen, IDs kollisionsfrei), Rauchtest für den Import.
 
@@ -102,6 +127,7 @@ Reihenfolge = empfohlene Abarbeitung. Aufwand: S = bis ca. 1 Stunde, M = einige 
 - **Abnahme:** Unit-Test: Export enthält nachweislich keine Felder `gehalten`, `notiz`, Termine.
 
 ## A12 Assistent „Neues Schuljahr“
+- **Stand 21.12.2026:** Schuljahre hinzufügen gibt es seit dem 14.12. (Issue #29).
 - **Was:** Klassen übernehmen (vorhanden), Jgst. erhöhen, Themen und Regeln mitnehmen, Sequenzen als Vorlage aus dem Vorjahr vorschlagen, Rückmeldungen aus dem Vorjahr (`vorjahr`) sichtbar machen.
 - **Dateien:** `src/ui/einrichtung.js` (`klassenKopieren`), `src/core/sequenz.js`.
 - **Abnahme:** Unit-Tests für Übernahme und Jahrgangserhöhung (Klassennamen wie „8a“ → „9a“, Q-Phase beachten); Rauchtest.
@@ -129,8 +155,8 @@ Reihenfolge nach Dringlichkeit. Claude kann hier nichts ersetzen, weil ein echte
 | ID | Aufgabe | Blockiert | Abnahme |
 | --- | --- | --- | --- |
 | B1 | Mac-App lokal bauen (`npm run app:build`), im Build-Log auf „Schema-Ausgabe nicht übersetzbar“ achten; bei dem Hinweis Log an Claude. Der CI-Job `apple-ki` baut das Swift-Hilfsprogramm auf einem macOS-Runner und steht derselbe Hinweis im Log. Er läuft vorerst nur auf Knopfdruck (Actions › CI › Run workflow), weil die Mac-Runner lange brauchen | A9 (Swift-Teil) | Kein Hinweis, oder Log liegt vor |
-| B2 | KI-Stichproben: Stundenthemen mit Apple Intelligence (ein Thema, mindestens 5 Stunden, drei Läufe) und mit je einem lokalen und einem Cloud-Modell; Ergebnisse knapp notieren (kein `bad_json`, Qualität, Dauer) | A5 (Tabelle), A7, A9, A13 (Qualität) | Notizen in `docs/ki-tests.md` oder als Nachricht |
-| B3 | Neue Version veröffentlichen (Ablauf in [releases.md](releases.md)), Updater prüfen | Auslieferung von A1 bis A8 | Release 0.5.0 mit .dmg und .msi, Updater bietet sie an |
+| B2 | KI-Stichproben (auch für den neuen Weg „Mit KI erstellen“: Antwort eines Chatbots einfügen, wird jede Stunde dem richtigen Lernbereich zugeordnet?): Stundenthemen mit Apple Intelligence (ein Thema, mindestens 5 Stunden, drei Läufe) und mit je einem lokalen und einem Cloud-Modell; Ergebnisse knapp notieren (kein `bad_json`, Qualität, Dauer) | A5 (Tabelle), A7, A9, A13 (Qualität) | Notizen in `docs/ki-tests.md` oder als Nachricht |
+| B3 | Neue Version veröffentlichen (Ablauf in [releases.md](releases.md)), Updater prüfen. **Jetzt fällig:** 0.5.0 ist inhaltlich groß (siehe A0) | Auslieferung von A1 bis A6, A15 und A0 | Release 0.5.0 mit .dmg und .msi, Updater bietet sie an |
 | B4 | Regelvorlagen und Themenvorschläge mit einer Lehrkraft je Fachgruppe (Sprachen, MINT, Gesellschaft, Musisch/Sport/Religion) gegen GSO und Fachschaftsbeschlüsse prüfen; Korrekturen an Claude geben | A8 (Inhalt), A7 (Qualität) | Liste der Korrekturen |
 | B5 | Einstieg mit zwei Kolleginnen oder Kollegen anderer Fächer testen, Zeit bis zur ersten Sequenz notieren (Ziel unter fünf Minuten) | Bewertung von A6 | Notizen zu Stolpersteinen |
 | B6 | Entscheiden: Sollen Kolleginnen und Kollegen außerhalb Bayerns die App nutzen? | A14 | Ja oder Nein |
@@ -138,7 +164,7 @@ Reihenfolge nach Dringlichkeit. Claude kann hier nichts ersetzen, weil ein echte
 | B8 | Pages-Quelle „GitHub Actions“ prüfen; Hinweis „zieht um“ im alten Artifact anbringen | Abschluss der Ablösung | Adresse öffnet auf dem Handy; Artifact verweist auf sie |
 | B9 | Windows: .msi auf einem echten Windows-Rechner installieren, Updater prüfen | Windows-Support | Installation und Update laufen |
 | B11 | Echten LehrplanPLUS-Text (ein Fach, ein bis zwei Lernbereiche, so wie er beim Kopieren herauskommt) einfügen und prüfen, ob alles richtig erkannt wird; sonst Text an Claude geben | Treffsicherheit (Informatik 10 NTG geprüft, weitere Fächer offen) des Parsers (A15) | Vorschau zeigt Lernbereiche, Stunden, Kompetenzen und Inhalte richtig |
-| B10 | Auf dem iPhone prüfen: Fortschrittsbalken, Planung, Einrichtung (Handy-Layout) | Bestätigung von A2 | Auffälligkeiten als Screenshot |
+| B10 | Auf dem iPhone prüfen: Fortschrittsbalken, Planung, Einrichtung (Handy-Layout); neu seit 14.12.: Woche, Stundenplan, „Stunden verteilen“, Popup „Mit KI erstellen“, Kalender | Bestätigung von A2 | Auffälligkeiten als Screenshot |
 
 ---
 
@@ -146,8 +172,8 @@ Reihenfolge nach Dringlichkeit. Claude kann hier nichts ersetzen, weil ein echte
 
 | Version | Inhalt | Voraussetzung |
 | --- | --- | --- |
-| 0.5.0 | A1 bis A5 (Qualitätsnetz, Version, Apple-Hinweis) | B3 zum Veröffentlichen |
-| 0.6 | A6 bis A8 (Assistent, KI-Themenvorschläge, Vorlagen) | B4 und B5 für die Abnahme |
+| 0.5.0 | A1 bis A6, A15 und A0 (Qualitätsnetz, Assistent, Lehrplan einfügen, Stunden verteilen, Stundenplan, App-Symbol, KI-Sequenz per Prompt) | B3 zum Veröffentlichen, B10 zur Abnahme |
+| 0.6 | A7 und A8 (KI-Themenvorschläge, Vorlagen) | B4 und B5 für die Abnahme |
 | 0.7 | A9, A13 (Schemas, Streaming) | B1 und B2 für die Abnahme |
 | 0.8 | A10 bis A12 (Austausch in der Fachschaft, neues Schuljahr) | – |
 | 1.0 | A14 (Bundesländer) | B6 = Ja |

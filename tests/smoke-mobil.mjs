@@ -43,13 +43,21 @@ const layout = () => p.evaluate(() => {
 const location_ok = h => h === '#planung';
 const ansicht = async (name, hash) => { await p.evaluate(h => { location.hash = h; }, hash); await p.waitForTimeout(500); const l = await layout(); pruefe(!l.length, `Handy-Layout: ${name}${l.length ? ' – ' + l.join('; ') : ''}`); };
 
-await p.goto(BASE + '#planung'); await p.waitForTimeout(1200);
+/* Erster Start: das Willkommensfenster erscheint von selbst, auch am Handy ohne Überlaufen */
+await p.goto(BASE + '#planung'); await p.waitForSelector('dialog.willkommen[open]', {timeout: 4000}).catch(() => {}); await p.waitForTimeout(300);
+pruefe(await p.locator('dialog.willkommen').evaluate(d => d.open), 'Willkommensfenster am Handy sichtbar');
+for (const [name, klick] of [['Willkommen', null], ['Willkommen: Lehrplan importieren', '[data-wk=lp]'], ['Willkommen: Sicherung wiederherstellen', '[data-wk=bk]']]) {
+  if (klick) { if (await p.locator('[data-wk=wahl]').count()) await p.locator('[data-wk=wahl]').first().click(); await p.click(klick); await p.waitForTimeout(150); }
+  const l = await layout(); pruefe(!l.length, `Handy-Layout: ${name}${l.length ? ' – ' + l.join('; ') : ''}`);
+}
+await p.click('[data-wk=spaeter]'); await p.waitForTimeout(200);
+pruefe(!await p.locator('dialog.willkommen').evaluate(d => d.open) && await p.locator('.wk-hinweis').count() === 1, '„Später“ schließt das Fenster, in der Planung bleibt der Hinweis');
 await ansicht('Planung leer', 'planung');
 
 /* Assistent „Klasse anlegen und planen“: Deutsch, Klasse 8a, Stundenplan, Lehrplan, Themen, Leistungsnachweise, Sequenz */
 const dlgLayout = async name => { const l = await layout(); pruefe(!l.length, `Handy-Layout: ${name}${l.length ? ' – ' + l.join('; ') : ''}`); };
 const titel = () => p.locator('#dlg .wzkopf').textContent();
-await p.click('.hero [data-act=klNeu]'); await p.waitForTimeout(300);
+await p.click('.wk-hinweis [data-act=willkommen]'); await p.waitForTimeout(200); await p.click('[data-wk=neu]'); await p.waitForTimeout(300);
 pruefe(await p.locator('#dlg').evaluate(d => d.open) && (await titel()).includes('Klasse anlegen und planen') && (await titel()).includes('1 von 4'), 'Assistent, Schritt 1 von 4 geöffnet');
 pruefe(await p.locator('#f-fach option').count() > 10, 'Fächerliste enthält viele Fächer, nicht nur WR und Inf');
 await p.selectOption('#f-fach', 'D'); await p.fill('#f-jgst', '8'); await p.fill('#f-name', ''); /* Standard ist „a“ (8a) */
@@ -363,7 +371,7 @@ await p.click('#dlg button[value=x]'); await p.waitForTimeout(200);
 await p.locator('#einTabs [data-v=ln]').click(); await p.waitForTimeout(300);
 pruefe((await p.locator('#lnRegeln').innerText()).includes('Deutsch'), 'Regeln für Deutsch wurden mit der Klasse angelegt');
 /* Reiterleiste und Seite Leistungsnachweise (Entwurf) */
-pruefe(await p.locator('#einTabs [role=tab]').count() === 5 && await p.locator('#einTabs [aria-selected=true]').innerText() === 'Leistungsnachweise', 'Reiterleiste: fünf Reiter, „Leistungsnachweise“ aktiv');
+pruefe(await p.locator('#einTabs [role=tab]').count() === 6 && await p.locator('#einTabs [aria-selected=true]').innerText() === 'Leistungsnachweise', 'Reiterleiste: sechs Reiter, „Leistungsnachweise“ aktiv');
 pruefe(await p.locator('.lnfach').first().evaluate(e => getComputedStyle(e).fontSize) === '18px', 'Fach-Überschrift in 18 px');
 await p.evaluate(() => document.querySelector('#einTabs [data-v=klassen]').click()); await p.waitForTimeout(300);
 pruefe(await p.locator('#einTabs [data-v=ln]').getAttribute('aria-selected') === 'false' && await p.locator('#lnRegeln').isHidden(), 'Reiterwechsel: Ansicht wechselt, „Leistungsnachweise“ ist inaktiv');

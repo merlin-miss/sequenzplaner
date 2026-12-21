@@ -6,6 +6,7 @@ export const HILFE = [
     <p>Der Sequenzplaner verteilt die Lehrplanthemen einer Klasse auf die Stunden, die im Schuljahr wirklich stattfinden, und plant die Leistungsnachweise mit ein. In vier Schritten zur ersten Sequenz:</p>
     <ol>
       <li><b>Klasse anlegen und planen</b> unter <i>Einrichtung › Klassen</i> (oder mit dem Knopf auf der leeren Planung): Ein Assistent führt dich in vier Schritten durch Klasse mit Stundenplan, Lehrplan und Themen, Leistungsnachweise und die Zusammenfassung. Mit „Zurück“ änderst du Eingaben, „Abbrechen“ speichert nichts. Erst „Anlegen und planen“ legt die Klasse an und erzeugt die Sequenz.</li>
+      <li><b>Willkommensfenster:</b> Beim ersten Start fragt die App, ob du neu einrichten, eine Sicherung wiederherstellen oder einen Lehrplan aus einer Datei laden willst. <button class="btn sm" data-act="willkommen">Willkommensfenster erneut öffnen</button></li>
       <li><b>Termine eintragen</b> im <i>Kalender</i>: Klassenfahrt, Wandertag, Fortbildung. Ferien und Feiertage in Bayern sind schon drin.</li>
       <li><b>Leistungsnachweise prüfen</b> in der <i>Planung</i>: Die Anzahl hast du im Assistenten festgelegt, die Termine legst du dort fest.</li>
       <li><b>Anpassen</b>: Stunden verschieben, Themen umbenennen, Prüfungstermine festlegen. Danach in der <i>Woche</i> den Unterricht begleiten.</li>

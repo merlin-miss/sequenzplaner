@@ -8,7 +8,7 @@
 <body>
 <header class="top" id="top"><div class="wrap">
   <div class="brand"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><rect x="104" y="104" width="816" height="816" rx="190" fill="#e0475b"/><g transform="translate(512 512) scale(2.15) translate(-256 -256)"><path d="M352 150H200a53 53 0 0 0 0 106H312a53 53 0 0 1 0 106H160" fill="none" stroke="#fdf1f2" stroke-width="46" stroke-linecap="round" stroke-dasharray="0 0 142.3 2000"/><path d="M352 150H200a53 53 0 0 0 0 106H312a53 53 0 0 1 0 106H160" fill="none" stroke="#fdf1f2" stroke-width="46" stroke-linecap="round" stroke-dasharray="0 247.2 97.4 2000"/><path d="M352 150H200a53 53 0 0 0 0 106H312a53 53 0 0 1 0 106H160" fill="none" stroke="#fdf1f2" stroke-width="46" stroke-linecap="round" stroke-dasharray="0 449.4 52.4 2000"/><path d="M352 150H200a53 53 0 0 0 0 106H312a53 53 0 0 1 0 106H160" fill="none" stroke="#fdf1f2" stroke-width="46" stroke-linecap="round" stroke-dasharray="0 606.7 142.3 2000"/><circle cx="352" cy="150" r="34" fill="#7a1420"/><circle cx="161.7" cy="166.3" r="18" fill="#fdf1f2"/><circle cx="282.2" cy="256" r="18" fill="#f7b4bd"/><circle cx="350.3" cy="345.7" r="18" fill="#fdf1f2"/><circle cx="160" cy="362" r="34" fill="#7a1420"/></g></svg><h1>Sequenzplaner</h1></div>
-  <div class="navrow"><nav class="nav"><a href="#woche" title="Woche (W)" aria-keyshortcuts="W">Woche</a><a href="#stundenplan" title="Stundenplan">Stundenplan</a><a href="#planung" title="Planung (P)" aria-keyshortcuts="P">Planung</a><a href="#kalender" title="Kalender (K)" aria-keyshortcuts="K">Kalender</a><a href="#einrichtung" title="Einrichtung (E)" aria-keyshortcuts="E">Einrichtung</a></nav>
+  <div class="navrow"><nav class="nav"><a href="#woche" title="Woche (W)" aria-keyshortcuts="W">Woche</a><a href="#planung" title="Planung (P)" aria-keyshortcuts="P">Planung</a><a href="#kalender" title="Kalender (K)" aria-keyshortcuts="K">Kalender</a><a href="#einrichtung" title="Einrichtung (E)" aria-keyshortcuts="E">Einrichtung</a></nav>
   <select id="selSj" class="sjsel" aria-label="Schuljahr"></select></div>
   <button type="button" class="kbtn" data-act="cmdk" aria-label="Suchen und springen" title="Suchen: Klassen, Stunden, Themen, Material, Aktionen (⌘K)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="kt">Suchen</span><kbd id="kbdK">⌘K</kbd></button>
   <div class="state" id="state" title="Verbinde mit Datenbank …">Verbinde …</div><span class="buildnr" id="prNr" hidden></span>
@@ -18,13 +18,6 @@
 </header>
 
 <main>
-<section class="view" id="v-stundenplan"><div class="wrap sec">
-  <div id="spKlassen"></div>
-  <div class="head neu" id="spHead"><div><span class="eyebrow" id="spEyebrow"></span><h2 id="spTitel">Stundenplan</h2><p id="spSub"></p></div><div class="kennzahlen" id="spStats" hidden></div></div>
-  <div class="spwerk" id="spWerk"><div id="spHj"></div></div>
-  <div id="spBody"></div>
-</div></section>
-
 <section class="view" id="v-planung"><div class="wrap sec">
   <div id="sqKlassen"></div>
   <div class="head neu" id="sqHead"><div><span class="eyebrow" id="sqEyebrow"></span><h2 id="sqTitel">Planung</h2><p id="sqSub"></p></div><div class="kennzahlen" id="sqStats"></div></div>
@@ -163,6 +156,12 @@
       </div>
     </div>
   </div>
+  <div class="sub" data-sub="sonst">
+    <div class="row first"><h2>Dienste</h2><button class="btn pri" data-act="dienstNeu">+ Dienst hinzufügen</button></div>
+    <p class="hint" style="margin-top:-6px;max-width:75ch">Dienste sind Aufsichten, Aufbauten, Sprechtage und Ähnliches. Sie erscheinen im Kalender und in der Woche. Termine in Ferien und an Feiertagen werden nicht angelegt.</p>
+    <div id="dienstList"></div>
+  </div>
+
   <div class="sub" data-sub="operatoren">
     <div class="row first"><h2>Operatorenlisten</h2></div>
     <p class="hint" style="margin-top:-6px;max-width:75ch">Je Fach eine PDF mit der Operatorenliste einfügen. Sie gilt für alle Klassen dieses Fachs und bleibt in der App gespeichert. Höchstens 700 KB je Fach.</p>

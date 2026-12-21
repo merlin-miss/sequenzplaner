@@ -4,6 +4,16 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 
 ## 0.5.0 (in Vorbereitung)
 
+### Erster Start
+- Beim ersten Öffnen der leeren App (Web-App und Desktop-Programm) erscheint ein Willkommensfenster mit zwei Wegen: „Neu einrichten“ öffnet den Assistenten „Klasse anlegen und planen“, „Sicherung wiederherstellen“ liest eine Gesamtsicherung ein. Darunter lädt der Link „Lehrplan einer Kollegin oder eines Kollegen schon als Datei?“ eine Lehrplan-Datei (`.sqlehrplan.json`) mit Vorschau und öffnet danach den Assistenten mit Fach, Stufe und Kursart aus der Datei.
+- „Später“ (oder Esc) merkt sich das Gerät: das Fenster kommt nicht von selbst wieder. Auf der leeren Planung steht dann ein Hinweis „Jetzt einrichten“, und unter Hilfe lässt es sich erneut öffnen.
+
+### Dienste
+- Neu unter Einrichtung › Sonstiges: Dienste wie Pausenaufsicht, Schulfest-Aufbau oder Elternsprechtag, einmalig oder wiederholend an gewählten Wochentagen zwischen Start- und Enddatum. Uhrzeit und Ort sind optional.
+- Termine in Ferien und an Feiertagen werden nicht angelegt. Die Vorschau im Dialog rechnet dieselbe Regel wie das Speichern.
+- Dienste erscheinen in der Woche (Tageskarten und Zeile „Dienste“ im Wochenraster), im Kalender und im Kalenderexport als ganztägige Einträge.
+- Die Gesamtsicherung und der Abgleich enthalten die neue Sammlung „Dienste“.
+
 ### App-Symbol
 - Neues Standard-Symbol „Pillen“: die Formen des alten Symbols in der Farbwelt des neuen (rote Kachel, Creme, Weinrot).
 - Unter Einstellungen › Darstellung lassen sich „Straße“ (das Symbol vom 15.12.) und „Verlauf“ (das alte) wählen. Die Wahl gilt je Gerät und ändert Browser-Tab, Logo in der Kopfzeile, auf dem Mac das Dock und in der Windows-App Fenster und Taskleiste.
@@ -20,8 +30,10 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 - Leistungsnachweise lassen sich in der Planung hinzufügen („+ Leistungsnachweis“: Art, freier Termin mit Warnungen zu Abstand und Sperrterminen, auf Wunsch Wiederholungsstunde davor), per Griff verschieben (der Wunschtermin in „Themen und Prüfungen ändern“ zieht mit, Nummern werden neu vergeben) und mit der Tonne entfernen (mit Rückfrage; die Wiederholungsstunde entfällt mit, am Ende entsteht ein Puffer). Rückgängig stellt auch diese Wünsche wieder her.
 - Unter 860 px Breite waren Titel und Etikett der Stunden unsichtbar (die Spalte rutschte); jetzt stehen sie, das Etikett unter dem Titel, in der Liste.
 
-### Stundenplan
-- Neue Ansicht „Stundenplan“ zwischen Woche und Planung: Wochenraster Montag bis Freitag mit den Stunden samt Uhrzeit. Oben wählst du eine Klasse oder „Alle Klassen“; bei allen stehen die Klassen übereinander, bei einer Klasse nur ihre Stunden. Ab dem 2. Halbjahr gilt ein anderer Stundenplan, dann schaltest du zwischen 1. und 2. Halbjahr um. Der Knopf „Stundenplan ändern“ öffnet die Klasse.
+### Aufgeräumt
+- Die Ansicht „Stundenplan“ entfällt, die Woche zeigt dieselben Stunden. Der Stundenplan der Klasse lässt sich weiter in Einrichtung › Klassen ändern.
+- Bei den Ferien ersetzt ein schlichtes Kreuz den roten Knopf „Entfernen“.
+- Der Ankündigungstext zum Kopieren entfällt (Knopf „Text“ bei den To-dos, „Ankündigung kopieren“ im Stundenmenü und im Fenster der Leistungsnachweise).
 
 ### Kalender
 - Der erste und der letzte Schultag des Schuljahres sind in den Monatskacheln leicht gestrichelt umrandet und werden für Screenreader als „erster“ bzw. „letzter Schultag“ angesagt. Der August erscheint weiterhin nur, wenn der letzte Schultag dort liegt.
