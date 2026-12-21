@@ -1,6 +1,6 @@
 # Roadmap und Entwicklungsplan
 
-Stand: 21.12.2026. Version 0.4.0 ist veröffentlicht, 0.5.0 ist in Vorbereitung (siehe [CHANGELOG.md](../CHANGELOG.md)). Die Artifact-Fassung ist abgelöst (M5, siehe [plan.md](plan.md)).
+Stand: 21.12.2026 (abends). Version 0.4.0 ist veröffentlicht, 0.5.0 ist in Vorbereitung (siehe [CHANGELOG.md](../CHANGELOG.md)). Die Artifact-Fassung ist abgelöst (M5, siehe [plan.md](plan.md)).
 
 Seit dem 13.12. sind das Backlog A1 bis A6 und A15 erledigt; zusätzlich ist vieles entstanden, das nicht im Backlog stand (Abschnitt A0). **Als Nächstes dran: A7 (KI-Themenvorschläge)**, davor ein Release 0.5.0 (B3).
 
@@ -61,6 +61,7 @@ Alles steht in der Änderungsliste für 0.5.0 und hat Unit- oder Rauchtests.
 | 15.12. | Stunden verteilen | Stunden tragen zunächst nur den Lernbereich; Fenster „Stunden verteilen“, Stundenarten, Stift am Titel, Leistungsnachweise hinzufügen und verschieben, Doppelstunden teilen; keine automatischen KI-Titel mehr |
 | 15.12. | App-Symbol | Drei Symbole (Pillen, Straße, Verlauf) wählbar, auch in der Desktop-App |
 | 19.12. | Sequenz mit KI | Sequenz wird nicht mehr beim Anlegen erzeugt; Terminfrage für Leistungsnachweise; ein Knopf „Mit KI erstellen“ mit Popup (Prompt kopieren, Antwort einfügen, Vorschau), Zuordnung der Stunden über den Namen des Lernbereichs; Reiter „Operatoren“ in der Einrichtung |
+| 21.12. | Erster Start | Willkommensfenster (Neu einrichten, Sicherung wiederherstellen, Link für Lehrplan-Datei); füllt die Lücke aus A6 („beim ersten Start“); Mockup `docs/mockups/willkommen-erster-start.html` |
 
 **Folgen für das Backlog:** Das Muster „Prompt kopieren, Antwort einfügen“ ist die Grundlage für A7. Die Lehrplan-Abdeckung (A6) prüft nur noch verteilte Lernbereiche.
 

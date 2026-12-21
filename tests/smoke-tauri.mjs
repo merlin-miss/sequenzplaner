@@ -14,6 +14,7 @@ const b = await chromium.launch();
 const ctx = await b.newContext({viewport: {width: 1300, height: 900}, userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)'});
 /* Nachbildung von window.__TAURI_INTERNALS__; Dateien bleiben über Neuladen erhalten (sessionStorage) */
 await ctx.addInitScript(() => {
+  if (!localStorage.getItem('sp-ui')) localStorage.setItem('sp-ui', JSON.stringify({willkommen: 'aus'})); /* das Willkommensfenster prüft smoke-pwa.mjs */
   const ls = k => JSON.parse(sessionStorage.getItem(k) || 'null');
   const ss = (k, v) => sessionStorage.setItem(k, JSON.stringify(v));
   const S = ['klassen', 'termine', 'regeln', 'schuljahre', 'einstellungen', 'themen', 'plaene', 'material'];

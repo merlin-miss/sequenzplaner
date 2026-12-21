@@ -4,6 +4,10 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 
 ## 0.5.0 (in Vorbereitung)
 
+### Erster Start
+- Beim ersten Öffnen der leeren App (Web-App und Desktop-Programm) erscheint ein Willkommensfenster mit zwei Wegen: „Neu einrichten“ öffnet den Assistenten „Klasse anlegen und planen“, „Sicherung wiederherstellen“ liest eine Gesamtsicherung ein. Darunter lädt der Link „Lehrplan einer Kollegin oder eines Kollegen schon als Datei?“ eine Lehrplan-Datei (`.sqlehrplan.json`) mit Vorschau und öffnet danach den Assistenten mit Fach, Stufe und Kursart aus der Datei.
+- „Später“ (oder Esc) merkt sich das Gerät: das Fenster kommt nicht von selbst wieder. Auf der leeren Planung steht dann ein Hinweis „Jetzt einrichten“, und unter Hilfe lässt es sich erneut öffnen.
+
 ### App-Symbol
 - Neues Standard-Symbol „Pillen“: die Formen des alten Symbols in der Farbwelt des neuen (rote Kachel, Creme, Weinrot).
 - Unter Einstellungen › Darstellung lassen sich „Straße“ (das Symbol vom 15.12.) und „Verlauf“ (das alte) wählen. Die Wahl gilt je Gerät und ändert Browser-Tab, Logo in der Kopfzeile, auf dem Mac das Dock und in der Windows-App Fenster und Taskleiste.

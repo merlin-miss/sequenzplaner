@@ -19,6 +19,7 @@ import {$, PRESETS, app, esc, initHelfer1, kLabel, loaded, pk, saveUi, toast, ui
 import {cfgNeu, hilfeAuf, hilfeGeh, initHilfeTasten1, initHilfeTasten2, initHilfeTasten3, menusZu, themenImport, todoNeu} from './ui/hilfe-tasten.js';
 import {closeDlg, macGo, macInfo, macOpen, openForm} from './ui/ical.js';
 import {startAssistent} from './ui/start.js';
+import {willkommenAuf, wkAutomatisch} from './ui/willkommen.js';
 import {initKi1, kiTitel, nachErzeugen, verlaufDlg, verlaufErzeugen, verlaufText} from './ui/ki.js';
 import {ankText, ergebnisDlg, initLn1, lnAuto, lnBau, lnDlgRender, lnPdf, lnSpeichern, lnText} from './ui/ln.js';
 import {matById, matWahl, matZeig} from './ui/material.js';
@@ -153,6 +154,7 @@ document.addEventListener('click', async ev => {
   else if (act === 'abglOrdner') abglOrdnerWaehlen();
   else if (act === 'tag') { const t = termineSj(ui.sj).find(x => x.von <= v && (x.bis || x.von) >= v); editTermin(t || null, {von: v, art: 'tag'}); }
   else if (act === 'klNeu') startAssistent();
+  else if (act === 'willkommen') { if ($('hilfe').open) $('hilfe').close(); willkommenAuf(); }
   else if (act === 'lpNeu') lehrplanEinfuegen(null);
   else if (act === 'lpPrompt') { const k = v === 'leer' ? null : pk(); promptKopieren(k ? {fach: k.fach, jgst: k.jgst, kurs: k.kurs || ''} : null, b); }
   else if (act === 'lpExp') lehrplanExport(v);
@@ -207,13 +209,13 @@ document.addEventListener('change', async ev => {
 });initHilfeTasten3();
 
 render();
-let abglGestartet = false, ohGestartet = false;
+let abglGestartet = false, ohGestartet = false, wkGeprueft = false;
 (async () => {
   /* Plattform-Adapter: Claude-Artifact heute, später Tauri und Browser (PWA) */
   const {store: db, ai: sm, files: dl} = await platform.init();
   app.ki = sm || null; app.downloads = dl || null;
   let timer;
-  const onChange = () => { if (loaded.size === COLL.length) { farbenNachholen(); clearTimeout(timer); if (!sbGestartet) setTimeout(sbStart, 1500); abglPlan(!abglGestartet); abglGestartet = true; if (!ohGestartet) { ohGestartet = true; setTimeout(ferienAuto, 4000); } $('state').textContent = 'Synchronisiert'; $('state').title = 'Mit der Datenbank synchronisiert'; $('state').className = 'state ok'; } if (!$('dlg').open && !drag) render(); };
+  const onChange = () => { if (loaded.size === COLL.length) { farbenNachholen(); if (!wkGeprueft) { wkGeprueft = true; setTimeout(() => { if (wkAutomatisch() && !document.querySelector('dialog[open]')) willkommenAuf(); }, 500); } clearTimeout(timer); if (!sbGestartet) setTimeout(sbStart, 1500); abglPlan(!abglGestartet); abglGestartet = true; if (!ohGestartet) { ohGestartet = true; setTimeout(ferienAuto, 4000); } $('state').textContent = 'Synchronisiert'; $('state').title = 'Mit der Datenbank synchronisiert'; $('state').className = 'state ok'; } if (!$('dlg').open && !drag) render(); };
   if (db) {
     app.store = dbStore(db, onChange, e => { clearTimeout(timer); $('state').textContent = 'Datenbank nicht erreichbar (' + (e?.code || 'Fehler') + ')'; $('state').className = 'state err'; });
     timer = setTimeout(() => { $('state').textContent = 'Datenbank antwortet noch nicht'; }, 10000);
