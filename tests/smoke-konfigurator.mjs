@@ -114,12 +114,12 @@ pruefe((await p.locator('#dlg .kp-methode').innerText()).includes('Keine Methode
 await p.locator('#dlg button:has-text("Einrichtung › Methoden")').click(); await p.waitForTimeout(400);
 pruefe(await p.evaluate(() => location.hash) === '#einrichtung', 'Link führt zur Einrichtung');
 await p.waitForTimeout(250);
-const zeile = p.locator('#meList tr', {has: p.locator(`strong:text-is("${fachName}")`)}).first();
-await zeile.locator('[data-me=oeffnen]').click(); await p.waitForTimeout(120);
+const zeile = p.locator('#meList details.fl-fach', {has: p.locator(`summary span:text-is("${fachName}")`)}).first();
+await zeile.locator('[data-me=text]').click(); await p.waitForTimeout(120);
 const methodenText = 'PRIMM: Predict, Run, Investigate, Modify, Make.\nThink-Pair-Share: erst allein, dann zu zweit.';
 await p.fill('#meText', methodenText);
 await p.click('#dlg [data-me=ok]'); await p.waitForTimeout(300);
-pruefe((await zeile.innerText()).includes('Zeichen'), 'Methoden-Datei gespeichert, Status zeigt die Zeichen');
+pruefe((await zeile.locator(':scope > summary').innerText()).includes('1 Methode'), 'Methoden-Datei gespeichert, Liste zeigt die Methode');
 await p.reload(); await p.waitForTimeout(800);
 await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(300);
 await stundeBearbeiten();

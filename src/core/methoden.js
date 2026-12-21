@@ -40,3 +40,41 @@ export function methodenNormieren(text) {
   const l = methodenParsen(t);
   return l.length ? methodenAlsText(l) : t;
 }
+
+/* Gespeicherter Text → einzelne Methoden (je Absatz: erste Zeile = Name, der Rest = Beschreibung) */
+export function methodenAbsaetze(text) {
+  return String(text ?? '').split(/\n\s*\n/).map(a => a.trim()).filter(Boolean).map(a => {
+    const z = a.split('\n').map(x => x.trim()).filter(Boolean);
+    return {name: z[0], beschreibung: z.slice(1).join('\n')};
+  });
+}
+/* Einzelne Methoden → Text; Leerzeilen in der Beschreibung entfallen, damit eine Methode ein Absatz bleibt */
+export const methodenAusAbsaetzen = liste => methodenAlsText(liste.map(m => ({
+  name: klar(m.name).replace(/\s*\n\s*/g, ' '),
+  beschreibung: klar(m.beschreibung).split('\n').map(x => x.trim()).filter(Boolean).join('\n')
+})).filter(m => m.name));
+/* Teil eines KI-Prompts: erklärt einer KI das Format, das der Sequenzplaner einliest */
+export function methodenFormatPrompt(fach = '') {
+  return `Erstelle eine Liste von Unterrichtsmethoden${fach ? ' für das Fach ' + fach : ''} im folgenden Format, damit ich sie in meinen Sequenzplaner einlesen kann.
+
+FORMAT
+- Pro Methode ein Absatz. Zwischen zwei Methoden steht genau eine Leerzeile.
+- Erste Zeile des Absatzes: der Name der Methode (nur der Name, ohne Nummer, ohne Aufzählungszeichen).
+- Danach jeweils eine eigene Zeile mit diesen Angaben:
+  Dauer: ungefähre Zeit, zum Beispiel „10–15 Min“ oder „1–2 Stunden“
+  Zweck: wozu die Methode dient, ein Satz
+  Ablauf: wie sie durchgeführt wird, zwei bis vier Sätze
+  Einsatz: wann sie sich eignet
+  Lehrkraft: was die Lehrkraft vorbereitet und beachtet
+- Reiner Text: keine Tabelle, kein Markdown, keine Sternchen, keine Überschriften, keine Einleitung und kein Schlusswort.
+
+BEISPIEL
+Think-Pair-Share
+Dauer: 5–10 Min
+Zweck: Alle denken zuerst selbst nach und tauschen sich dann aus.
+Ablauf: Die Lernenden beantworten eine Frage erst allein, besprechen sie dann mit dem Nachbarn und stellen Ergebnisse im Plenum vor.
+Einsatz: Nach einem neuen Impuls oder zur Wiederholung.
+Lehrkraft: Formuliert eine offene Frage und achtet auf die Zeit.
+
+Meine gewünschten Methoden: `;
+}
