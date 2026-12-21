@@ -16,11 +16,24 @@ export function lernbereichOptionen(themen = []) {
 }
 
 /* Schema der gespeicherten Daten. 1 = bisheriger Stand, 2 = jede Stunde hat ein Feld themaId (null, wenn kein Lernbereich). */
-export const SCHEMA = 2;
-/* Plan-Dokumente, die für die Migration umgeschrieben werden müssen. Bestehende Stunden bekommen themaId = null, nichts wird zugeordnet. */
+export const SCHEMA = 3;
+/* Schema 3: Stundennamen enthalten nur noch den Titel, ohne „Lernbereich N: “ und ohne den Namen bei „Übung und Sicherung: …“. */
+export function titelOhneLernbereich(s) {
+  return String(s).replace(/^Lernbereich \d+: /, '').replace(/^(Übung und Sicherung): .*$/, '$1');
+}
+/* Plan-Dokumente, die für die Migration umgeschrieben werden müssen. Bestehende Stunden bekommen themaId = null (Schema 2), Titel werden bereinigt (Schema 3). */
 export function migriere(plaene = [], version = 1) {
-  if (version >= SCHEMA) return [];
-  return plaene
-    .filter(p => (p.items || []).some(x => !('themaId' in x)))
-    .map(p => ({...p, items: p.items.map(x => ('themaId' in x ? x : {...x, themaId: null}))}));
+  const neuThema = version < 2, neuTitel = version < 3;
+  if (!neuThema && !neuTitel) return [];
+  return plaene.map(p => {
+    let geaendert = false;
+    const items = (p.items || []).map(x => {
+      let y = x;
+      if (neuThema && !('themaId' in y)) y = {...y, themaId: null};
+      if (neuTitel && typeof y.titel === 'string') { const t = titelOhneLernbereich(y.titel); if (t !== y.titel) y = {...y, titel: t}; }
+      if (y !== x) geaendert = true;
+      return y;
+    });
+    return geaendert ? {...p, items} : null;
+  }).filter(Boolean);
 }

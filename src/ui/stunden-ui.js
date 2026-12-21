@@ -1,15 +1,15 @@
 /* Sequenzplaner – Werkzeuge direkt an der Stundenliste: Art der Stunde (Etikett mit Menü, „Arten anpassen“) und Titel direkt in der Zeile ändern.
    Alles hängt an data-sw (nicht data-act), damit der zentrale Verteiler in app.js nicht eingreift. */
 import {heute, key, kurzD, newId, stdLabel} from '../core/datum.js';
-import {PFLICHT_ARTEN, STANDARD_ARTEN, artFuer, artStandard, artenListe, ersteStunden} from '../core/stundenarten.js';
-import {doppelTeilen, doppelZusammen, lbTitel, lnEinfuegen, lnEntfernen, lnKandidaten, stundenTitel, themenFuer, zuordnen} from '../core/sequenz.js';
-import {lernbereichOptionen} from '../core/lernbereich.js';
+import {PFLICHT_ARTEN, STANDARD_ARTEN, artenListe, ersteStunden} from '../core/stundenarten.js';
+import {doppelTeilen, doppelZusammen, lnEinfuegen, lnEntfernen, lnKandidaten, stundenTitel, zuordnen} from '../core/sequenz.js';
+import {stundeAendern} from '../core/stundentyp.js';
 import {S, plan, thema} from '../core/zustand.js';
 import {$, esc, pk, toast, ui} from './helfer.js';
 import {closeDlg} from './ical.js';
 import {popZeig, popZu} from './popover.js';
 import {put} from './speicher.js';
-import {farbe, monatZu} from './planung.js';
+import {bearb, monatZu, renderSequenz} from './planung.js';
 import {planSetzen} from './verschieben.js';
 import {vtInit, vtKlick, vtOeffnen} from './verteilen.js';
 
@@ -20,49 +20,27 @@ export const SVG_TEILEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="
 export const SVG_ZUSAMMEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 12h16" stroke-dasharray="2 2.5"/></svg>';
 export const SVG_TONNE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 
-/* ---------- Art der Stunde ---------- */
-function artMenue(anker, id) {
-  const k = pk(), p = k && plan(k.id), it = p?.items.find(x => x.id === id); if (!it) return;
-  const L = artenAktuell(), erste = ersteStunden(zuordnen(k, p).rows).has(id), jetzt = artFuer(it, L, erste).id;
-  const el = popZeig(anker, L.map(a => `<button type="button" data-sw="artWahl" data-v="${esc(id)}" data-a="${esc(a.id)}" role="menuitemradio" aria-checked="${a.id === jetzt}">${esc(a.n)}${a.id === jetzt ? '<span class="vk" aria-hidden="true">✓</span>' : ''}</button>`).join('') + '<hr><button type="button" class="mut" data-sw="artenDlg">Arten anpassen …</button>', 'vp-menu');
-  el.querySelector('[aria-checked=true]')?.focus({preventScroll: true});
+/* ---------- Typ und Lernbereich über den Stundentyp ---------- */
+/* Klick auf den Stundentyp öffnet die Bearbeitung der Zeile, ein zweiter Klick schließt sie */
+export function bearbOeffnen(id) {
+  bearb.id = bearb.id === id ? null : id;
+  renderSequenz();
+  if (bearb.id) (document.querySelector(`[data-bf="typ"][data-v="${CSS.escape(id)}"]:not([disabled])`) || document.querySelector(`[data-bf="thema"][data-v="${CSS.escape(id)}"]`))?.focus();
 }
-/* Lernbereich einer Stunde wählen: „Kein Lernbereich“ oben, dann alle Themen der Klasse. Speichert sofort. */
-function themaMenue(anker, id) {
-  const k = pk(), p = k && plan(k.id), it = p?.items.find(x => x.id === id); if (!it) return;
-  const opt = lernbereichOptionen(themenFuer(k)), jetzt = it.themaId ?? null;
-  if (opt.length === 1) { toast('Für diese Klasse gibt es noch keine Lernbereiche.'); return; }
-  const eintrag = (o, i) => `<button type="button" data-sw="themaWahl" data-v="${esc(id)}" data-a="${esc(o.id ?? '')}" role="menuitemradio" aria-checked="${o.id === jetzt}" title="${esc(o.voll)}" class="${o.id ? '' : 'lbohne'}">${o.id ? `<i class="lbd" style="background:${farbe(k, o.id)}" aria-hidden="true"></i>` : ''}<span>${esc(o.label)}</span>${o.id === jetzt ? '<span class="lbaktuell" aria-hidden="true">aktuell</span>' : ''}</button>${i === 0 ? '<hr>' : ''}`;
-  const el = popZeig(anker, opt.map(eintrag).join(''), 'vp-menu lbmenu');
-  el.querySelector('[aria-checked=true]')?.focus({preventScroll: true});
+/* Escape und Klick außerhalb: Bearbeitung schließen. Gespeichert wurde schon bei jeder Änderung, der Tag zeigt den gespeicherten Typ. */
+export function bearbSchliessen() {
+  const id = bearb.id; if (!id) return;
+  bearb.id = null; renderSequenz();
+  document.querySelector(`[data-sw="art"][data-v="${CSS.escape(id)}"]`)?.focus();
 }
-/* Pfeiltasten im Lernbereich-Menü: ↑ ↓ springen, Pos1/Ende an Anfang und Ende. Enter wählt (nativer Klick), Escape schließt (popover.js). */
-function menuePfeile(ev) {
-  const k = ev.key; if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(k)) return;
-  const el = ev.target.closest?.('.lbmenu'); if (!el) return;
-  const items = [...el.querySelectorAll('[role=menuitemradio]')], i = items.indexOf(ev.target); if (i < 0) return;
-  ev.preventDefault();
-  const n = k === 'ArrowDown' ? (i + 1) % items.length : k === 'ArrowUp' ? (i - 1 + items.length) % items.length : k === 'Home' ? 0 : items.length - 1;
-  items[n].focus();
-}
-/* tid null = „Kein Lernbereich“. Übungen direkt nach der Stunde folgen nur beim Wechsel auf ein Thema, nicht beim Entfernen. */
-async function themaWahl(id, tid) {
-  const k = pk(), p = k && plan(k.id), it = p?.items.find(x => x.id === id); if (!it) return;
-  const neuId = tid || null, alt = it.themaId ?? null; if (alt === neuId) return;
-  const rows = zuordnen(k, p).rows, i = rows.findIndex(r => r.it?.id === id);
-  const neuTitel = neuId ? (thema(neuId)?.titel || '') : '';
-  const folge = new Set();
-  if (neuId) for (let j = i + 1; j < rows.length && rows[j].it && rows[j].it.typ !== 'stoff'; j++) {
-    const u = rows[j].it; if (u.typ === 'uebung' && u.themaId === alt && /^Übung zu /.test(u.titel)) folge.add(u.id);
-  }
-  const neu = p.items.map(x => x.id === id ? {...x, themaId: neuId} : folge.has(x.id) ? {...x, themaId: neuId, titel: `Übung zu ${neuTitel}`} : x);
-  await planSetzen(p, neu);
-}
-async function artWahl(id, aid) {
-  const k = pk(), p = k && plan(k.id), it = p?.items.find(x => x.id === id); if (!it) return;
-  const erste = ersteStunden(zuordnen(k, p).rows).has(id), neu = {...it};
-  if (aid === artStandard(it, erste)) delete neu.art; else neu.art = aid;
-  if ((neu.art || '') !== (it.art || '')) await planSetzen(p, p.items.map(x => x.id === id ? neu : x));
+/* Typ und Lernbereich gemeinsam aus der Zeile lesen und speichern; nur wenn sich etwas ändert */
+async function bearbSpeichern(id) {
+  const k = pk(), p = k && plan(k.id); if (!p) return;
+  const q = t => document.querySelector(`[data-bf="${t}"][data-v="${CSS.escape(id)}"]`);
+  const typ = q('typ')?.disabled ? '' : (q('typ')?.value || ''), tid = q('thema')?.value || null;
+  const rows = zuordnen(k, p).rows, erste = ersteStunden(rows).has(id);
+  const items = stundeAendern({items: p.items, rows, id, typ, tid, arten: artenAktuell(), erste, titelVon: x => thema(x)?.titel || ''});
+  if (items) await planSetzen(p, items);
 }
 
 /* ---------- Arten anpassen (Fenster) ---------- */
@@ -99,7 +77,7 @@ function titelEdit(id) {
     const cur = plan(k.id), x = cur?.items.find(y => y.id === id); if (!x) return;
     let neu = {...x, titel: v};
     if (!v) { /* leer = zurück auf das, was die Inhalte (oder der Lernbereich) hergeben */
-      const t = thema(x.themaId); neu = {...x, titel: x.inhalte?.length ? stundenTitel(x.inhalte) : t ? lbTitel(t) : alt};
+      const t = thema(x.themaId); neu = {...x, titel: x.inhalte?.length ? stundenTitel(x.inhalte) : t ? '' : alt};
       if (t && !x.inhalte?.length && x.typ === 'stoff' && (t.inhalte || []).length) neu.verteilt = false;
     } else delete neu.verteilt;
     await planSetzen(cur, cur.items.map(y => y.id === id ? neu : y));
@@ -156,14 +134,20 @@ async function doppelAktion(was, kk) {
 }
 
 export function initStundenUi() {
+  /* Bearbeitung der Zeile: jede Änderung eines Auswahlfelds speichert Typ und Lernbereich gemeinsam */
+  document.addEventListener('change', async ev => {
+    const bf = ev.target.dataset?.bf; if (!bf || !bearb.id) return;
+    const id = bearb.id; await bearbSpeichern(id);
+    document.querySelector(`[data-bf="${bf}"][data-v="${CSS.escape(id)}"]`)?.focus();
+  });
+  /* Escape schließt die Bearbeitung, ein Klick außerhalb ebenso */
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && bearb.id && !document.getElementById('dlg')?.open) { ev.preventDefault(); bearbSchliessen(); } });
+  document.addEventListener('click', ev => { if (bearb.id && !ev.target.closest?.('.pl-bearb, [data-sw="art"]')) bearbSchliessen(); });
   document.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-sw]'); if (!b) return;
     const w = b.dataset.sw, v = b.dataset.v;
-    if ((w === 'art' || w === 'thema' || w === 'lnPop' || w === 'lnWeg') && b.getAttribute('aria-expanded') === 'true') { popZu(); return; }
-    if (w === 'art') { ev.stopPropagation(); artMenue(b, v); }
-    else if (w === 'thema') { ev.stopPropagation(); themaMenue(b, v); }
-    else if (w === 'themaWahl') { popZu(); await themaWahl(v, b.dataset.a || null); }
-    else if (w === 'artWahl') { popZu(); await artWahl(v, b.dataset.a); }
+    if ((w === 'lnPop' || w === 'lnWeg') && b.getAttribute('aria-expanded') === 'true') { popZu(); return; }
+    if (w === 'art') { ev.stopPropagation(); bearbOeffnen(v); }
     else if (w === 'artenDlg') artenDlg();
     else if (w === 'titel') titelEdit(v);
     else if (w === 'lnPop') { ev.stopPropagation(); lnPopup(b); }
@@ -181,7 +165,7 @@ export function initStundenUi() {
     else if (w === 'arOk') await artenSpeichern();
     else if (w === 'arAb') { AZ = null; closeDlg(); }
   });
-  document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset?.swn !== undefined) { ev.preventDefault(); artenSpeichern(); } menuePfeile(ev); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset?.swn !== undefined) { ev.preventDefault(); artenSpeichern(); } });
   document.addEventListener('change', ev => {
     const w = ev.target.dataset?.swin; if (!w || !LNZ) return;
     if (w === 'lnKey') { LNZ.key = ev.target.value; const ok = document.querySelector('.vp [data-sw=lnOk]'); if (ok) ok.disabled = false; }

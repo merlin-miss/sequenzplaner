@@ -65,3 +65,19 @@ describe('Jahresverlauf ohne Lernbereich', () => {
     expect(SEG_LEER).toBe('#d9d1d4');
   });
 });
+
+describe('Schema 3: Stundennamen ohne Lernbereich', () => {
+  it('entfernt „Lernbereich N: “ und den Namen bei „Übung und Sicherung“', () => {
+    const alt = [{id: 'p', items: [
+      {id: 'a', themaId: 't', titel: 'Lernbereich 1: Haushalt und Budget'},
+      {id: 'b', themaId: 't', titel: 'Übung und Sicherung: Haushalt und Budget'},
+      {id: 'c', themaId: 't', titel: 'Haushalt und Budget'},
+      {id: 'd', themaId: null, titel: 'Projekt'},
+    ]}];
+    const [p] = migriere(alt, 2);
+    expect(p.items.map(x => x.titel)).toEqual(['Haushalt und Budget', 'Übung und Sicherung', 'Haushalt und Budget', 'Projekt']);
+  });
+  it('lässt Pläne in Schema 3 unverändert', () => {
+    expect(migriere([{id: 'p', items: [{id: 'a', themaId: null, titel: 'Lernbereich 1: X'}]}], 3)).toEqual([]);
+  });
+});
