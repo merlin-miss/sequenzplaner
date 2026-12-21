@@ -16,6 +16,7 @@ import {$, PRESETS, an, esc, fachName, kLabel, kursName, norm, opts, saveUi, toa
 import {openForm} from './ical.js';
 import {cfgEdit} from './planung.js';
 import {PALETTE_NAMEN} from '../core/planung-farben.js';
+import {KURZ_MAX} from '../core/lernbereich.js';
 import {del, fixAbbild, put} from './speicher.js';
 import {merk} from './verschieben.js';
 
@@ -354,10 +355,12 @@ export function themenAnlegen(k, danach) {
 export function themaBearbeiten(id, danach) {
   const t = S.themen.find(x => x.id === id); if (!t) return;
   const farbOpt = PALETTE_NAMEN.map((n, i) => [String(i), n]);
-  openForm('Thema bearbeiten', [{k: 'titel', l: 'Thema'}, {k: 'std', l: 'Stunden (Vorschlag)', t: 'num'}, {k: 'lernbereich', l: 'Gruppe / Lernbereich'}, {k: 'inh', l: 'Inhalte, einer pro Zeile (für Lehrplan-Abdeckung und KI)', t: 'area'}, {k: 'farbe', l: 'Farbe in der Planung', t: 'select', o: farbOpt}],
-    {titel: t.titel, std: t.std || 6, lernbereich: t.lernbereich, inh: (t.inhalte || []).join('\n'), farbe: Number.isInteger(t.farbe) ? String(t.farbe) : ''}, async v => {
+  openForm('Thema bearbeiten', [{k: 'titel', l: 'Thema'}, {k: 'kurzname', l: 'Kurzname für die Stundenliste (leer = voller Name)', max: 24}, {k: 'std', l: 'Stunden (Vorschlag)', t: 'num'}, {k: 'lernbereich', l: 'Gruppe / Lernbereich'}, {k: 'inh', l: 'Inhalte, einer pro Zeile (für Lehrplan-Abdeckung und KI)', t: 'area'}, {k: 'farbe', l: 'Farbe in der Planung', t: 'select', o: farbOpt}],
+    {titel: t.titel, kurzname: t.kurzname || '', std: t.std || 6, lernbereich: t.lernbereich, inh: (t.inhalte || []).join('\n'), farbe: Number.isInteger(t.farbe) ? String(t.farbe) : ''}, async v => {
       const titel = String(v.titel || '').trim(); if (!titel) { toast('Bitte einen Titel angeben.'); return false; }
-      await put('themen', {...t, titel, std: Number(v.std) || 6, lernbereich: String(v.lernbereich || '').trim() || 'Eigene Themen', inhalte: String(v.inh || '').split('\n').map(x => x.trim()).filter(Boolean), farbe: v.farbe === '' || v.farbe == null ? undefined : Number(v.farbe)}); danach?.();
+      const kurzname = String(v.kurzname || '').trim().slice(0, KURZ_MAX);
+      const rest = {...t}; delete rest.kurzname;
+      await put('themen', {...rest, ...(kurzname ? {kurzname} : {}), titel, std: Number(v.std) || 6, lernbereich: String(v.lernbereich || '').trim() || 'Eigene Themen', inhalte: String(v.inh || '').split('\n').map(x => x.trim()).filter(Boolean), farbe: v.farbe === '' || v.farbe == null ? undefined : Number(v.farbe)}); danach?.();
     }, t.eigen ? async () => { await del('themen', t.id); danach?.(t.id); } : null);
 }
 
