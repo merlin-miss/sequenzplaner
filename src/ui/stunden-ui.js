@@ -8,7 +8,7 @@ import {$, esc, pk, toast, ui} from './helfer.js';
 import {closeDlg} from './ical.js';
 import {popZeig, popZu} from './popover.js';
 import {put} from './speicher.js';
-import {monatZu} from './planung.js';
+import {cfgFuer, monatZu} from './planung.js';
 import {planSetzen} from './verschieben.js';
 import {vtInit, vtKlick, vtOeffnen} from './verteilen.js';
 
@@ -25,6 +25,26 @@ function artMenue(anker, id) {
   const L = artenAktuell(), erste = ersteStunden(zuordnen(k, p).rows).has(id), jetzt = artFuer(it, L, erste).id;
   const el = popZeig(anker, L.map(a => `<button type="button" data-sw="artWahl" data-v="${esc(id)}" data-a="${esc(a.id)}" role="menuitemradio" aria-checked="${a.id === jetzt}">${esc(a.n)}${a.id === jetzt ? '<span class="vk" aria-hidden="true">✓</span>' : ''}</button>`).join('') + '<hr><button type="button" class="mut" data-sw="artenDlg">Arten anpassen …</button>', 'vp-menu');
   el.querySelector('[aria-checked=true]')?.focus({preventScroll: true});
+}
+/* Lernbereich einer Unterrichtsstunde wechseln: Auswahl der gewählten Lehrplanthemen */
+function themaMenue(anker, id) {
+  const k = pk(), p = k && plan(k.id), it = p?.items.find(x => x.id === id); if (!it) return;
+  const th = cfgFuer(k).themen.filter(x => x.on && thema(x.id));
+  if (!th.length) { toast('Es sind keine Lehrplanthemen gewählt.'); return; }
+  const el = popZeig(anker, th.map(x => `<button type="button" data-sw="themaWahl" data-v="${esc(id)}" data-a="${esc(x.id)}" role="menuitemradio" aria-checked="${x.id === it.themaId}">${esc(thema(x.id).titel)}${x.id === it.themaId ? '<span class="vk" aria-hidden="true">✓</span>' : ''}</button>`).join(''));
+  el.querySelector('[aria-checked=true]')?.focus({preventScroll: true});
+}
+async function themaWahl(id, tid) {
+  const k = pk(), p = k && plan(k.id), it = p?.items.find(x => x.id === id); if (!it || it.themaId === tid) return;
+  const rows = zuordnen(k, p).rows, i = rows.findIndex(r => r.it?.id === id);
+  const alt = it.themaId, neuTitel = thema(tid)?.titel || '';
+  /* Übungen direkt nach dieser Stunde, die das bisherige Thema wiederholen, heißen danach wie das neue */
+  const folge = new Set();
+  for (let j = i + 1; j < rows.length && rows[j].it && rows[j].it.typ !== 'stoff'; j++) {
+    const u = rows[j].it; if (u.typ === 'uebung' && u.themaId === alt && /^Übung zu /.test(u.titel)) folge.add(u.id);
+  }
+  const neu = p.items.map(x => x.id === id ? {...x, themaId: tid} : folge.has(x.id) ? {...x, themaId: tid, titel: `Übung zu ${neuTitel}`} : x);
+  await planSetzen(p, neu, `Lernbereich geändert: ${neuTitel}`);
 }
 async function artWahl(id, aid) {
   const k = pk(), p = k && plan(k.id), it = p?.items.find(x => x.id === id); if (!it) return;
@@ -127,8 +147,10 @@ export function initStundenUi() {
   document.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-sw]'); if (!b) return;
     const w = b.dataset.sw, v = b.dataset.v;
-    if ((w === 'art' || w === 'lnPop' || w === 'lnWeg') && b.getAttribute('aria-expanded') === 'true') { popZu(); return; }
+    if ((w === 'art' || w === 'thema' || w === 'lnPop' || w === 'lnWeg') && b.getAttribute('aria-expanded') === 'true') { popZu(); return; }
     if (w === 'art') { ev.stopPropagation(); artMenue(b, v); }
+    else if (w === 'thema') { ev.stopPropagation(); themaMenue(b, v); }
+    else if (w === 'themaWahl') { popZu(); await themaWahl(v, b.dataset.a); }
     else if (w === 'artWahl') { popZu(); await artWahl(v, b.dataset.a); }
     else if (w === 'artenDlg') artenDlg();
     else if (w === 'titel') titelEdit(v);
