@@ -9,7 +9,7 @@ import {$, esc, pk, toast, ui} from './helfer.js';
 import {closeDlg} from './ical.js';
 import {popZeig, popZu} from './popover.js';
 import {put} from './speicher.js';
-import {bearb, monatZu, renderSequenz} from './planung.js';
+import {lwInhalt, monatZu} from './planung.js';
 import {planSetzen} from './verschieben.js';
 import {vtInit, vtKlick, vtOeffnen} from './verteilen.js';
 
@@ -20,27 +20,25 @@ export const SVG_TEILEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="
 export const SVG_ZUSAMMEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 12h16" stroke-dasharray="2 2.5"/></svg>';
 export const SVG_TONNE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 
-/* ---------- Typ und Lernbereich über den Stundentyp ---------- */
-/* Klick auf den Stundentyp öffnet die Bearbeitung der Zeile, ein zweiter Klick schließt sie */
-export function bearbOeffnen(id) {
-  bearb.id = bearb.id === id ? null : id;
-  renderSequenz();
-  if (bearb.id) (document.querySelector(`[data-bf="typ"][data-v="${CSS.escape(id)}"]:not([disabled])`) || document.querySelector(`[data-bf="thema"][data-v="${CSS.escape(id)}"]`))?.focus();
-}
-/* Escape und Klick außerhalb: Bearbeitung schließen. Gespeichert wurde schon bei jeder Änderung, der Tag zeigt den gespeicherten Typ. */
-export function bearbSchliessen() {
-  const id = bearb.id; if (!id) return;
-  bearb.id = null; renderSequenz();
-  document.querySelector(`[data-sw="art"][data-v="${CSS.escape(id)}"]`)?.focus();
-}
-/* Typ und Lernbereich gemeinsam aus der Zeile lesen und speichern; nur wenn sich etwas ändert */
-async function bearbSpeichern(id) {
+/* ---------- Auswahlfenster am Stundentyp: Stundentyp links, Lernbereich rechts ---------- */
+/* Öffnet direkt unter dem Typ-Tag als Popover (schließt bei Klick daneben, Escape, Scrollen). Gibt den Fokus an den Tag zurück. */
+export function lwOeffnen(id, fokus = null) {
   const k = pk(), p = k && plan(k.id); if (!p) return;
-  const q = t => document.querySelector(`[data-bf="${t}"][data-v="${CSS.escape(id)}"]`);
-  const typ = q('typ')?.disabled ? '' : (q('typ')?.value || ''), tid = q('thema')?.value || null;
-  const rows = zuordnen(k, p).rows, erste = ersteStunden(rows).has(id);
-  const items = stundeAendern({items: p.items, rows, id, typ, tid, arten: artenAktuell(), erste, titelVon: x => thema(x)?.titel || ''});
+  const anker = document.querySelector(`[data-sw="art"][data-v="${CSS.escape(id)}"]`); if (!anker) return;
+  const inhalt = lwInhalt(k, p, id); if (!inhalt) return;
+  const el = popZeig(anker, inhalt, 'lwpop');
+  ((fokus && el.querySelector(fokus)) || el.querySelector('[aria-pressed="true"]') || el.querySelector('.lw-opt'))?.focus();
+}
+/* Eine Auswahl wird sofort gespeichert. Typ und Lernbereich sind getrennte Änderungen; das Fenster bleibt offen. */
+async function lwSpeichern(sw, v, id) {
+  const k = pk(), p = k && plan(k.id); if (!p) return;
+  const it = p.items.find(x => x.id === id); if (!it) return;
+  const rows = zuordnen(k, p).rows, erste = ersteStunden(rows).has(id), arten = artenAktuell(), titelVon = x => thema(x)?.titel || '';
+  const items = sw === 'lwTyp'
+    ? stundeAendern({items: p.items, rows, id, typ: v, tid: it.themaId ?? null, arten, erste, titelVon})
+    : stundeAendern({items: p.items, rows, id, typ: '', tid: v || null, arten, erste, titelVon});
   if (items) await planSetzen(p, items);
+  lwOeffnen(id, `[data-sw="${sw}"][data-v="${CSS.escape(v)}"]`);
 }
 
 /* ---------- Arten anpassen (Fenster) ---------- */
@@ -134,20 +132,20 @@ async function doppelAktion(was, kk) {
 }
 
 export function initStundenUi() {
-  /* Bearbeitung der Zeile: jede Änderung eines Auswahlfelds speichert Typ und Lernbereich gemeinsam */
-  document.addEventListener('change', async ev => {
-    const bf = ev.target.dataset?.bf; if (!bf || !bearb.id) return;
-    const id = bearb.id; await bearbSpeichern(id);
-    document.querySelector(`[data-bf="${bf}"][data-v="${CSS.escape(id)}"]`)?.focus();
+  /* Pfeiltasten bewegen den Fokus innerhalb einer Spalte des Auswahlfensters; Enter wählt (Schaltflächen), Tab wechselt die Spalte */
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+    if (!ev.target.closest?.('.vp.lwpop')) return;
+    ev.preventDefault();
+    const ziele = [...ev.target.closest('.lw-spalte').querySelectorAll('.lw-opt')], i = ziele.indexOf(ev.target);
+    ziele[(i + (ev.key === 'ArrowDown' ? 1 : -1) + ziele.length) % ziele.length]?.focus();
   });
-  /* Escape schließt die Bearbeitung, ein Klick außerhalb ebenso */
-  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && bearb.id && !document.getElementById('dlg')?.open) { ev.preventDefault(); bearbSchliessen(); } });
-  document.addEventListener('click', ev => { if (bearb.id && !ev.target.closest?.('.pl-bearb, [data-sw="art"]')) bearbSchliessen(); });
   document.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-sw]'); if (!b) return;
     const w = b.dataset.sw, v = b.dataset.v;
     if ((w === 'lnPop' || w === 'lnWeg') && b.getAttribute('aria-expanded') === 'true') { popZu(); return; }
-    if (w === 'art') { ev.stopPropagation(); bearbOeffnen(v); }
+    if (w === 'art') { ev.stopPropagation(); if (b.getAttribute('aria-expanded') === 'true') popZu(); else lwOeffnen(v); }
+    else if (w === 'lwTyp' || w === 'lwThema') await lwSpeichern(w, v, b.dataset.id);
     else if (w === 'artenDlg') artenDlg();
     else if (w === 'titel') titelEdit(v);
     else if (w === 'lnPop') { ev.stopPropagation(); lnPopup(b); }

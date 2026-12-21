@@ -74,14 +74,15 @@ for (const kid of ['k9a', 'k10b']) {
   pruefe(/Alle Inhalte sind verteilt/.test(await p.innerText('.vt-f')), '„Gleichmäßig verteilen“ verteilt alle Inhalte');
   await p.click('[data-sw=vtOk]'); await p.waitForTimeout(900);
   pruefe(await offenN() < n0, 'Fertig: verteilte Stunden verlieren die Markierung „noch nicht verteilt“');
-  /* Art der Stunde: Klick auf den Stundentyp öffnet Typ und Lernbereich in derselben Zeile, Wahl wird sofort gespeichert */
-  const tag = p.locator('.seq tr.pl-r:not(.lk):has(.lbchip:not(.leer)) button.tag[data-sw=art]:visible').first(); await tag.scrollIntoViewIfNeeded();
-  const vorher = await tag.textContent(); await tag.click(); await p.waitForTimeout(200);
-  pruefe(await p.locator('.pl-bearb select[data-bf=typ] option').count() === 6 && await p.locator('.pl-bearb .arten-knopf').count() === 1, 'Stundentyp öffnet die Bearbeitung mit sechs Arten und „Arten anpassen“');
-  await p.locator('.pl-bearb select[data-bf=typ]:visible').first().selectOption({label: 'Projekt'}); await p.waitForTimeout(600);
+  /* Art der Stunde: Klick auf den Stundentyp öffnet ein Auswahlfenster (Stundentyp links, Lernbereich rechts), Wahl wird sofort gespeichert */
+  const tag = p.locator('.seq tr.pl-r:not(.lk) button.tag[data-sw=art]:visible:text-matches("^(Erarbeitung|Übung)$")').first(); await tag.scrollIntoViewIfNeeded();
+  const zk = await tag.evaluate(e => e.closest('tr').dataset.k); const vorher = await tag.textContent(); await tag.click(); await p.waitForTimeout(200);
+  pruefe(await p.locator('.vp.lwpop [data-sw=lwTyp]').count() === 6 && await p.locator('.vp.lwpop .lw-rechts [data-sw=lwThema].lw-kein').count() === 1 && await p.locator('.vp.lwpop [data-sw=artenDlg]').count() === 1, 'Stundentyp öffnet das Auswahlfenster mit sechs Arten, Lernbereich rechts und „Arten anpassen“');
+  await p.locator('.vp.lwpop [data-sw=lwTyp]', {hasText: 'Projekt'}).click(); await p.waitForTimeout(600);
+  pruefe(await p.locator('.vp.lwpop').count() === 1, 'Auswahl im Fenster speichert, das Fenster bleibt offen');
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-  pruefe((await p.locator('.seq tr.pl-r:not(.lk):has(.lbchip:not(.leer)) button.tag[data-sw=art]:visible').first().textContent()) === 'Projekt' && vorher !== 'Projekt', `Art „Projekt“ gewählt (vorher ${vorher})`);
-  await p.locator('.seq tr.pl-r:not(.lk):has(.lbchip:not(.leer)) button.tag[data-sw=art]:visible').first().click(); await p.waitForTimeout(200); await p.click('.pl-bearb .arten-knopf'); await p.waitForTimeout(250);
+  pruefe((await p.locator(`.seq tr[data-k="${zk}"] button.tag[data-sw=art]:visible`).first().textContent()) === 'Projekt' && vorher !== 'Projekt', `Art „Projekt“ gewählt (vorher ${vorher})`);
+  await p.locator(`.seq tr[data-k="${zk}"] button.tag[data-sw=art]:visible`).first().click(); await p.waitForTimeout(200); await p.click('.vp.lwpop [data-sw=artenDlg]'); await p.waitForTimeout(250);
   await p.locator('#dlg input[data-swn]').first().fill('Einstieg'); await p.click('#dlg [data-sw=arOk]'); await p.waitForTimeout(600);
   pruefe(await p.locator('.seq button.tag[data-sw=art]', {hasText: 'Einstieg'}).count() > 0, 'Arten anpassen: umbenannte Art erscheint im Etikett');
   /* Stift: Titel in der Zeile ändern, ohne Fenster */
@@ -117,7 +118,7 @@ for (const kid of ['k9a', 'k10b']) {
   await p.locator('.seq [data-sw=zusammen]').first().evaluate(e => e.click()); await p.waitForTimeout(700);
   pruefe(await zeilen() === z0 && await tbtn.count() === nT, 'Zusammenlegen stellt die Doppelstunde wieder her');
   await p.keyboard.press('Control+z'); await p.keyboard.press('Control+z'); await p.waitForTimeout(600);
-  await p.locator('.seq button.tag[data-sw=art]:visible').first().click(); await p.click('.pl-bearb .arten-knopf'); await p.waitForTimeout(250);
+  await p.locator('.seq button.tag[data-sw=art]:visible').first().click(); await p.click('.vp.lwpop [data-sw=artenDlg]'); await p.waitForTimeout(250);
   await p.click('#dlg [data-sw=arStd]'); await p.click('#dlg [data-sw=arOk]'); await p.waitForTimeout(500);
   pruefe(await p.locator('.seq button.tag[data-sw=art]', {hasText: 'Einstieg'}).count() === 0, 'Standard wiederherstellen setzt die Namen der Arten zurück');
 }
