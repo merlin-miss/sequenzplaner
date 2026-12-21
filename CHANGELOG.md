@@ -5,7 +5,7 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 ## 0.5.0 (in Vorbereitung)
 
 ### Dienste
-- Neu unter Einrichtung › Sonstiges: Dienste wie Pausenaufsicht, Schulfest-Aufbau oder Elternsprechtag, einmalig oder wiederholend an gewählten Wochentagen zwischen Start- und Enddatum. Eine Pause (aus den Zeiteinstellungen) und der Ort sind optional.
+- Neu unter Einrichtung › Sonstiges: Dienste wie Pausenaufsicht, Schulfest-Aufbau oder Elternsprechtag, einmalig oder wiederholend an gewählten Wochentagen zwischen Start- und Enddatum. Die Pause (aus den Zeiteinstellungen) ist Pflicht, der Ort optional. In der Woche erscheint ein Dienst in der Pausenzeile nach der gewählten Stunde.
 - Termine in Ferien und an Feiertagen werden nicht angelegt. Die Vorschau im Dialog rechnet dieselbe Regel wie das Speichern.
 - Dienste erscheinen in der Woche (Tageskarten und Zeile „Dienste“ im Wochenraster), im Kalender und im Kalenderexport als ganztägige Einträge.
 - Die Gesamtsicherung und der Abgleich enthalten die neue Sammlung „Dienste“.

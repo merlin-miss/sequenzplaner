@@ -67,6 +67,7 @@ export function dienstFehler(v) {
   if (!name) f.name = 'Bitte einen Namen eingeben';
   else if (name.length > DIENST_NAME_MAX) f.name = `Höchstens ${DIENST_NAME_MAX} Zeichen`;
   if (String(v.ort || '').trim().length > DIENST_ORT_MAX) f.ort = `Höchstens ${DIENST_ORT_MAX} Zeichen`;
+  if (!Number(v.pause)) f.pause = 'Bitte eine Pause wählen';
   if (v.typ === 'einmalig') {
     if (!v.datum) f.datum = 'Bitte ein Datum wählen';
   } else {
