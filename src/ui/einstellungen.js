@@ -15,6 +15,7 @@ import {darst_} from './ansichten.js';
 import {lpWahl, renderTermine} from './einrichtung.js';
 import {lvInfo, lvKlick} from './lehrplan-verwalten.js';
 import {fachUmschalten, fussHtml, listeHtml, lpListeHtml} from './fachlehrplan.js';
+import {renderMethoden} from './methoden.js';
 import {$, ES, FUNKTIONEN, an, esc, kLabel, opts, ui} from './helfer.js';
 import {menusZu, tastenTabelle} from './hilfe-tasten.js';
 import {zeiten} from './planung.js';
@@ -54,6 +55,7 @@ export function renderEinst() {
 export function renderLehrplan() {
   lpListe();
   for (const [art, box] of [['faecher', 'lstFaecher'], ['kurse', 'lstKurse']]) $(box).innerHTML = listeHtml(listen()[art], art);
+  renderMethoden();
 }
 
 export let kTag = {};

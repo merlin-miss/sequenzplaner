@@ -54,7 +54,8 @@ export function phaseEinfuegen(phasen, name, nachId, id) {
 
 export const phaseLoeschen = (phasen, id) => phasen.filter(p => p.id !== id);
 
-/* Vor dem Speichern: Namen trimmen, Minuten normalisieren, Phasen ohne Namen verwerfen */
+/* Vor dem Speichern: Namen trimmen, Minuten normalisieren, Phasen ohne Namen verwerfen.
+   Zusatzfelder aus dem KI-Konfigurator (sozialform, ziel, methode, material, ergebnis) bleiben erhalten. */
 export const phasenBereinigen = phasen => phasen
   .filter(p => text(p.name))
-  .map(p => ({id: p.id, name: text(p.name), min: minutenNorm(p.min), text: text(p.text)}));
+  .map(p => ({...p, id: p.id, name: text(p.name), min: minutenNorm(p.min), text: text(p.text)}));
