@@ -4,13 +4,16 @@
 import {kurzD, stdLabel, key} from '../core/datum.js';
 import {zuordnen} from '../core/sequenz.js';
 import {hatPlanung, phaseEinfuegen, phaseLoeschen, phasenBereinigen, phasenVon, summe, summenFarbe} from '../core/stunde.js';
-import {S, plan} from '../core/zustand.js';
-import {$, esc, fachName} from './helfer.js';
+import {konfiguratorPrompt, methodenId, phasenAusKi} from '../core/stunden-ki.js';
+import {S, plan, thema} from '../core/zustand.js';
+import {$, esc, fachName, toast, ui} from './helfer.js';
+import {render} from './ansichten.js';
+import {konfiguratorTeile, pruefung} from './stunden-konfigurator.js';
 import {planSetzen} from './verschieben.js';
 import {zeiten} from './planung.js';
 import {editItem} from './woche.js';
 
-let offen = null;   // {kid, slot, modus, ausloeser, entwurf, start, neuOffen} solange das Pop-up offen ist
+let offen = null;   // {kid, slot, modus, ausloeser, entwurf, start, neuOffen, ki} solange das Pop-up offen ist; ki = Konfigurator (sonst null)
 let live = null;    // Ansage für Bildschirmleser (bleibt beim Neuzeichnen erhalten)
 let frageDanach = null;
 
@@ -39,10 +42,17 @@ function summeHtml(phasen, laenge) {
 
 const FEST = 'Die Schüler und Schülerinnen ....';
 
+/* Zusatzfelder aus dem KI-Konfigurator (Ziel, Methode, Material, Ergebnis) nur anzeigen, wenn sie Text haben */
+const ZUSATZ = [['ziel', 'Ziel'], ['methode', 'Methode'], ['material', 'Material'], ['ergebnis', 'Ergebnis']];
+const hatZusatz = p => ZUSATZ.some(([f]) => text(p[f]));
+
 function lesenHtml(it, phasen) {
   const lz = (it.ziele || []).filter(x => text(x));
   const lernziele = lz.length ? `<div class="lernziel"><h4>Lernziele</h4>${lz.map(x => `<p>${esc(x)}</p>`).join('')}</div>` : '';
-  const abschn = phasen.filter(p => text(p.text)).map(p => `<div class="sp-sec"><div class="sechead"><h4>${esc(p.name)}</h4><span class="sp-chip">${p.min} Min.</span></div><p>${esc(p.text).replace(/\n/g, '<br>')}</p></div>`).join('');
+  const abschn = phasen.filter(p => text(p.text) || hatZusatz(p)).map(p => {
+    const zus = hatZusatz(p) ? `<dl class="kp-dl kp-dl-lesen">${ZUSATZ.filter(([f]) => text(p[f])).map(([f, n]) => `<dt>${n}</dt><dd>${esc(p[f])}</dd>`).join('')}</dl>` : '';
+    return `<div class="sp-sec"><div class="sechead"><h4>${esc(p.name)}</h4>${text(p.sozialform) ? `<span class="sp-chip">${esc(p.sozialform)}</span>` : ''}<span class="sp-chip">${p.min} Min.</span></div>${text(p.text) ? `<p>${esc(p.text).replace(/\n/g, '<br>')}</p>` : ''}${zus}</div>`;
+  }).join('');
   return `<div class="readbody">${lernziele}${abschn}</div>`;
 }
 
@@ -64,13 +74,28 @@ function fussHtml(it, modus) {
   const haken = it.gehalten
     ? '<label class="check"><input type="checkbox" checked disabled> Stunde fertig geplant (schon gehalten)</label>'
     : `<label class="check"><input type="checkbox" data-sp="status"${fertig ? ' checked' : ''}> Stunde fertig geplant</label>`;
-  if (modus === 'bearbeiten') return `<footer class="pfoot">${haken}<div class="actions"><button type="button" class="btn plain" data-sp="abbrechen">Abbrechen</button><button type="submit" form="sp-form" class="btn pri" data-sp="speichern">Speichern</button></div></footer>`;
+  if (modus === 'bearbeiten') return `<footer class="pfoot">${haken}<div class="actions"><button type="button" class="btn kp-ki" data-sp="ki-start">✦ Mit KI erstellen</button><button type="button" class="btn plain" data-sp="abbrechen">Abbrechen</button><button type="submit" form="sp-form" class="btn pri" data-sp="speichern">Speichern</button></div></footer>`;
   return `<footer class="pfoot"><button type="button" class="btn plain" data-sp="bearb">Bearbeiten</button>${haken}</footer>`;
+}
+
+/* Angaben für den Konfigurator: Gesamtzeit, Fach, Methoden-Datei (leer, wenn keine hinterlegt ist) */
+function kiCtx(s) {
+  const methoden = String(S.einstellungen.find(x => x.id === methodenId(s.k.fach))?.text ?? '').trim();
+  return {gesamt: stundenLaenge(s.row), fachName: fachName(s.k.fach), jgst: s.k.jgst, thema: s.it.titel, lehrplanThema: thema(s.it.themaId)?.titel || '', methoden};
+}
+
+/* Konfigurator im selben Modal: Kopf mit Reitern, ein Schritt, Fußzeile */
+function zeichneKi(s) {
+  const T = konfiguratorTeile(offen.ki, kiCtx(s)), d = $('dlg');
+  d.className = 'stunde';
+  d.setAttribute('aria-labelledby', 'sp-titel');
+  d.innerHTML = `<div class="sp-rahmen kp-rahmen">${T.kopf}<div class="sp-inhalt kp-inhalt">${T.inhalt}</div>${T.fuss}</div>`;
 }
 
 function zeichnen() {
   const d = $('dlg'), s = stunde(`${offen.kid}|${offen.slot}`);
   if (!s.k || !s.row) return;
+  if (offen.ki && s.it && offen.modus === 'bearbeiten') { zeichneKi(s); return; }
   const it = s.it, laenge = stundenLaenge(s.row);
   const kopf = `<header class="phead"><div><p class="sp-eyebrow" id="sp-kopf">${esc(kopfText(s.k, s.row))} · <span class="sp-chip">${esc(s.k.name)}</span></p><h3 class="ptitle" id="sp-titel">${esc(fachName(s.k.fach))}</h3></div><button type="button" class="close" data-sp="zu" aria-label="Schließen" title="Schließen (Esc)">✕</button></header>`;
   let inhalt, fuss = '', formStart = '', formEnde = '';
@@ -150,7 +175,7 @@ async function statusWechseln() {
 /* Öffnen: modus 'lesen' (Klick auf den Stundenblock) oder 'bearbeiten' (Aktion „Stunde bearbeiten“ in der Planung) */
 export function stundeOeffnen(v, modus = 'lesen') {
   const s = stunde(v); if (!s.k || !s.row) return;
-  offen = {kid: s.kid, slot: s.slot, modus: 'lesen', ausloeser: document.activeElement, entwurf: null, start: null};
+  offen = {kid: s.kid, slot: s.slot, modus: 'lesen', ausloeser: document.activeElement, entwurf: null, start: null, ki: null};
   zeichnen();
   const d = $('dlg'); if (!d.open) d.showModal();
   if (modus === 'bearbeiten') bearbeitenStart();
@@ -179,6 +204,50 @@ function neuEinfuegen() {
   ansagen(`Phase ${name} eingefügt`);
 }
 
+/* ---------- Konfigurator „Stunde mit KI erstellen“ ----------
+   Der Entwurf des Konfigurators liegt in offen.ki. Übernehmen schreibt nur in den Entwurf der Stunde;
+   gespeichert wird erst mit „Speichern“. Abbrechen verwirft den Konfigurator, nicht die Stunde. */
+let kiTimer = null;
+const kiLeer = ki => !String(ki?.ideen ?? '').trim() && !String(ki?.antwort ?? '').trim();
+const aktuelleStunde = () => stunde(`${offen.kid}|${offen.slot}`);
+
+function kiVerwerfen() {
+  const zu = () => { offen.ki = null; zeichnen(); };
+  if (kiLeer(offen.ki)) zu(); else frage(zu);
+}
+function kiSchritt(n) { offen.ki.schritt = Math.min(3, Math.max(1, n)); zeichnen(); }
+
+/* Zwischenablage; ohne Zugriff (z. B. in der Desktop-App) über ein verstecktes Feld */
+function kopierenAlt(t) {
+  const feld = document.createElement('textarea');
+  feld.value = t; feld.setAttribute('readonly', ''); feld.style.position = 'fixed'; feld.style.opacity = '0';
+  document.body.appendChild(feld); feld.select();
+  try { return document.execCommand('copy'); } catch { return false; } finally { feld.remove(); }
+}
+async function kiKopieren(s) {
+  const c = kiCtx(s);
+  const t = konfiguratorPrompt({fach: c.fachName, jgst: c.jgst, thema: c.thema, lehrplanThema: c.lehrplanThema, gesamt: c.gesamt, ideen: offen.ki.ideen, methoden: c.methoden});
+  let ok;
+  try { await navigator.clipboard.writeText(t); ok = true; } catch { ok = kopierenAlt(t); }
+  if (!ok) { toast('Die Zwischenablage ist nicht verfügbar. Bitte den Prompt später erneut erstellen.'); return; }
+  const h = $('dlg').querySelector('#kp-kopiert'); if (!h) return;
+  h.hidden = false;
+  clearTimeout(kiTimer); kiTimer = setTimeout(() => { h.hidden = true; }, 2000);
+}
+function kiUebernehmen(s) {
+  const pr = pruefung(offen.ki, kiCtx(s).gesamt);
+  if (!pr.gueltig) return;
+  offen.entwurf.phasen = phasenAusKi(pr.phasen, neueId);
+  offen.ki = null;
+  zeichnen();
+  ansagen('KI-Vorschlag übernommen. Mit „Speichern“ sichern.');
+}
+/* Zur Einrichtung › Fächer, um eine Methoden-Datei zu hinterlegen. Ungespeicherte Eingaben werden vorher abgefragt. */
+function kiEinrichtung() {
+  const weg = () => { schliesseJetzt(); ui.ein = 'lehrplan'; if ($('einst').open) $('einst').close(); location.hash = 'einrichtung'; render(); };
+  if (ungespeichert() || !kiLeer(offen.ki)) frage(weg); else weg();
+}
+
 export function initStundenpopup() {
   const d = $('dlg');
   live = document.createElement('div');
@@ -190,8 +259,18 @@ export function initStundenpopup() {
     if (ev.target === d) { schliessen(); return; } // Klick außerhalb des Pop-ups
     const b = ev.target.closest('[data-sp]'); if (!b) return;
     const a = b.dataset.sp;
+    if (a.startsWith('ki-') && a !== 'ki-start' && !offen.ki) return;
     if (a === 'zu') schliessen();
     else if (a === 'bearb') bearbeitenStart();
+    else if (a === 'ki-start') { offen.ki = {schritt: 1, ideen: '', antwort: '', methodeOffen: false}; zeichnen(); d.querySelector('#kp-ideen')?.focus(); }
+    else if (a === 'ki-abbrechen') kiVerwerfen();
+    else if (a === 'ki-schritt') kiSchritt(Number(b.dataset.n));
+    else if (a === 'ki-weiter') kiSchritt(offen.ki.schritt + 1);
+    else if (a === 'ki-zurueck') kiSchritt(offen.ki.schritt - 1);
+    else if (a === 'ki-prompt') kiKopieren(aktuelleStunde());
+    else if (a === 'ki-methode') { offen.ki.methodeOffen = !offen.ki.methodeOffen; zeichnen(); }
+    else if (a === 'ki-einricht') kiEinrichtung();
+    else if (a === 'ki-uebernehmen') kiUebernehmen(aktuelleStunde());
     else if (a === 'status') statusWechseln();
     else if (a === 'loeschen') { offen.entwurf.phasen = phaseLoeschen(offen.entwurf.phasen, b.dataset.id); zeichnen(); ansagen('Phase gelöscht'); }
     else if (a === 'neu-oeffnen') neuOeffnen(true);
@@ -214,6 +293,11 @@ export function initStundenpopup() {
   d.addEventListener('input', ev => {
     if (!offen || offen.modus !== 'bearbeiten') return;
     const t = ev.target;
+    if (offen.ki && t.dataset.ki) {
+      offen.ki[t.dataset.ki] = t.value;
+      if (t.dataset.ki === 'antwort') { const w = d.querySelector('#kp-weiter'); if (w && offen.ki.schritt === 2) w.disabled = !t.value.trim(); }
+      return;
+    }
     if (t.matches('textarea[data-f=ziele]')) offen.entwurf.ziele = t.value;
     else if (t.dataset.f === 'text') { const p = offen.entwurf.phasen.find(x => x.id === t.dataset.id); if (p) p.text = t.value; }
     else if (t.dataset.f === 'min') {
@@ -230,6 +314,7 @@ export function initStundenpopup() {
     if (ev.key === 'Enter' && ev.target.id === 'sp-neu-name') { ev.preventDefault(); neuEinfuegen(); }
   });
   d.addEventListener('cancel', ev => {
+    if (offen?.ki) { ev.preventDefault(); kiVerwerfen(); return; } // Esc verwirft zuerst den Konfigurator
     if (offen?.entwurf?.neuOffen) { ev.preventDefault(); neuOeffnen(false); return; } // Esc verwirft zuerst das Einfüge-Feld
     if (ungespeichert()) { ev.preventDefault(); frage(schliesseJetzt); }
   });

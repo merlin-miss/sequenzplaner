@@ -4,6 +4,11 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 
 ## 0.5.0 (in Vorbereitung)
 
+### Stundenplanung
+- Im Fenster „Stunde bearbeiten“ gibt es den Knopf „✦ Mit KI erstellen“. Er öffnet einen Konfigurator in drei Schritten: grobe Ideen eintragen, den Prompt kopieren und die Antwort der KI einfügen, dann den Vorschlag prüfen und übernehmen. Die Phasen (Ziel, Methode, Ablauf, Material, Ergebnis) landen in der Stunde, gespeichert wird mit „Speichern“.
+- Die Zeiten der Phasen müssen zur Gesamtzeit der Stunde passen, sonst bleibt „Übernehmen“ aus.
+- Einrichtung › Fächer: je Fach eine Methoden-Datei hinterlegen. Der Konfigurator legt sie dem Prompt bei.
+
 ### Stundendetails
 - In den Details einer Stunde entfallen die Knöpfe „Vertretungsblatt“, „Thema kopieren“ und „Nur teilweise geschafft“. Das Vertretungsblatt bei eigener Abwesenheit (Termin „Fortbildung“) bleibt. Schon eingetragene Teil-Stände und Vertretungsblätter bleiben in den Daten und werden angezeigt bzw. mitgeführt.
 
