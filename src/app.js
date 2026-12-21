@@ -20,7 +20,7 @@ import {cfgNeu, hilfeAuf, hilfeGeh, initHilfeTasten1, initHilfeTasten2, initHilf
 import {closeDlg, macGo, macInfo, macOpen, openForm} from './ui/ical.js';
 import {startAssistent} from './ui/start.js';
 import {initKi1, kiTitel, nachErzeugen, verlaufDlg, verlaufErzeugen, verlaufText} from './ui/ki.js';
-import {ankText, ergebnisDlg, initLn1, lnAuto, lnBau, lnDlgRender, lnPdf, lnSpeichern, lnText} from './ui/ln.js';
+import {ergebnisDlg, initLn1, lnAuto, lnBau, lnDlgRender, lnPdf, lnSpeichern, lnText} from './ui/ln.js';
 import {matById, matWahl, matZeig} from './ui/material.js';
 import {sequenzKiDlg} from './ui/sequenz-antwort.js';
 import {abdeckung, cfgEdit, cfgFuer, cfgOpen, farbenNachholen, monatUm, offen, renderSequenz, sicht, zeiten} from './ui/planung.js';
@@ -57,7 +57,6 @@ document.addEventListener('click', async ev => {
   const act = b.dataset.act, v = b.dataset.v;
   if (b.closest('.pop') && !(act === 'kiAlle' && !b.dataset.sure)) menusZu();
   if (act === 'kl') { ui.klasse = v; ui.fTh = ''; render(); }
-  else if (act === 'spHj') { ui.sthj = Number(v); render(); }
   else if (act === 'fTh') { ui.fTh = ui.fTh === v ? '' : v; renderSequenz(); }
   else if (act === 'ein') { ui.ein = v; if ($('dlg').open) closeDlg(); if ($('einst').open) $('einst').close(); if (view() === 'einrichtung') render(); }
   else if (act === 'cfgOpen') cfgOpen(pk());
@@ -112,7 +111,6 @@ document.addEventListener('click', async ev => {
   else if (act === 'lnSave') lnSpeichern();
   else if (act === 'lnPdf') { await lnSpeichern(true); lnPdf(v); }
   else if (act === 'lnKopie') { await lnSpeichern(true); kopieren(lnText(v), 'Aufgaben'); }
-  else if (act === 'ankKopie') { const {k, r} = stundeVon(v); if (r?.it) kopieren(ankText(k, r), 'Ankündigung'); }
   else if (act === 'fb') { const {k, r} = stundeVon(v); if (!r?.it) return; const p = plan(k.id), a = b.dataset.a;
     if (a === 'notiz') openForm('Rückmeldung zur Stunde', [{k: 'fbNotiz', l: 'Was soll nächstes Jahr anders laufen?', t: 'area'}], {fbNotiz: r.it.fbNotiz || ''}, async f => { await planSetzen(p, p.items.map(x => x.id === r.it.id ? {...x, fbNotiz: f.fbNotiz.trim()} : x), 'Rückmeldung gespeichert.'); });
     else await planSetzen(p, p.items.map(x => x.id === r.it.id ? {...x, fb: x.fb === a ? '' : a} : x), 'Rückmeldung gespeichert. Sie erscheint, wenn du die Sequenz nächstes Jahr übernimmst.'); }
