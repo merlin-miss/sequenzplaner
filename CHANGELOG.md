@@ -4,6 +4,12 @@ Neue Versionen werden über *Actions › Desktop-App bauen* veröffentlicht (sie
 
 ## 0.5.0 (in Vorbereitung)
 
+### Dienste
+- Neu unter Einrichtung › Sonstiges: Dienste wie Pausenaufsicht, Schulfest-Aufbau oder Elternsprechtag, einmalig oder wiederholend an gewählten Wochentagen zwischen Start- und Enddatum. Uhrzeit und Ort sind optional.
+- Termine in Ferien und an Feiertagen werden nicht angelegt. Die Vorschau im Dialog rechnet dieselbe Regel wie das Speichern.
+- Dienste erscheinen in der Woche (Tageskarten und Zeile „Dienste“ im Wochenraster), im Kalender und im Kalenderexport als ganztägige Einträge.
+- Die Gesamtsicherung und der Abgleich enthalten die neue Sammlung „Dienste“.
+
 ### App-Symbol
 - Neues Standard-Symbol „Pillen“: die Formen des alten Symbols in der Farbwelt des neuen (rote Kachel, Creme, Weinrot).
 - Unter Einstellungen › Darstellung lassen sich „Straße“ (das Symbol vom 15.12.) und „Verlauf“ (das alte) wählen. Die Wahl gilt je Gerät und ändert Browser-Tab, Logo in der Kopfzeile, auf dem Mac das Dock und in der Windows-App Fenster und Taskleiste.

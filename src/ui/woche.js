@@ -3,6 +3,8 @@ import {ampel, ausfallEintragen, ausfallFolgen} from '../core/alltag.js';
 import {P, add, heute, key, kurzD, kurzT, kw, langD, newId, stdLabel, wd} from '../core/datum.js';
 import {pin, zuordnen} from '../core/sequenz.js';
 import {klassenSj, stunden} from '../core/stunden.js';
+import {dienstEintraege, jeTag} from '../core/dienste.js';
+import {dienstHtml} from './dienste.js';
 import {sjInfo, sjLabel, sjNachDatum, tage} from '../core/schuljahr.js';
 import {todoAnsicht, todoFarbe, todoVorwahl} from '../core/todo.js';
 import {S, allg, plan} from '../core/zustand.js';
@@ -186,13 +188,14 @@ function pauseZeile(p, mo, beginn, dauer) {
   return `<tr class="wr-p"><th scope="row" class="wr-z">Pause<span>${esc(z.von)}–${esc(z.bis)}</span></th>${zellen}</tr>`;
 }
 /* Wochenraster wie im Stundenplan: Zeilen Stunden mit Uhrzeit, Spalten Mo–Fr, oben Termine und Notizen */
-function wochenRasterHtml(mo, out, kSel, T) {
+function wochenRasterHtml(mo, out, kSel, T, dAm) {
   const hd = heute(), {beginn} = zeiten(), tage5 = [0, 1, 2, 3, 4].map(i => add(mo, i));
   const maxStd = Math.max(6, ...out.map(o => (o.r.std || 0) + (o.r.len || 1) - 1));
   const kopf = `<tr><th scope="col" class="wr-z"><span class="sr">Stunde</span></th>${tage5.map(d => { const x = T[d] || {t: 'vor'}, t5 = tagKopf(d, hd, x); return `<th scope="col"${t5.heute ? ' class="heute"' : ''}><b class="wd">${WT[wd(d)]}</b><span class="dt">${P(d).getDate()}.${P(d).getMonth() + 1}.</span>${t5.heute ? '<em class="wr-heute">heute</em>' : ''}${t5.ferien !== null ? `<em class="wr-ferien">${esc(t5.ferien)}</em>` : ''}</th>`; }).join('')}</tr>`;
-  /* Keine Termin- oder Notizzeile. Pausen stehen als eigene Zeilen zwischen den Stunden. */
+  /* Dienste stehen oben, eine Zeile für die Woche (ohne feste Stunde). Pausen stehen als eigene Zeilen zwischen den Stunden. */
+  const dienstZeile = Object.keys(dAm).length ? `<tr class="wr-dn"><th scope="row" class="wr-z"><b>Dienste</b></th>${tage5.map(d => `<td class="wr-tag wr-dn-z">${dAm[d] ? dienstHtml(dAm[d]) : ''}</td>`).join('')}</tr>` : '';
   const {dauer} = zeiten(), pausen = pausenAus(zeiten());
-  const zeilen = Array.from({length: maxStd}, (_, i) => i + 1).map(std => {
+  const zeilen = dienstZeile + Array.from({length: maxStd}, (_, i) => i + 1).map(std => {
     const zeile = `<tr><th scope="row" class="wr-z"><b>${std}. Std.</b>${beginn[std - 1] ? `<span>${esc(beginn[std - 1])} – ${esc(plusMinuten(beginn[std - 1], dauer))}</span>` : ''}</th>${tage5.map(d => {
       const x = T[d] || {t: 'vor'}, l = x.t === 'sch' ? out.filter(o => o.r.d === d && o.r.std === std) : [], cls = ['wr-tag', (x.t === 'fe' || x.t === 'ft') ? 'ferien' : '', d === hd ? 'heute' : ''].filter(Boolean).join(' ');
       return `<td class="${cls}">${l.map(o => wzHtml(o, kSel)).join('')}</td>`;
@@ -202,7 +205,7 @@ function wochenRasterHtml(mo, out, kSel, T) {
   }).join('');
   return `<div class="wras"><table class="wr" aria-label="Wochenraster"><thead>${kopf}</thead><tbody>${zeilen}</tbody></table></div>`;
 }
-function wochenplanHtml(mo, out, kSel, T) {
+function wochenplanHtml(mo, out, kSel, T, dAm) {
   const hd = heute();
   const kopf = `<div class="wkopf"><button type="button" class="btn wpf" data-act="wk" data-v="-1" aria-label="Vorige Woche">‹</button><div class="wkw"><span class="kwl">KW ${kw(mo)}</span><span class="zr">${esc(zeitraum(mo))}</span></div><button type="button" class="btn wpf" data-act="wk" data-v="1" aria-label="Nächste Woche">›</button><button type="button" class="btn" data-act="wk" data-v="0" aria-label="Zur aktuellen Woche springen"${mo === aktWoche() ? ' aria-current="date"' : ''}>Heute</button></div>`;
   const leg = '<div class="wleg" aria-label="Legende"><span class="ok"><i></i>Geplant</span><span class="no"><i></i>Nicht geplant</span></div>';
@@ -210,16 +213,19 @@ function wochenplanHtml(mo, out, kSel, T) {
   for (let i = 0; i < 5; i++) {
     const d = add(mo, i), x = T[d] || {t: 'vor'}, l = out.filter(o => o.r.d === d);
     const feiertag = x.t === 'fe' || x.t === 'ft' ? `<span class="wdf">${esc(x.n)}</span>` : '';
+    const dienst = dAm[d] ? dienstHtml(dAm[d]) : '';
     const body = x.t === 'sch' && l.length ? `<div class="wslots">${l.map(o => slotHtml(o, kSel)).join('')}</div>` : '<div class="wleer">Kein Unterricht</div>';
-    cols += `<section class="wcol${d === hd ? ' heute' : ''}" aria-label="${esc(WT[wd(d)])}, ${esc(langD(d))}"><div class="wdk"><b>${WT[wd(d)]}</b><span>${P(d).getDate()}.${P(d).getMonth() + 1}.</span>${d === hd ? '<span class="tag blue">heute</span>' : ''}${feiertag}</div>${body}</section>`;
+    cols += `<section class="wcol${d === hd ? ' heute' : ''}" aria-label="${esc(WT[wd(d)])}, ${esc(langD(d))}"><div class="wdk"><b>${WT[wd(d)]}</b><span>${P(d).getDate()}.${P(d).getMonth() + 1}.</span>${d === hd ? '<span class="tag blue">heute</span>' : ''}${feiertag}</div>${dienst}${body}</section>`;
   }
   const zus = wochenZusammenfassung(zahlenVon(out));
-  return `<section class="panel wplan" aria-label="Wochenplan">${kopf}<div class="wlegzeile">${leg}<p class="wsum${zus.leer ? ' leer' : ''}" aria-live="polite">${esc(zus.text)}</p></div><div class="wcols">${cols}</div>${wochenRasterHtml(mo, out, kSel, T)}</section>`;
+  return `<section class="panel wplan" aria-label="Wochenplan">${kopf}<div class="wlegzeile">${leg}<p class="wsum${zus.leer ? ' leer' : ''}" aria-live="polite">${esc(zus.text)}</p></div><div class="wcols">${cols}</div>${wochenRasterHtml(mo, out, kSel, T, dAm)}</section>`;
 }
 function renderWocheInnen() {
   const mo = wocheStart(), sjW = wocheSj(mo), T = tage(sjInfo(sjW));
   klassenWahl(sjW);
   const {sel, kSel, out} = wocheDaten(mo);
+  /* Dienste gelten für die ganze Schule, nicht für eine Klasse: sie erscheinen auch bei Klassenwahl */
+  const dAm = jeTag(dienstEintraege(mo, add(mo, 4)));
   $('wHead').classList.add('neu'); $('wStats').hidden = false;
   $('wEyebrow').textContent = ''; $('wSub').textContent = '';
   $('wTitel').innerHTML = `Meine Woche <span class="range">${esc(zeitraum(mo))}</span>`;
@@ -231,7 +237,7 @@ function renderWocheInnen() {
   ]);
   /* Ohne Klassen in diesem Schuljahr bleibt der Wochenplan mit Pfeilen sichtbar, nur mit Leerzustand und Hinweis */
   const hinweis = sel.length ? '' : `<div class="panel wleerhinweis"><p class="hint" style="margin:0">Für das Schuljahr ${esc(sjLabel(sjW))} gibt es noch keine Klassen. Unter Einrichtung › Klassen lassen sie sich anlegen.</p></div>`;
-  $('wBody').innerHTML = hinweis + ampelLeiste(sel) + wochenplanHtml(mo, out, kSel, T) + todoKarte(mo, sel, klassenSj(sjW));
+  $('wBody').innerHTML = hinweis + ampelLeiste(sel) + wochenplanHtml(mo, out, kSel, T, dAm) + todoKarte(mo, sel, klassenSj(sjW));
 }
 /* Kopfbereich der Woche: Als Nächstes + To-dos */
 export const TODO_AUTO = () => S.einstellungen.find(x => x.id === 'todoAuto')?.done || {};

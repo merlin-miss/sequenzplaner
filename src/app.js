@@ -18,6 +18,7 @@ import {exportieren, wocheDruck} from './ui/export.js';
 import {$, PRESETS, app, esc, initHelfer1, kLabel, loaded, pk, saveUi, toast, ui} from './ui/helfer.js';
 import {cfgNeu, hilfeAuf, hilfeGeh, initHilfeTasten1, initHilfeTasten2, initHilfeTasten3, menusZu, themenImport, todoNeu} from './ui/hilfe-tasten.js';
 import {closeDlg, macGo, macInfo, macOpen, openForm} from './ui/ical.js';
+import {dienstDlg, dienstLoeschenFragen} from './ui/dienste.js';
 import {startAssistent} from './ui/start.js';
 import {initKi1, kiTitel, nachErzeugen, verlaufDlg, verlaufErzeugen, verlaufText} from './ui/ki.js';
 import {ankText, ergebnisDlg, initLn1, lnAuto, lnBau, lnDlgRender, lnPdf, lnSpeichern, lnText} from './ui/ln.js';
@@ -170,6 +171,9 @@ document.addEventListener('click', async ev => {
   else if (act === 'tmDel') toast(`„${S.termine.find(t => t.id === v)?.titel || 'Termin'}“ löschen?`, undefined, [['tmDelJa', v, 'Löschen']]);
   else if (act === 'tmDelJa') { const t = S.termine.find(x => x.id === v); if (await del('termine', v)) toast(`„${t?.titel || 'Termin'}“ gelöscht.`); }
   else if (act === 'preset') { const [art, titel, tage] = PRESETS[Number(b.dataset.i)]; let von = heute(); while (wd(von) > 5) von = add(von, 1); editTermin(null, {art, titel, von, bis: tage > 1 ? add(von, tage - 1) : ''}); }
+  else if (act === 'dienstNeu') dienstDlg(null);
+  else if (act === 'dienstEdit') dienstDlg(S.dienste.find(x => x.id === v));
+  else if (act === 'dienstDel') dienstLoeschenFragen(v);
   else if (act === 'rgNeu') editRegel(null);
   else if (act === 'rgEdit') editRegel(S.regeln.find(r => r.id === v));
   else if (act === 'rgStd') { const fs = listen().faecher, genutzt = fs.filter(f => S.klassen.some(k => k.fach === f.k)), neu = stdRegeln(genutzt.length ? genutzt : fs, S.regeln); for (const r of neu) await put('regeln', {id: newId('r'), ...r}); toast(neu.length ? 'Vorschläge angelegt. Bitte prüfen.' : 'Alle Fächer haben schon Regeln.'); }
