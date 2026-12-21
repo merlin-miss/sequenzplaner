@@ -106,20 +106,20 @@ pruefe(await p.locator('#dlg #sp-form').count() === 1 && await p.locator('#dlg .
 await p.keyboard.press('Escape'); await p.waitForTimeout(200);
 pruefe(!(await p.locator('#dlg').evaluate(d => d.open)), 'Escape schließt das Bearbeiten-Fenster ohne Rückfrage, wenn nichts geändert wurde');
 
-/* 8. Methoden-Datei: ohne Datei führt der Link zur Einrichtung › Fächer, dort lässt sich die Datei pflegen */
+/* 8. Methoden-Datei: ohne Datei führt der Link zur Einrichtung › Methoden, dort lässt sich die Datei pflegen */
 await stundeBearbeiten();
 await oeffneKi();
 const fachName = (await p.locator('#dlg .kp-methode b').innerText()).trim();
 pruefe((await p.locator('#dlg .kp-methode').innerText()).includes('Keine Methoden-Datei hinterlegt'), `Ohne Methoden-Datei steht der Hinweis bei ${fachName}`);
-await p.locator('#dlg button:has-text("Einrichtung › Fächer")').click(); await p.waitForTimeout(400);
+await p.locator('#dlg button:has-text("Einrichtung › Methoden")').click(); await p.waitForTimeout(400);
 pruefe(await p.evaluate(() => location.hash) === '#einrichtung', 'Link führt zur Einrichtung');
-await p.click('#einTabs [data-v=lehrplan]'); await p.waitForTimeout(250);
-const det = p.locator('#lstMethoden details.meth', {has: p.locator(`.meth-n:text-is("${fachName}")`)}).first();
-await det.locator('summary').click(); await p.waitForTimeout(80);
+await p.waitForTimeout(250);
+const zeile = p.locator('#meList tr', {has: p.locator(`strong:text-is("${fachName}")`)}).first();
+await zeile.locator('[data-me=oeffnen]').click(); await p.waitForTimeout(120);
 const methodenText = 'PRIMM: Predict, Run, Investigate, Modify, Make.\nThink-Pair-Share: erst allein, dann zu zweit.';
-await det.locator('textarea').fill(methodenText);
-await det.locator('[data-methsave]').click(); await p.waitForTimeout(300);
-pruefe((await det.locator('.meth-s').innerText()).includes('Zeichen'), 'Methoden-Datei gespeichert, Status zeigt die Zeichen');
+await p.fill('#meText', methodenText);
+await p.click('#dlg [data-me=ok]'); await p.waitForTimeout(300);
+pruefe((await zeile.innerText()).includes('Zeichen'), 'Methoden-Datei gespeichert, Status zeigt die Zeichen');
 await p.reload(); await p.waitForTimeout(800);
 await p.evaluate(() => location.hash = '#planung'); await p.waitForTimeout(300);
 await stundeBearbeiten();

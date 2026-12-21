@@ -1303,8 +1303,7 @@ dialog.willkommen form.wk{margin:0;padding:0}
 .kp-fuss{flex:none;padding:14px 24px;border-top:1px solid var(--line);background:var(--pan);display:flex;align-items:center;gap:12px}
 .kp-sp{flex:1}
 .kp-zurueck{background:transparent;border-color:transparent;color:var(--mut)}
-.meth{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}
-.meth summary{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600}
-.meth-s{margin-left:auto;font-weight:500}
-.meth textarea{width:100%;box-sizing:border-box;margin:8px 0;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);color:var(--ink)}
 @media (max-width:640px){.kp-kopf,.kp-fuss{padding-left:16px;padding-right:16px}}
+/* Methoden je Fach (Einrichtung › Methoden) */
+dialog.medlg{width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+.medlg textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);color:var(--ink);resize:vertical}

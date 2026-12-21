@@ -349,7 +349,7 @@ await ansicht('Woche', 'woche');
 await p.evaluate(() => { location.hash = 'kalender'; }); await p.waitForTimeout(500);
 await ansicht('Kalender', 'kalender');
 await ansicht('Einrichtung › Klassen', 'einrichtung');
-for (const t of ['ln', 'sj', 'lehrplan']) {
+for (const t of ['ln', 'sj', 'lehrplan', 'operatoren', 'methoden']) {
   await p.locator(`#einTabs [data-v=${t}]`).click().catch(() => {}); await p.waitForTimeout(400);
   const l = await layout(); pruefe(!l.length, `Handy-Layout: Einrichtung › ${t}${l.length ? ' – ' + l.join('; ') : ''}`);
 }
@@ -371,7 +371,7 @@ await p.click('#dlg button[value=x]'); await p.waitForTimeout(200);
 await p.locator('#einTabs [data-v=ln]').click(); await p.waitForTimeout(300);
 pruefe((await p.locator('#lnRegeln').innerText()).includes('Deutsch'), 'Regeln für Deutsch wurden mit der Klasse angelegt');
 /* Reiterleiste und Seite Leistungsnachweise (Entwurf) */
-pruefe(await p.locator('#einTabs [role=tab]').count() === 6 && await p.locator('#einTabs [aria-selected=true]').innerText() === 'Leistungsnachweise', 'Reiterleiste: sechs Reiter, „Leistungsnachweise“ aktiv');
+pruefe(await p.locator('#einTabs [role=tab]').count() === 7 && await p.locator('#einTabs [aria-selected=true]').innerText() === 'Leistungsnachweise', 'Reiterleiste: sieben Reiter, „Leistungsnachweise“ aktiv');
 pruefe(await p.locator('.lnfach').first().evaluate(e => getComputedStyle(e).fontSize) === '18px', 'Fach-Überschrift in 18 px');
 await p.evaluate(() => document.querySelector('#einTabs [data-v=klassen]').click()); await p.waitForTimeout(300);
 pruefe(await p.locator('#einTabs [data-v=ln]').getAttribute('aria-selected') === 'false' && await p.locator('#lnRegeln').isHidden(), 'Reiterwechsel: Ansicht wechselt, „Leistungsnachweise“ ist inaktiv');

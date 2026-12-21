@@ -278,6 +278,18 @@ await einst('tasten'); await p.check('[data-uiopt=tasten]'); await einstZu();
 await p.evaluate(() => location.hash = '#einrichtung'); await p.waitForTimeout(300);
 await p.click('#einTabs [data-v=lehrplan]'); await p.waitForTimeout(200);
 pruefe(await p.locator('#drop').isVisible() && await p.locator('#flGesT').count() === 1, 'Datei-Import unter Einrichtung › Fächer und Lehrplan');
+/* Methoden je Fach (eigener Reiter): nichts ist vorbelegt, Datei einlesen, speichern, Tabelle wird zu Text */
+await p.click('#einTabs [data-v=methoden]'); await p.waitForTimeout(200);
+pruefe(/Noch keine Methoden/.test(await p.innerText('#meList')), 'Methoden: ohne Eingabe ist nichts vorbelegt');
+await p.locator('#meList tr', {hasText: 'Informatik'}).locator('[data-me=oeffnen]').click(); await p.waitForTimeout(250);
+pruefe(await p.locator('dialog.medlg[open]').count() === 1 && (await p.inputValue('#meText')) === '', 'Methoden-Fenster öffnet leer');
+await p.setInputFiles('#meFile', 'docs/beispiele/methoden-informatik.md'); await p.waitForTimeout(400);
+pruefe(/Interaktiver Einstieg \(Quiz\)\nDauer: 5–10 Min\nZweck:/.test(await p.inputValue('#meText')) && /Ticket to the Door/.test(await p.inputValue('#meText')), 'Datei eingelesen, Dauer steht in der Beschreibung');
+await p.click('#dlg [data-me=ok]'); await p.waitForTimeout(500);
+pruefe(/16 Absätze/.test(await p.innerText('#meList')), 'Methoden gespeichert, Übersicht zeigt 16 Methoden');
+await p.locator('#meList tr', {hasText: 'Informatik'}).locator('[data-me=oeffnen]').click(); await p.waitForTimeout(250);
+await p.fill('#meText', '| Methode | Zeit | Beschreibung |\n|---|---|---|\n| Blitzlicht | 3 Min | **Zweck:** Stimmung abfragen. |'); await p.click('#dlg [data-me=ok]'); await p.waitForTimeout(400);
+pruefe(/1 Absatz/.test(await p.innerText('#meList')), 'Eingefügte Tabelle wird zu Text');
 /* zuletzt: Gerät-Einstellungen überstehen das Neuladen (Daten nicht, hier ohne Speicher) */
 await p.goto(BASE); await p.waitForTimeout(800);
 pruefe(await p.locator('#v-kalender').evaluate(e => e.classList.contains('on')), 'Startansicht „Kalender“ gilt nach dem Neuladen');

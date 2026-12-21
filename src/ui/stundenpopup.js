@@ -242,9 +242,9 @@ function kiUebernehmen(s) {
   zeichnen();
   ansagen('KI-Vorschlag übernommen. Mit „Speichern“ sichern.');
 }
-/* Zur Einrichtung › Fächer, um eine Methoden-Datei zu hinterlegen. Ungespeicherte Eingaben werden vorher abgefragt. */
+/* Zur Einrichtung › Methoden, um eine Methoden-Datei zu hinterlegen. Ungespeicherte Eingaben werden vorher abgefragt. */
 function kiEinrichtung() {
-  const weg = () => { schliesseJetzt(); ui.ein = 'lehrplan'; if ($('einst').open) $('einst').close(); location.hash = 'einrichtung'; render(); };
+  const weg = () => { schliesseJetzt(); ui.ein = 'methoden'; if ($('einst').open) $('einst').close(); location.hash = 'einrichtung'; render(); };
   if (ungespeichert() || !kiLeer(offen.ki)) frage(weg); else weg();
 }
 

@@ -155,11 +155,6 @@
         </section>
       </div>
 
-      <section class="panel fl-karte" aria-labelledby="flMethT">
-        <div class="fl-kopf"><h3 id="flMethT">Methoden-Dateien</h3></div>
-        <p class="hint">Je Fach eine kurze Liste der Methoden, die an der Schule vereinbart sind. Der KI-Konfigurator legt sie beim Erstellen einer Stunde dem Prompt bei.</p>
-        <div id="lstMethoden"></div>
-      </section>
     </div>
   </div>
   <div class="sub" data-sub="sonst">
@@ -173,6 +168,12 @@
     <p class="hint" style="margin-top:-6px;max-width:75ch">Je Fach eine PDF mit der Operatorenliste einfügen. Sie gilt für alle Klassen dieses Fachs und bleibt in der App gespeichert. Höchstens 700 KB je Fach.</p>
     <input type="file" id="opFile" accept="application/pdf,.pdf" hidden>
     <div id="opList"></div>
+  </div>
+
+  <div class="sub" data-sub="methoden">
+    <div class="row first"><h2>Methoden</h2></div>
+    <p class="hint" style="margin-top:-6px;max-width:75ch">Je Fach eine Liste der Unterrichtsmethoden mit Beschreibung. Die Dauer schreibst du in die Beschreibung. Der Text geht in den KI-Prompt der Sequenz und in den KI-Konfigurator für einzelne Stunden.</p>
+    <div id="meList"></div>
   </div>
 </div></section>
 </main>
