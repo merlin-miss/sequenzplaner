@@ -11,8 +11,8 @@ import {hatDoppel, klassenSj, stunden, stundenPlan} from '../core/stunden.js';
 import {fuelleKennzahlen, klassenfilter} from './bausteine.js';
 import {LNT, S, allg, plan, thema} from '../core/zustand.js';
 import {koppelText, parallelZu, seqQuellen} from './einrichtung.js';
-import {anzeigeKurz, migriere, SCHEMA} from '../core/lernbereich.js';
-import {TYP_BREITE, lernbereichAnzeige, lernbereichAuswahl, typAuswahl, typTagHtml} from '../core/stundentyp.js';
+import {migriere, SCHEMA} from '../core/lernbereich.js';
+import {TYP_BREITE, lernbereichAuswahl, typAuswahl, typTagHtml} from '../core/stundentyp.js';
 import {opEintrag} from './operatoren.js';
 import {$, an, app, esc, fachName, kLabel, kursName, opts, pk, toast, ui} from './helfer.js';
 import {verlaufHtml} from './ki.js';
@@ -180,11 +180,6 @@ export function sequenzPromptText(k) {
 
 /* Stunde in der Bearbeitung (Typ und Lernbereich über den Stundentyp): nur die ID, die Oberfläche bleibt in der Liste */
 export const bearb = {id: null};
-/* Lernbereich-Anzeige in der Zeile: nur Anzeige, kein Klickziel, kein Stift */
-export function lbChip(k, it) {
-  const t = thema(it.themaId);
-  return lernbereichAnzeige({thema: t, farbe: t ? farbe(k, it.themaId) : '', kurz: t ? anzeigeKurz(t) : ''});
-}
 export function renderSequenz() {
   popZu();
   const k = pk();
@@ -293,7 +288,7 @@ export function renderSequenz() {
     const dpKnopf = !past && x.len === 2 && !it.fix && !it.gehalten ? `<button type="button" class="pl-ed" data-sw="teilen" data-v="${key(x)}" title="In zwei Einzelstunden teilen" aria-label="Doppelstunde in zwei Einzelstunden teilen">${SVG_TEILEN}</button>`
       : geteiltPaar ? `<button type="button" class="pl-ed" data-sw="zusammen" data-v="${key(x)}" title="Mit der folgenden Stunde zur Doppelstunde zusammenlegen" aria-label="Mit der folgenden Stunde zur Doppelstunde zusammenlegen">${SVG_ZUSAMMEN}</button>` : '';
     const mk = (it.ziele || []).length ? '<span class="mk" title="hat Lernziele">✓</span>' : '';
-    h += `<tr class="${cls}"${hid} data-k="${key(x)}">${dz(g)}<td class="pl-t" data-l="Art"><div class="pl-art">${bearbeitet ? editor : artKnopf + lbChip(k, it)}</div>${istH}${Z.konflikt.has(it.id) ? '<div class="pl-mt"><span class="tag red">verschoben, prüfen</span></div>' : ''}</td>
+    h += `<tr class="${cls}"${hid} data-k="${key(x)}">${dz(g)}<td class="pl-t" data-l="Art"><div class="pl-art">${bearbeitet ? editor : artKnopf}</div>${istH}${Z.konflikt.has(it.id) ? '<div class="pl-mt"><span class="tag red">verschoben, prüfen</span></div>' : ''}</td>
       <td class="pl-th" data-l="Inhalt"><div class="pl-tr"><button class="tt" data-act="auf" data-v="${esc(it.id)}" aria-expanded="${offen.has(it.id)}"><span class="it">${it.titel ? esc(it.titel) : '<span class="hint">Stundenthema offen</span>'}</span>${mk}</button>${vtPille.replace('vt-n', 'vt-w')}</div><div class="pl-tm">${artKnopf}${vtPille}</div><div class="det">${(it.ziele || []).length ? `<ul class="lz">${it.ziele.map(z => `<li>${esc(z)}</li>`).join('')}</ul>` : (it.typ === 'stoff' || it.typ === 'uebung') && app.ki ? '<div class="leerz">Noch keine Lernziele.<button class="btn" data-act="kiTitel">Mit KI ergänzen</button></div>' : ''}${(it.inhalte || []).length ? `<div class="sm">${esc(it.inhalte.join(' · '))}</div>` : ''}${verlaufHtml(it)}${it.notiz ? `<div class="sm" style="color:var(--ink)">${esc(it.notiz)}</div>` : ''}${it.istNotiz ? `<div class="sm" style="color:var(--ink)"><b>Gemacht:</b> ${esc(it.istNotiz)}</div>` : ''}${it.ha ? `<div class="sm" style="color:var(--ink)"><b>Hausaufgabe:</b> ${esc(it.ha)}</div>` : ''}${matChips(it)}${vjHtml(it)}${ergHtml(it)}${it.fb || it.fbNotiz ? `<div class="sm"><b>Rückmeldung:</b> ${esc([FB[it.fb], it.fbNotiz].filter(Boolean).join(' · '))}</div>` : ''}${ank}${prH}<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="itEdit" data-v="${esc(it.id)}">Stunde bearbeiten</button>${lnArt(it) ? `<details class="menu"><summary class="btn sm">${it.typ === 'sa' || it.typ === 'ka' ? 'Leistungsnachweis' : 'Stegreifaufgabe'}</summary><div class="pop">${lnMenu(k, x, it, esc(k.id + '|' + key(x)))}</div></details>` : ''}<button class="btn sm" data-act="kbIt" data-v="${esc(k.id + '|' + key(x))}" title="Stundenthema in die Zwischenablage, z. B. fürs digitale Klassenbuch">Thema kopieren</button>${vtB}${istA}</div></div></td>
       <td class="pl-c"><div class="pl-ci">${lnWeg}${dpKnopf}<button type="button" class="pl-ed" data-sw="titel" data-v="${esc(it.id)}" title="Stundenthema ändern" aria-label="Stundenthema ändern">${SVG_STIFT}</button><button class="chev" data-act="auf" data-v="${esc(it.id)}" aria-expanded="${offen.has(it.id)}" aria-label="Details ein- und ausklappen"><span aria-hidden="true">⌄</span></button></div></td></tr>`;
     if (sicht.details) h += `<tr class="pl-dz"${hid}><td></td><td colspan="4"><b>Stundenthema:</b> ${esc(th?.titel || '–')} · <b>Ziel:</b> ${esc((it.ziele || []).join(' ') || 'noch nicht hinterlegt')}</td></tr>`;

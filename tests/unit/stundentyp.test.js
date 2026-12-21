@@ -1,20 +1,7 @@
 import {describe, expect, it} from 'vitest';
-import {TYP_BREITE, lernbereichAnzeige, stundeAendern, typAuswahl, typTagHtml, typTagText} from '../../src/core/stundentyp.js';
+import {TYP_BREITE, stundeAendern, typAuswahl, typTagHtml, typTagText} from '../../src/core/stundentyp.js';
 
 const ARTEN = [{id: 'ein', n: 'Einführung'}, {id: 'erarb', n: 'Erarbeitung'}, {id: 'ue', n: 'Übung'}];
-
-describe('Lernbereich-Anzeige ohne Stift', () => {
-  it('hat kein Stift-Symbol und keinen Knopf mehr', () => {
-    const h = lernbereichAnzeige({thema: {titel: 'Lernbereich 1: Haushalt'}, farbe: '#e11d48', kurz: 'Haushalt'});
-    expect(h).not.toMatch(/lbstift|✎|<button/);
-    expect(h).toContain('Haushalt');
-  });
-  it('zeigt ohne Lernbereich einen nicht klickbaren Hinweis', () => {
-    const h = lernbereichAnzeige({thema: null});
-    expect(h).toContain('+ Lernbereich');
-    expect(h).not.toMatch(/<button|✎/);
-  });
-});
 
 describe('Stundentyp-Tag', () => {
   it('ist ein Knopf mit aria-expanded und vollem Namen im Tooltip und aria-label', () => {

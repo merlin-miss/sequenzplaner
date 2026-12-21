@@ -19,12 +19,6 @@ export function typTagText({txt, stil = ''}) {
   return `<span class="tag typtag" style="${esc(style)}" title="${esc(txt)}">${esc(txt)}</span>`;
 }
 
-/* Lernbereich-Anzeige in der Zeile: nur Anzeige, kein Klickziel, kein Stift */
-export function lernbereichAnzeige({thema, farbe, kurz}) {
-  if (!thema) return `<span class="lbchip leer" title="Kein Lernbereich">+ Lernbereich</span>`;
-  return `<span class="lbchip" title="${esc(thema.titel)}"><i class="lbd" style="background:${esc(farbe)}" aria-hidden="true"></i><span class="lbt">${esc(kurz)}</span></span>`;
-}
-
 /* Auswahl des Stundentyps in der Bearbeitung. Nur Stunden mit Art (Stoff, Übung) lassen sich ändern;
    Schulaufgabe, Kurzarbeit und Puffer zeigen nur ihren festen Namen. */
 export function typAuswahl(it, arten, erste, festerName) {
