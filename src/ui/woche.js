@@ -184,7 +184,7 @@ const klassenReihe = k => Math.max(0, klassenSj(k.sj).indexOf(k));
 /* Pausenzeile im Raster: Zeitfenster links, je Tag die Aufsicht als Chip (nur lesen) */
 function pauseZeile(p, mo, beginn, dauer, dAm) {
   const z = pauseZeit(beginn, dauer, p), tage5 = [0, 1, 2, 3, 4].map(i => add(mo, i)), hd = heute();
-  const zellen = tage5.map(d => { const a = (S.einstellungen.find(x => x.id === 'aufsicht')?.map || {})[aufsichtSchluessel(d, p.nach)]; const dl = (dAm[d] || []).filter(e => e.pause === p.nach).map(e => `<span class="wr-dienst">${esc(e.name)}</span>`).join('');
+  const zellen = tage5.map(d => { const a = (S.einstellungen.find(x => x.id === 'aufsicht')?.map || {})[aufsichtSchluessel(d, p.nach)]; const dl = (dAm[d] || []).filter(e => e.pause === p.nach).map(e => `<span class="wr-dienst">${esc(e.name)}${e.ort ? `<small>${esc(e.ort)}</small>` : ''}</span>`).join('');
     return `<td class="wr-pause${d === hd ? ' heute' : ''}">${a ? `<span class="wr-aufs">${esc(a)}</span>` : ''}${dl}</td>`; }).join('');
   return `<tr class="wr-p"><th scope="row" class="wr-z">Pause<span>${esc(z.von)}–${esc(z.bis)}</span></th>${zellen}</tr>`;
 }
