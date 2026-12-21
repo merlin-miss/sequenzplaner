@@ -272,7 +272,7 @@ fieldset[data-offen] .planmehr svg{transform:rotate(180deg)}
 .seq tr.kbziel td:first-child{box-shadow:inset 4px 0 0 var(--blue)}
 .pl-tabwrap{margin:0 -12px}
 .pl-tab{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;table-layout:fixed}
-.pl-tab col.c1{width:20px}.pl-tab col.c2{width:170px}.pl-tab col.c3{width:170px}.pl-tab col.c5{width:86px}
+.pl-tab col.c1{width:20px}.pl-tab col.c2{width:170px}.pl-tab col.c3{width:282px}.pl-tab col.c5{width:86px}
 .pl-tab{line-height:1.5}
 .pl-tab td{padding:6px 5px;border-bottom:1px solid var(--line);vertical-align:middle;min-width:0}
 .pl-tab td:first-child{padding-left:12px}.pl-tab td:last-child{padding-right:12px}
@@ -1141,7 +1141,11 @@ dialog.vtdlg[open]{display:flex;flex-direction:column}
 
 
 /* Lernbereich in der Stundenliste: kompakter Chip mit Farbpunkt, einzeilig; Stift daneben */
-.lbgruppe{display:inline-flex;align-items:center;gap:2px;max-width:100%}
+.pl-art{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0}
+.pl-tab td.pl-t .pl-art>.tag{flex:0 0 auto;white-space:nowrap;max-width:none;overflow:visible}
+.pl-art>.lbgruppe,.pl-art>.lbchip{flex:0 1 auto;min-width:0}
+.lbgruppe{display:inline-flex;align-items:center;gap:2px;max-width:100%;min-width:0}
+.lbchip[aria-expanded=true]{border-color:var(--ink)}
 .lbchip{display:inline-flex;align-items:center;gap:6px;max-width:170px;min-height:28px;padding:3px 8px;border:1px solid var(--rand,#e3dcdf);border-radius:999px;background:#fff;font:inherit;font-size:12px;line-height:1.2;color:var(--ink);cursor:pointer;white-space:nowrap}
 .lbchip .lbt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .lbchip.leer{color:#6b5f63;border-style:dashed}
@@ -1150,4 +1154,6 @@ dialog.vtdlg[open]{display:flex;flex-direction:column}
 .lbstift{display:inline-grid;place-items:center;width:26px;height:26px;border:0;border-radius:8px;background:none;color:#6b5f63;cursor:pointer;font-size:13px;flex:0 0 auto}
 .vp.lbmenu button{font-size:14px}
 .vp.lbmenu .lbd{margin-right:2px}
-.vp.lbmenu .vk{margin-left:auto}
+.vp.lbmenu .lbaktuell{margin-left:auto;font-size:12px;color:#6b5f63}
+.vp.lbmenu .lbohne{color:#6b5f63}
+.vp.lbmenu hr{margin:4px 0}

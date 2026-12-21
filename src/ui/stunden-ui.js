@@ -32,7 +32,8 @@ function themaMenue(anker, id) {
   const k = pk(), p = k && plan(k.id), it = p?.items.find(x => x.id === id); if (!it) return;
   const opt = lernbereichOptionen(themenFuer(k)), jetzt = it.themaId ?? null;
   if (opt.length === 1) { toast('Für diese Klasse gibt es noch keine Lernbereiche.'); return; }
-  const el = popZeig(anker, opt.map(o => `<button type="button" data-sw="themaWahl" data-v="${esc(id)}" data-a="${esc(o.id ?? '')}" role="menuitemradio" aria-checked="${o.id === jetzt}" title="${esc(o.voll)}">${o.id ? `<i class="lbd" style="background:${farbe(k, o.id)}" aria-hidden="true"></i>` : ''}<span>${esc(o.label)}</span>${o.id === jetzt ? '<span class="vk" aria-hidden="true">✓</span>' : ''}</button>`).join(''), 'vp-menu lbmenu');
+  const eintrag = (o, i) => `<button type="button" data-sw="themaWahl" data-v="${esc(id)}" data-a="${esc(o.id ?? '')}" role="menuitemradio" aria-checked="${o.id === jetzt}" title="${esc(o.voll)}" class="${o.id ? '' : 'lbohne'}">${o.id ? `<i class="lbd" style="background:${farbe(k, o.id)}" aria-hidden="true"></i>` : ''}<span>${esc(o.label)}</span>${o.id === jetzt ? '<span class="lbaktuell" aria-hidden="true">aktuell</span>' : ''}</button>${i === 0 ? '<hr>' : ''}`;
+  const el = popZeig(anker, opt.map(eintrag).join(''), 'vp-menu lbmenu');
   el.querySelector('[aria-checked=true]')?.focus({preventScroll: true});
 }
 /* Pfeiltasten im Lernbereich-Menü: ↑ ↓ springen, Pos1/Ende an Anfang und Ende. Enter wählt (nativer Klick), Escape schließt (popover.js). */
