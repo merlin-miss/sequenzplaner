@@ -1206,3 +1206,8 @@ dialog.vtdlg[open]{display:flex;flex-direction:column}
 #wBody .ampl{margin:0 0 14px}
 #wBody .wplan{margin:0 0 14px}
 #wBody .wtodo{padding:16px;margin:0}
+/* Meine Woche: Ferientage als graue Spalte, heutiger Tag leicht getönt, Zeitspanne in der Zeitspalte */
+#v-woche .wr td.wr-tag.ferien{background:#f3efed}
+#v-woche .wr td.wr-tag.heute{background:#fdfbfa}
+#v-woche .wr thead th.heute{background:#fbf8f7}
+#v-woche .wr .wr-z span{white-space:nowrap}

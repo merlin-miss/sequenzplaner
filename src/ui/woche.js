@@ -13,7 +13,7 @@ import {verlaufDlg} from './ki.js';
 import {lnWochen} from './ln.js';
 import {themenVon} from './material.js';
 import {TYPEN, WT, zeiten} from './planung.js';
-import {aufsichtSchluessel, kennzahlenWoche, klassenFarbe, pausenAus, pauseZeit, planStatus, tagKopf, wochenZusammenfassung} from '../core/meine-woche.js';
+import {aufsichtSchluessel, kennzahlenWoche, klassenFarbe, pausenAus, pauseZeit, planStatus, plusMinuten, tagKopf, wochenZusammenfassung} from '../core/meine-woche.js';
 import {put} from './speicher.js';
 import {merk, planSetzen} from './verschieben.js';
 
@@ -193,9 +193,9 @@ function wochenRasterHtml(mo, out, kSel, T) {
   /* Keine Termin- oder Notizzeile. Pausen stehen als eigene Zeilen zwischen den Stunden. */
   const {dauer} = zeiten(), pausen = pausenAus(zeiten());
   const zeilen = Array.from({length: maxStd}, (_, i) => i + 1).map(std => {
-    const zeile = `<tr><th scope="row" class="wr-z"><b>${std}. Std.</b>${beginn[std - 1] ? `<span>${esc(beginn[std - 1])}</span>` : ''}</th>${tage5.map(d => {
-      const x = T[d] || {t: 'vor'}, l = x.t === 'sch' ? out.filter(o => o.r.d === d && o.r.std === std) : [];
-      return `<td>${l.map(o => wzHtml(o, kSel)).join('')}</td>`;
+    const zeile = `<tr><th scope="row" class="wr-z"><b>${std}. Std.</b>${beginn[std - 1] ? `<span>${esc(beginn[std - 1])} – ${esc(plusMinuten(beginn[std - 1], dauer))}</span>` : ''}</th>${tage5.map(d => {
+      const x = T[d] || {t: 'vor'}, l = x.t === 'sch' ? out.filter(o => o.r.d === d && o.r.std === std) : [], cls = ['wr-tag', (x.t === 'fe' || x.t === 'ft') ? 'ferien' : '', d === hd ? 'heute' : ''].filter(Boolean).join(' ');
+      return `<td class="${cls}">${l.map(o => wzHtml(o, kSel)).join('')}</td>`;
     }).join('')}</tr>`;
     const nach = pausen.filter(p => p.nach === std).map(p => pauseZeile(p, mo, beginn, dauer)).join('');
     return zeile + nach;
