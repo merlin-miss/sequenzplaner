@@ -68,9 +68,9 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:1
 .hintbar{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:14px;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.hintbar .sp{flex:1}
 .hero2{border:1px solid var(--line);border-radius:var(--r);padding:24px;background:var(--card)}.hero2 h2{font-size:22px;margin-bottom:6px}
 .helpitem{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--card);margin-bottom:8px}.helpitem div{flex:1}.helpitem small{display:block;color:var(--mut)}
-.pane{display:none}.pane.on{display:block}
+.mini{margin:6px 0 0;padding-left:18px;color:var(--mut);font-size:14px}.mini li{margin:1px 0}.link{background:none;border:0;padding:0;color:var(--blue);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}.lnk{margin:14px 0 0;font-size:14px}.pane{display:none}.pane.on{display:block}
 </style></head><body>
-<div class="note"><b>Mockup: Willkommen beim ersten Start (Version 2).</b> Das Fenster erscheint von selbst, wenn es noch keine Daten gibt. Es bietet drei gleich große Wege an. Klick dich durch: erst eine Karte wählen, dann in den Teilfenstern auf „Datei wählen“ oder „Einlesen“, um das Ergebnis zu sehen.
+<div class="note"><b>Mockup: Willkommen beim ersten Start (Version 3).</b> Das Fenster erscheint von selbst, wenn es noch keine Daten gibt. Es bietet zwei Wege an, dazu den Link für einen vorhandenen Lehrplan. „Neu einrichten“ öffnet den Assistenten (hier nicht gezeichnet, siehe klasse-anlegen-assistent.html). In den Teilfenstern auf „Datei wählen“ klicken, um das Ergebnis zu sehen.
 <div class="demo"><button data-p="w" aria-pressed="true">1 Erster Start</button><button data-p="s" aria-pressed="false">2 Nach „Später“</button><button data-p="h" aria-pressed="false">3 Hilfe</button></div></div>
 
 <div class="pane on" id="p-w">
@@ -79,33 +79,37 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:1
  <div class="scrim"><div class="wel" role="dialog" aria-label="Willkommen">
 
   <div class="scr on" id="s-wahl">
-   <div class="hero"><h2>Willkommen im Sequenzplaner</h2><p>Womit möchtest du anfangen?</p></div>
+   <div class="hero"><h2>Willkommen im Sequenzplaner</h2><p>Wie möchtest du starten?</p></div>
    <div class="in">
-    <button class="opt rec" data-s="neu"><div class="ic">✦</div><div><b>Neu anfangen <span class="tag" style="display:inline">empfohlen</span></b><span>Klasse anlegen, Lehrplan einfügen, Sequenz planen lassen.</span></div><div class="go">›</div></button>
-    <button class="opt" data-s="lp"><div class="ic">📖</div><div><b>Lehrplan importieren</b><span>Text von lehrplanplus.bayern.de einfügen oder Datei einer Kollegin oder eines Kollegen laden.</span></div><div class="go">›</div></button>
-    <button class="opt" data-s="bk"><div class="ic">⤓</div><div><b>Sicherung wiederherstellen</b><span>Alle Klassen, Termine und Lehrpläne aus einer Sicherungsdatei, etwa vom Mac aufs Handy.</span></div><div class="go">›</div></button>
+    <button class="opt rec" data-s="neu"><div class="ic">✦</div><div><b>Neu einrichten <span class="tag" style="display:inline">empfohlen</span></b><span>In vier Schritten zur ersten Jahresplanung:</span>
+      <ol class="mini"><li>Klasse und Stundenplan</li><li>Lehrplan einlesen</li><li>Leistungsnachweise</li><li>Sequenz</li></ol></div><div class="go">›</div></button>
+    <button class="opt" data-s="bk"><div class="ic">⤓</div><div><b>Sicherung wiederherstellen</b><span>Alles aus einer Sicherungsdatei zurückholen, etwa vom Mac aufs Handy.</span></div><div class="go">›</div></button>
+    <p class="dim lnk">Lehrplan einer Kollegin oder eines Kollegen schon als Datei? <button class="link" data-s="lp">Jetzt importieren</button></p>
     <p class="dim">Alles bleibt auf diesem Gerät. KI ist nie nötig.</p>
    </div>
    <div class="df"><button class="later" data-p="s">Später</button><span class="sp"></span></div>
   </div>
 
   <div class="scr" id="s-lp">
-   <div class="hero"><h2>Lehrplan importieren</h2><p>Der Lehrplan gilt für dieses Fach und diese Stufe, auch für spätere Klassen.</p></div>
+   <div class="hero"><h2>Lehrplan importieren</h2><p>Er gilt für dieses Fach und diese Stufe, auch für spätere Klassen.</p></div>
    <div class="in">
     <button class="back" data-s="wahl">‹ Zurück</button>
     <div id="lp-vor">
      <div class="drop"><b>Datei hierher ziehen</b>Lehrplan-Datei (.sqlehrplan.json)<br><button class="btn sm" data-show="lp">Datei wählen …</button></div>
-     <div class="or">oder Text einfügen</div>
-     <textarea placeholder="Lernbereiche von lehrplanplus.bayern.de hier einfügen"></textarea>
-     <div style="margin-top:10px"><button class="btn sm" data-show="lp">Text einlesen</button></div>
+     <p class="dim">Den Text von lehrplanplus.bayern.de fügst du im Assistenten ein, sobald Fach und Stufe feststehen.</p>
     </div>
     <div id="lp-nach" style="display:none">
-     <div class="res"><h3>✓ Gefunden: Informatik · Jahrgangsstufe 10 · NTG</h3>6 Lernbereiche, 78 Stunden, 41 Kompetenzen
+     <div class="res"><h3>✓ Gefunden: 6 Lernbereiche, 78 Stunden, 41 Kompetenzen</h3>
       <ul><li>Lernbereich 1: Objektorientierte Modellierung</li><li>Lernbereich 2: Algorithmen und Datenstrukturen</li><li>… 4 weitere</li></ul></div>
-     <p class="dim">Fach, Stufe und Kursart stimmen nicht? Dann ändere sie vor dem Speichern.</p>
+     <div class="grid" style="margin-top:12px">
+      <div><label>Fach</label><select><option>Informatik</option></select></div>
+      <div><label>Jahrgangsstufe</label><select><option>10</option></select></div>
+      <div class="full"><label>Kursart</label><select><option>NTG</option></select></div>
+     </div>
+     <p class="dim">Stimmt das? Die Angaben stammen aus der Datei und sind hier änderbar.</p>
     </div>
    </div>
-   <div class="df"><button class="later" data-p="s">Später</button><span class="sp"></span><button class="btn" id="lp-mehr" style="display:none">Noch einen Lehrplan</button><button class="btn pri" id="lp-ok" style="display:none">Speichern und Klasse anlegen ›</button></div>
+   <div class="df"><button class="later" data-p="s">Später</button><span class="sp"></span><button class="btn pri" id="lp-ok" style="display:none">Speichern und weiter zum Assistenten ›</button></div>
   </div>
 
   <div class="scr" id="s-bk">
@@ -125,12 +129,6 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:1
    <div class="df"><button class="later" data-p="s">Später</button><span class="sp"></span><button class="btn pri" id="bk-ok" style="display:none">Wiederherstellen</button></div>
   </div>
 
-  <div class="scr" id="s-neu">
-   <div class="hero"><h2>Neu anfangen</h2><p>Gleich öffnet sich der Assistent „Klasse anlegen und planen“.</p></div>
-   <div class="in"><button class="back" data-s="wahl">‹ Zurück</button><p style="margin:0 0 8px">Vier Schritte: Klasse und Stundenplan, Lehrplan, Leistungsnachweise, Sequenz. Den Lehrplan kannst du im zweiten Schritt einfügen; ohne ihn trägst du Themen selbst ein.</p></div>
-   <div class="df"><button class="later" data-p="s">Später</button><span class="sp"></span><button class="btn pri">Assistent starten</button></div>
-  </div>
-
  </div></div>
 </div>
 
@@ -145,7 +143,7 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:1
 
 <div class="pane" id="p-h">
  <div class="app"><div class="bar"><b>Hilfe</b></div><div style="padding-top:16px">
-  <div class="helpitem"><div><b>Willkommensfenster erneut öffnen</b><small>Neu anfangen, Lehrplan importieren oder Sicherung wiederherstellen</small></div><button class="btn sm pri" data-p="w">Öffnen</button></div>
+  <div class="helpitem"><div><b>Willkommensfenster erneut öffnen</b><small>Neu einrichten oder Sicherung wiederherstellen</small></div><button class="btn sm pri" data-p="w">Öffnen</button></div>
   <div class="helpitem"><div><b>So startest du mit deinem Fach</b><small>Kurzanleitung</small></div><button class="btn sm">Lesen</button></div>
  </div></div>
 </div>
@@ -153,9 +151,9 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:1
 const $=s=>document.querySelector(s);
 function pane(p){document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.id==='p-'+p));document.querySelectorAll('.demo button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.p===p));if(p==='w')scr('wahl')}
 function scr(s){document.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));
- $('#lp-vor').style.display='';$('#lp-nach').style.display='none';$('#lp-ok').style.display=$('#lp-mehr').style.display='none';
+ $('#lp-vor').style.display='';$('#lp-nach').style.display='none';$('#lp-ok').style.display='none';
  $('#bk-vor').style.display='';$('#bk-nach').style.display='none';$('#bk-ok').style.display='none'}
 document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>pane(b.dataset.p));
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>scr(b.dataset.s));
-document.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{const k=b.dataset.show;$('#'+k+'-vor').style.display='none';$('#'+k+'-nach').style.display='';$('#'+k+'-ok').style.display='';if(k==='lp')$('#lp-mehr').style.display=''});
+document.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{const k=b.dataset.show;$('#'+k+'-vor').style.display='none';$('#'+k+'-nach').style.display='';$('#'+k+'-ok').style.display=''});
 </script></body></html>
